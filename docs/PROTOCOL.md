@@ -1,0 +1,117 @@
+# UQ Play — wire protocol v1
+
+Every message on the wire is a single JSON object (the **envelope**). The relay
+validates the envelope + the known payload schemas, stamps `playerId` on
+forwarded phone traffic, and otherwise does not interpret game logic.
+
+```json
+{ "v": 1, "type": "action", "id": "m_...", "ts": 1797634712, "playerId": "p_01911qb5", "payload": { } }
+```
+
+| field      | meaning                                                        |
+|------------|----------------------------------------------------------------|
+| `v`        | protocol major version. Breaking changes bump it.              |
+| `type`     | message kind (table below)                                     |
+| `id`       | sender-generated id. `req`/`res` correlate on it.              |
+| `ts`       | sender timestamp (epoch ms) — RTT estimation via ping/pong     |
+| `playerId` | relay-assigned seat id, stamped by the relay on forwarded msgs |
+| `payload`  | message body — shape depends on `type`                         |
+
+## Direction matrix
+
+| type            | phone→relay | relay→host | host→relay | relay→phone |
+|-----------------|------------|-----------|-----------|------------|
+| `hello`         | ✓          |           | ✓         |            |
+| `join`          | ✓          |           |           |            |
+| `joined`        |            |           |           | ✓ (host too)|
+| `player-joined` |            | ✓         |           |            |
+| `leave`         | ✓          |           |           |            |
+| `left`          |            | ✓         |           |            |
+| `state`         |            |           | ✓         | ✓ broadcast |
+| `action`        | ✓          | ✓         |           | ✓ via `send`|
+| `send`          |            |           | ✓         |            |
+| `req`           | ✓          | ✓         |           |            |
+| `res`           |            |           | ✓         | ✓          |
+| `pitch`         | ✓          | ✓         |           |            |
+| `ping`          | ✓          |           | ✓         |            |
+| `pong`          |            |           | ✓         | ✓          |
+| `host-status`   |            |           |           | ✓          |
+| `kick`          |            |           | ✓         |            |
+| `error`         |            | ✓         |           | ✓          |
+
+## Message catalogue
+
+### `hello` — `{role: 'host'|'phone', token?, appVersion?}`
+First message from either side. **Hosts must** include `token` (the HMAC
+`hostToken` from `POST /api/rooms`). The relay closes host sockets that fail
+auth within 10s or send a bad token. Phones may send `hello` for information.
+
+### `join` — `{name, avatar?, playerId?, playerToken?}` (phone→relay)
+Take a seat. On reconnect, include `playerId`+`playerToken` (from the previous
+`joined`) to reclaim the same seat — the relay verifies the token and the host
+never sees a leave/join flap.
+
+### `joined` — `{playerId, playerToken, hostOnline?, room:{code, hostName, maxPlayers}}`
+Relay → phone (and host, with a fixed `p_host0000` id). `playerToken` is an
+HMAC proving seat ownership; store it in `localStorage` for rejoins.
+
+### `player-joined` / `left` — `{playerId, name}` / `{playerId, name?, reason?}`
+Relay → host seat-change notifications. `reason`: `disconnect` | `kicked` | `left`.
+
+### `state` — `{state, seq?}` (host→relay→phones broadcast)
+Small public snapshot (phase, song title, singer names — opaque to the relay).
+Keep it compact; big payloads belong in `send`/`res`.
+
+### `action` — `{name, data?}` (phone→host, or host→phone via `send`)
+Any controller interaction (queue add, vote, prediction…). The phone fills
+`name`; `data` is opaque.
+
+### `send` — `{to: playerId | '*', action: {name, data?}}` (host→relay)
+Host pushes an `action` to one phone or all of them.
+
+### `req` / `res` — `{path, data?}` / `{to, data?}`
+Generic request/response. Phones ask the host for song search, covers
+(downsized thumbnails), queue ops — `path` is a host-defined route string.
+The host answers with `res` carrying the **same envelope `id`** and `to`
+= the requester's playerId.
+
+### `pitch` — `{t, frames: [{t, midi?, hz?, conf}]}` (phone→host)
+Batched microphone pitch readings — **the only mic data that ever crosses the
+relay**. Batch 50–100 ms of frames (≤12 per message, ≤60 fps). `t` = epoch ms
+of frame 0; each frame's `t` is the ms offset within the batch. `midi` **or**
+`hz` may be null when the detector has no lock — `conf` ∈ [0,1] always present.
+The relay rate-caps pitch at ~66 msgs/s per phone and silently drops overruns.
+
+### `ping` / `pong` — `{t}`
+Latency estimation — the reply echoes the envelope `id`; RTT = now − payload.t.
+
+### `host-status` — `{online}` (relay→phones)
+Host socket authed (online) or closed (offline).
+
+### `kick` — `{playerId}` (host→relay)
+Drop a seat. The phone is sent an `error` then closed with code 4000.
+
+### `error` — `{code, message}` (relay→either)
+`bad-request` `bad-envelope` `bad-auth` `bad-code` `room-not-found`
+`room-full` `room-expired` `rate-limited` `too-large` `not-host`
+`not-joined` `version` `internal`
+
+## Limits enforced by the Room DO
+
+- **Message size**: 64 KiB max per envelope
+- **Rate**: token bucket ~24 msgs/s per connection; 5 strikes → close 4003
+- **Pitch**: ≤66 msgs/s per phone (over-limit frames dropped silently)
+- **Seats**: `maxPhones` per room (default 32), ≤4 live seats per IP
+- **Host auth**: 10s deadline on the `hello` token
+- **Expiry**: room dies 60s after the last host message, or 12h after creation
+
+## Close codes (relay → client)
+
+| code | meaning                        |
+|------|--------------------------------|
+| 4401 | host auth required / failed    |
+| 4404 | room not found / closed        |
+| 4408 | room expired                   |
+| 4429 | room full / IP seat cap        |
+| 4000 | kicked / replaced by reconnect |
+| 4003 | protocol strikes exhausted     |
