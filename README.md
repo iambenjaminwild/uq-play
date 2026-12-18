@@ -1,0 +1,74 @@
+# UQ Play
+
+Hosted join page + WebSocket relay for **UQ Stage** (the self-hosted karaoke
+game at [iambenjaminwild/uq](https://github.com/iambenjaminwild/uq)).
+
+Guests open an HTTPS page, punch in a 5-letter room code (or scan a QR that
+links to `/<CODE>`), and control the Stage from their phones — **no app, no
+Tailscale, no inbound connections to the host**. The host's UQ server dials
+*out* to the relay over WSS; phones get a secure context so `getUserMedia`
+mic access works. Song files never leave the host.
+
+## Architecture
+
+```
+        ┌──────────────────────────────┐
+        │   Cloudflare Worker          │
+        │  ┌────────────┐   ┌────────┐ │
+        │  │ Static     │   │ Room   │ │  one DO per room code
+        │  │ controller │   │ DO     │ │  · ws hibernation
+        │  │ (join page)│   │(SQLite)│ │  · heartbeat expiry
+        │  └────────────┘   └───┬────┘ │  · rate/size caps
+        │       /api /ws  ──────┘      │
+        └──────┬───────────────┬───────┘
+               │ outbound WSS  │ outbound WSS
+               │ (host auths   │ (phones join
+               │  w/ HMAC)     │  anonymously)
+        ┌──────┴──────┐  ┌─────┴──────┐
+        │  UQ server  │  │  phones    │
+        │  (self-     │  │  (browser, │
+        │   hosted)   │  │   pitch    │
+        │             │  │   only)    │
+        └─────────────┘  └────────────┘
+```
+
+## Quick start
+
+```bash
+npm install
+npm run dev                 # wrangler dev → http://localhost:8787
+npm run fake-host           # second terminal: registers a room
+# open http://localhost:8787/<CODE> — join from the page
+npm run dev:controller      # or vite hot-reload on :5173 for UI work
+```
+
+## Commands
+
+| script | does |
+|--------|------|
+| `npm run dev` | wrangler dev (worker + assets + local DO) |
+| `npm run dev:controller` | vite dev server, proxies to :8787 |
+| `npm run build` | build controller bundle |
+| `npm run deploy` | build + `wrangler deploy` |
+| `npm test` | protocol + auth unit tests |
+| `cd worker && npx vitest run` | DO integration tests |
+| `npm run fake-host` | pretend host for e2e testing |
+| `npm run typecheck` | tsc across workspaces |
+
+## Protocol (tl;dr)
+
+Versioned JSON envelope `{v, type, id, ts, playerId?, payload}` —
+`hello`/`join`/`joined`/`state`/`action`/`send`/`req`/`res`/`pitch`/`ping`/
+`pong`/`host-status`/`kick`/`error`. Full spec: [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## Docs
+
+- [PROTOCOL](docs/PROTOCOL.md) — wire format, limits, close codes
+- [DEPLOY](docs/DEPLOY.md) — secrets, custom domains, CI, free-plan notes
+- [SECURITY](docs/SECURITY.md) — threat model, what the relay can see
+- [HOST-ADAPTER](docs/HOST-ADAPTER.md) — what the `uq` server must implement
+- [DECISIONS](docs/DECISIONS.md) — why it is the way it is
+
+## License
+
+MIT — see [LICENSE](LICENSE).
