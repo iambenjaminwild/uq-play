@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { RoomInfo } from '../App';
+import { PUBLIC_HOST, roomUrl } from '../config';
 import { MicTester } from '../lib/micTest';
 import type { RelayClient, RelayStatus } from '../lib/relay';
 
@@ -12,7 +13,6 @@ interface Props {
   playerId: string | null;
   client: RelayClient | null;
   micRef: React.MutableRefObject<MicTester | null>;
-  msgLog: string[];
   onLeave: () => void;
 }
 
@@ -25,24 +25,26 @@ const STATUS_LABEL: Record<RelayStatus, string> = {
   error: 'Error',
 };
 
-/** Controller shell — connection status, mic permission test, placeholder for the real Stage UI */
+function micHelp(): string {
+  const ua = navigator.userAgent;
+  if (/safari/i.test(ua) && !/chrom|android/i.test(ua)) {
+    return 'Safari: tap the aA icon in the address bar → Website Settings → Microphone → Allow, then try again.';
+  }
+  if (/firefox/i.test(ua)) {
+    return 'Firefox: tap the lock icon in the address bar → Permissions → Microphone → Allow, then try again.';
+  }
+  return 'Chrome: tap the lock/tune icon in the address bar → Permissions → Microphone → Allow, then try again.';
+}
+
+/** Controller shell — status, mic test, room link. The full Stage UI lands in a later update. */
 export default function ShellScreen(props: Props) {
-  const { room, name, status, statusDetail, hostOnline, playerId, client, micRef, msgLog, onLeave } = props;
+  const { room, name, status, statusDetail, hostOnline, micRef, onLeave } = props;
   const [micOn, setMicOn] = useState(false);
   const [micErr, setMicErr] = useState<string>();
   const [level, setLevel] = useState(0);
-  const [ping, setPing] = useState<number>();
-  const pingSentRef = useRef(0);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => () => { micRef.current?.stop(); }, [micRef]);
-
-  // crude RTT: send a ping, measure until the host echoes it back via msgLog
-  const sendPing = () => {
-    pingSentRef.current = Date.now();
-    client?.ping();
-    // host pong surfaces through onMessage; just show optimistic latency placeholder
-    setTimeout(() => { if (pingSentRef.current) setPing(Date.now() - pingSentRef.current); }, 4000);
-  };
 
   const toggleMic = async () => {
     if (micOn) {
@@ -60,9 +62,17 @@ export default function ShellScreen(props: Props) {
       setMicOn(true);
     } catch (e) {
       setMicErr(e instanceof DOMException && e.name === 'NotAllowedError'
-        ? 'Microphone permission denied — check your browser settings.'
-        : 'Could not start the microphone.');
+        ? micHelp()
+        : 'Could not start the microphone — make sure nothing else is using it and try again.');
     }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(roomUrl(room.code));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable — link is on screen anyway */ }
   };
 
   const statusClass = status === 'joined' ? 'ok' : status === 'error' || status === 'closed' ? '' : 'busy';
@@ -70,51 +80,48 @@ export default function ShellScreen(props: Props) {
   return (
     <>
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 18 }}>{name}</div>
-            <div className="faint">{room.hostName}&rsquo;s Stage · {room.code}{playerId ? ` · ${playerId.slice(0, 6)}` : ''}</div>
+            <div style={{ fontWeight: 800, fontSize: 19 }}>{name}</div>
+            <div className="muted" style={{ fontSize: 13 }}>{room.hostName}&rsquo;s Stage</div>
           </div>
           <span className={`status-pill ${statusClass}`}>
             <span className="dot" />
             {STATUS_LABEL[status]}{statusDetail ? ` (${statusDetail})` : ''}
           </span>
         </div>
+        <div className="room-link" style={{ marginTop: 16 }}>
+          <code>{PUBLIC_HOST}/{room.code}</code>
+          <button className="btn small secondary" type="button" onClick={copyLink}>
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <p className="submsg" style={{ marginTop: 14 }}>
+          Host is {hostOnline ? <b style={{ color: 'var(--ok)' }}>online</b> : <b style={{ color: 'var(--warn)' }}>offline</b>}
+          {hostOnline ? ' — the Stage controller appears here during songs.' : ' — hang tight, it will come alive when the host connects.'}
+        </p>
       </div>
 
       <div className="card">
         <h3 style={{ marginBottom: 8 }}>Microphone check</h3>
         <p className="mic-note" style={{ marginTop: 0 }}>
           Your mic stays on your phone — only pitch notes are sent to the host, never audio.
+          Say something to see the meter move.
         </p>
-        <div className="meter"><i style={{ width: `${Math.round(level * 100)}%` }} /></div>
-        {micErr && <p style={{ color: 'var(--err)', fontSize: 13, fontWeight: 600 }}>{micErr}</p>}
+        <div className="meter" aria-label="Microphone level">
+          <i style={{ width: `${Math.round(level * 100)}%` }} />
+        </div>
+        {micErr && (
+          <p className="mic-error">{micErr}</p>
+        )}
         <div className="row" style={{ marginTop: 14 }}>
-          <button className={`btn ${micOn ? 'ghost' : ''}`} type="button" onClick={toggleMic}>
+          <button className={`btn ${micOn ? 'secondary' : ''}`} type="button" onClick={toggleMic}>
             {micOn ? 'Stop mic test' : '🎤 Test microphone'}
           </button>
         </div>
       </div>
 
-      <div className="card">
-        <h3 style={{ marginBottom: 8 }}>Relay</h3>
-        <p className="submsg" style={{ textAlign: 'left', margin: '0 0 12px' }}>
-          Host is {hostOnline ? <b style={{ color: 'var(--ok)' }}>online</b> : <b style={{ color: 'var(--warn)' }}>offline</b>}
-          {' '}— the full Stage controller lands in a later update.
-        </p>
-        <div className="row">
-          <button className="btn ghost" type="button" onClick={sendPing}>Ping host</button>
-          <button className="btn ghost" type="button" onClick={() => client?.action('hello', { from: 'phone' })}>Send test action</button>
-        </div>
-        {ping != null && <p className="faint">Last ping dispatched{` (~${ping}ms ago)`}</p>}
-        {msgLog.length > 0 && (
-          <pre className="faint" style={{ maxHeight: 110, overflow: 'auto', margin: '10px 0 0', whiteSpace: 'pre-wrap' }}>
-            {msgLog.join('\n')}
-          </pre>
-        )}
-      </div>
-
-      <button className="btn ghost" type="button" onClick={onLeave} style={{ maxWidth: 220 }}>
+      <button className="btn secondary" type="button" onClick={onLeave} style={{ maxWidth: 220 }}>
         Leave stage
       </button>
     </>

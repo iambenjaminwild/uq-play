@@ -4,9 +4,8 @@
  * Secrets (never commit):
  *   wrangler secret put HOST_TOKEN_SECRET
  *
- * Vars to set for your deployment (uncomment + edit below):
- *   ALLOWED_ORIGINS  — comma-separated origins allowed to call /api
- *   routes           — your custom domain(s); workers.dev works out of the box
+ * The zone for play.benjaminwild.co.uk must be active on Cloudflare
+ * before deploying — see docs/DEPLOY.md.
  */
 {
   "name": "uq-play",
@@ -16,10 +15,9 @@
 
   "workers_dev": true,
 
-  // Custom domains — replace with yours, e.g.:
-  // "routes": [
-  //   { "pattern": "play.uq.example.com", "custom_domain": true }
-  // ],
+  "routes": [
+    { "pattern": "play.benjaminwild.co.uk", "custom_domain": true }
+  ],
 
   "assets": {
     "directory": "./apps/controller/dist",
@@ -46,7 +44,7 @@
   },
 
   "vars": {
-    // "ALLOWED_ORIGINS": "https://play.uq.example.com",
+    "ALLOWED_ORIGINS": "https://play.benjaminwild.co.uk,https://uq-play.joinuq.workers.dev",
     "MAX_PHONES_PER_ROOM": "32"
   }
 }
