@@ -25,7 +25,19 @@ function codeFromPath(): string | null {
   return c && CODE_RE.test(c) ? c : null;
 }
 
+function Wordmark() {
+  return (
+    <div className="wordmark" aria-label="UQ STAGE">
+      <span className="wq">UQ</span>
+      <span className="ws">STAGE</span>
+    </div>
+  );
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => (localStorage.getItem('uqtheme') as 'light' | 'dark' | null) ?? 'light',
+  );
   const [phase, setPhase] = useState<Phase>(() => {
     const c = codeFromPath();
     return { kind: 'join', prefill: c ?? undefined };
@@ -34,9 +46,13 @@ export default function App() {
   const [statusDetail, setStatusDetail] = useState<string>();
   const [hostOnline, setHostOnline] = useState<boolean>(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
-  const [msgLog, setMsgLog] = useState<string[]>([]);
   const clientRef = useRef<RelayClient | null>(null);
   const micRef = useRef<MicTester | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('uqtheme', theme);
+  }, [theme]);
 
   // deep link /<CODE> → auto-lookup the room and show the interstitial
   useEffect(() => {
@@ -69,9 +85,7 @@ export default function App() {
       onStatus: (s, d) => { setStatus(s); setStatusDetail(d); },
       onJoined: j => { setPlayerId(j.playerId); setHostOnline(j.hostOnline ?? false); },
       onHostOnline: setHostOnline,
-      onMessage: m => {
-        setMsgLog(prev => [...prev.slice(-19), `${new Date().toLocaleTimeString()} ${m.type}`]);
-      },
+      onMessage: () => {},
     });
     clientRef.current = client;
     client.connect();
@@ -91,11 +105,17 @@ export default function App() {
 
   return (
     <>
+      <button
+        className="theme-toggle"
+        type="button"
+        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        onClick={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
+      >
+        {theme === 'light' ? '🌙' : '☀️'}
+      </button>
+
       <div className="shell">
-        <div className="brand">
-          <div className="brand-mark">UQ</div>
-          <div className="brand-name">UQ <em>PLAY</em></div>
-        </div>
+        <Wordmark />
 
         {phase.kind === 'join' && (
           <JoinScreen
@@ -121,12 +141,11 @@ export default function App() {
             playerId={playerId}
             client={clientRef.current}
             micRef={micRef}
-            msgLog={msgLog}
             onLeave={leave}
           />
         )}
       </div>
-      <div className="foot">UQ Play — relay for UQ Stage · songs never leave the host</div>
+      <div className="foot">UQ STAGE — your phone is the mic</div>
     </>
   );
 }

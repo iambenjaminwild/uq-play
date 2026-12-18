@@ -1,7 +1,8 @@
-# UQ Play
+# UQ STAGE
 
-Hosted join page + WebSocket relay for **UQ Stage** (the self-hosted karaoke
-game at [iambenjaminwild/uq](https://github.com/iambenjaminwild/uq)).
+Hosted join page + WebSocket relay for **UQ STAGE**, the self-hosted karaoke
+game at [iambenjaminwild/uq](https://github.com/iambenjaminwild/uq).
+(repo/package: `uq-play`; product: **UQ STAGE**)
 
 Guests open an HTTPS page, punch in a 5-letter room code (or scan a QR that
 links to `/<CODE>`), and control the Stage from their phones — **no app, no
@@ -60,6 +61,12 @@ npm run dev:controller      # or vite hot-reload on :5173 for UI work
 Versioned JSON envelope `{v, type, id, ts, playerId?, payload}` —
 `hello`/`join`/`joined`/`state`/`action`/`send`/`req`/`res`/`pitch`/`ping`/
 `pong`/`host-status`/`kick`/`error`. Full spec: [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## Screenshots (390px, light theme)
+
+| Join | You're joining | Connected | Mic test |
+|------|---------------|-----------|----------|
+| ![join](docs/screenshots/join.png) | ![interstitial](docs/screenshots/interstitial.png) | ![shell](docs/screenshots/shell.png) | ![mic test](docs/screenshots/mic-test.png) |
 
 ## Docs
 

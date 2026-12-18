@@ -25,14 +25,13 @@ export default function InterstitialScreen({ room, onJoin, onBack }: Props) {
 
   return (
     <div className="card" style={{ textAlign: 'center' }}>
-      <div className="host-face">{initials}</div>
-      <h2>Joining {room.hostName}&rsquo;s Stage</h2>
-      <p className="submsg" style={{ margin: '10px 0 18px' }}>
+      <p className="eyebrow">You&rsquo;re joining</p>
+      <div className="host-face" aria-hidden>{initials}</div>
+      <div className="host-name">{room.hostName}&rsquo;s Stage</div>
+      <p className="submsg" style={{ margin: '12px 0 20px' }}>
         <span className={`online-dot ${room.hostOnline ? '' : 'off'}`}>
-          {room.hostOnline ? 'Host is online' : 'Host is offline — you can still join and wait'}
+          {room.hostOnline ? 'Host is online' : 'Host is offline — join and wait anyway'}
         </span>
-        <br />
-        <span className="faint">{room.phones}/{room.maxPhones} players connected · code {room.code}</span>
       </p>
 
       <input
@@ -45,7 +44,9 @@ export default function InterstitialScreen({ room, onJoin, onBack }: Props) {
         aria-label="Your name"
       />
 
-      <p className="faint" style={{ margin: '14px 0 8px' }}>Pick an avatar (optional)</p>
+      <p className="faint" style={{ margin: '16px 0 8px', textTransform: 'uppercase', letterSpacing: '0.18em', fontWeight: 700 }}>
+        Pick an avatar
+      </p>
       <div className="avatar-row">
         {AVATARS.map(a => (
           <button
@@ -54,18 +55,19 @@ export default function InterstitialScreen({ room, onJoin, onBack }: Props) {
             className={`avatar-pick ${avatar === a ? 'sel' : ''}`}
             onClick={() => setAvatar(a === avatar ? undefined : a)}
             aria-label={`Avatar ${a}`}
+            aria-pressed={avatar === a}
           >
             {a}
           </button>
         ))}
       </div>
 
-      <div className="row" style={{ marginTop: 20 }}>
-        <button className="btn ghost" type="button" onClick={onBack}>Back</button>
-        <button className="btn" type="button" onClick={go} disabled={!name.trim()}>
-          Join {room.hostName}&rsquo;s Stage
-        </button>
-      </div>
+      <button className="btn" type="button" onClick={go} disabled={!name.trim()} style={{ marginTop: 22 }}>
+        Join
+      </button>
+      <button className="link-btn" type="button" onClick={onBack}>
+        Not you? Go back
+      </button>
     </div>
   );
 }

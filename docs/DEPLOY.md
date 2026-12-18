@@ -13,24 +13,35 @@ wrangler deploy
 The `workers.dev` URL is already HTTPS → phones get a secure context →
 `getUserMedia` works. Done.
 
-## Custom domain
+## Custom domain — play.benjaminwild.co.uk
 
-1. Add the domain (or subdomain zone) to Cloudflare.
-2. In `wrangler.jsonc`, uncomment:
+**Prerequisite: the `benjaminwild.co.uk` zone must be active on Cloudflare
+before deploying** (nameservers pointed at Cloudflare, zone status "Active").
+`custom_domain` routes fail to provision on pending/external zones.
+
+1. Cloudflare dashboard → `benjaminwild.co.uk` zone → confirm status Active.
+2. `wrangler.jsonc` already ships:
 
 ```jsonc
 "routes": [
-  { "pattern": "play.uq.example.com", "custom_domain": true }
-]
+  { "pattern": "play.benjaminwild.co.uk", "custom_domain": true }
+],
+"vars": {
+  "ALLOWED_ORIGINS": "https://play.benjaminwild.co.uk,https://uq-play.joinuq.workers.dev"
+}
 ```
 
-3. Set the CORS allowlist so only your origin can call `/api`:
+3. `wrangler secret put HOST_TOKEN_SECRET`, then `wrangler deploy`.
+   Cloudflare auto-provisions the cert for `play.benjaminwild.co.uk` — no DNS
+   record needed (custom_domain routes create it).
+4. Verify: `curl https://play.benjaminwild.co.uk/api/health` → `{"ok":true,...}`.
+5. The `workers.dev` subdomain stays live as a fallback (its origin is in
+   `ALLOWED_ORIGINS`) — handy if the zone hiccups.
 
-```jsonc
-"vars": { "ALLOWED_ORIGINS": "https://play.uq.example.com" }
-```
-
-4. `wrangler deploy` — custom domains auto-provision certs.
+**Controller share links** come from `PUBLIC_ORIGIN`
+(`apps/controller/src/config.ts`), defaulting to
+`https://play.benjaminwild.co.uk`. To build for a different origin:
+`VITE_PUBLIC_ORIGIN=https://example.com npm run build`.
 
 ## CI deploys (GitHub Actions)
 
