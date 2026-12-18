@@ -43,6 +43,9 @@ export default function App() {
   }, [theme]);
 
   const join = useCallback((room: RoomInfo, name: string) => {
+    // a stray previous socket would fight the new one for the same seat —
+    // the relay closes the loser, whose close then triggers an endless retry
+    socketRef.current?.disconnect();
     const socket = new RelaySocket(room.code, name);
     socketRef.current = socket;
     socket.connect();

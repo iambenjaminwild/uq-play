@@ -100,11 +100,20 @@ export class RelayClient {
 
   private open(): void {
     if (this.stopped) return;
+    // Drop any previous socket BEFORE replacing — its late onclose must not
+    // schedule another retry (that would kill this new socket → flap loop:
+    // each new socket makes the relay close the old one 'reconnected
+    // elsewhere', whose close then spawns yet another connect).
+    const old = this.ws;
+    this.ws = null;
+    try { old?.close(1000, 'replaced'); } catch { /* already gone */ }
+
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws/phone?code=${encodeURIComponent(this.code)}`);
     this.ws = ws;
 
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       const seat = this.seat;
       ws.send(JSON.stringify(envelope('join', {
         name: this.name,
@@ -114,6 +123,7 @@ export class RelayClient {
     };
 
     ws.onmessage = ev => {
+      if (this.ws !== ws) return;
       const parsed = parseMessage(typeof ev.data === 'string' ? ev.data : '');
       if (!parsed.ok) return;
       const msg = parsed.msg;
@@ -136,7 +146,7 @@ export class RelayClient {
     };
 
     ws.onclose = ev => {
-      if (this.stopped) return;
+      if (this.stopped || this.ws !== ws) return;
       if (ev.code === 4404 || ev.code === 4408 || ev.code === 4429) {
         // room gone / full — don't retry forever
         this.handlers.onStatus?.('error', ev.reason || 'room unavailable');
