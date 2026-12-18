@@ -41,7 +41,7 @@ function nextMessage(ws: WebSocket, timeoutMs = 3000): Promise<Record<string, un
 describe('Room DO', () => {
   it('registers a room and returns code + hostToken', async () => {
     const room = await createRoom();
-    expect(room.code).toMatch(/^[A-HJ-NP-Z2-9]{5}$/);
+    expect(room.code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
     expect(room.hostToken).toMatch(/^uqh_./);
     expect(room.hostToken.split('.')).toHaveLength(3);
     expect(room.expiresAt).toBeGreaterThan(Date.now());
@@ -60,7 +60,7 @@ describe('Room DO', () => {
   it('rejects a host with a bad token', async () => {
     const room = await createRoom();
     const ws = await openWs(`/ws/host?code=${room.code}`);
-    const bad = await signHostToken('wrong-secret', room.code, Date.now() + 60_000);
+    const bad = await signHostToken('wrong-secret', room.code, 'room-x', Date.now() + 60_000);
     const send = nextMessage(ws);
     ws.send(JSON.stringify(envelope('hello', { role: 'host', token: bad })));
     const msg = (await send) as { type: string };
@@ -154,14 +154,14 @@ describe('Room DO', () => {
   });
 
   it('rejects phone joins to a nonexistent room', async () => {
-    const res = await SELF.fetch('https://x.test/ws/phone?code=ZZZZZ', {
+    const res = await SELF.fetch('https://x.test/ws/phone?code=ZZZZ', {
       headers: { Upgrade: 'websocket', 'cf-connecting-ip': '9.9.9.9' },
     });
     expect(res.status).toBe(404);
   });
 
   it('rejects malformed codes on the ws route', async () => {
-    const res = await SELF.fetch('https://x.test/ws/phone?code=O0IL1', {
+    const res = await SELF.fetch('https://x.test/ws/phone?code=O0IL', {
       headers: { Upgrade: 'websocket', 'cf-connecting-ip': '9.9.9.8' },
     });
     expect(res.status).toBe(400);

@@ -73,7 +73,7 @@ export default function JoinScreen({ prefill, error, onSubmit }: Props) {
     <form className="card" onSubmit={submit}>
       <p className="eyebrow">Join the stage</p>
       <h2 className="center" style={{ marginTop: 10 }}>Grab the mic</h2>
-      <p className="submsg">Enter the 5-letter room code shown on the TV</p>
+      <p className="submsg">Enter the 4-letter room code shown on the TV</p>
 
       <div className="code-tiles" role="group" aria-label="Room code">
         {tiles.map((t, i) => (

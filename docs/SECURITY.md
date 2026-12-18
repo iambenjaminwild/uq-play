@@ -21,7 +21,7 @@ request-level metadata only.
 |-------|-------|
 | `hostToken` (HMAC-SHA256) | proves "I registered this room" — scoped to one code, 12h TTL, signed with `HOST_TOKEN_SECRET` (a Wrangler secret, never in the repo) |
 | `playerToken` (HMAC-SHA256) | proves "I own this seat" — lets a phone reclaim its playerId after reconnect; scoped to room + playerId |
-| room code | **not a secret** — 5 chars ≈ 23.8 bits, brute-forceable; it only grants "sit at the stage", every seat still requires host cooperation, and bad-code probing is rate-limited + IP-banned |
+| room code | **not a secret** — 4 chars ≈ 19 bits, brute-forceable; it only grants "sit at the stage", every seat still requires host cooperation, and bad-code probing is rate-limited + IP-banned |
 | host→phones `state`/`send` | trusted by phones (it came from the authed host) |
 | phone→host `action`/`pitch` | untrusted input — the host adapter MUST validate before acting |
 

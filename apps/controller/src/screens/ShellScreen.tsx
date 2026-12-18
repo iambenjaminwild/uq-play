@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RoomInfo } from '../App';
+import { Icon } from '../components/Icon';
 import { PUBLIC_HOST, roomUrl } from '../config';
 import { MicTester } from '../lib/micTest';
 import type { RelayClient, RelayStatus } from '../lib/relay';
@@ -93,6 +94,7 @@ export default function ShellScreen(props: Props) {
         <div className="room-link" style={{ marginTop: 16 }}>
           <code>{PUBLIC_HOST}/{room.code}</code>
           <button className="btn small secondary" type="button" onClick={copyLink}>
+            <Icon name={copied ? 'check-circle-fill' : 'clipboard'} size={15} />{' '}
             {copied ? 'Copied' : 'Copy'}
           </button>
         </div>
@@ -112,11 +114,13 @@ export default function ShellScreen(props: Props) {
           <i style={{ width: `${Math.round(level * 100)}%` }} />
         </div>
         {micErr && (
-          <p className="mic-error">{micErr}</p>
+          <p className="mic-error">
+            <Icon name="exclamation-triangle-fill" size={15} /> {micErr}
+          </p>
         )}
         <div className="row" style={{ marginTop: 14 }}>
           <button className={`btn ${micOn ? 'secondary' : ''}`} type="button" onClick={toggleMic}>
-            {micOn ? 'Stop mic test' : '🎤 Test microphone'}
+            <Icon name="mic-fill" size={17} /> {micOn ? 'Stop mic test' : 'Test microphone'}
           </button>
         </div>
       </div>
