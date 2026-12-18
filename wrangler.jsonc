@@ -1,0 +1,52 @@
+/**
+ * UQ Play relay — Cloudflare Worker + Workers Static Assets + Room DO.
+ *
+ * Secrets (never commit):
+ *   wrangler secret put HOST_TOKEN_SECRET
+ *
+ * Vars to set for your deployment (uncomment + edit below):
+ *   ALLOWED_ORIGINS  — comma-separated origins allowed to call /api
+ *   routes           — your custom domain(s); workers.dev works out of the box
+ */
+{
+  "name": "uq-play",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2025-09-06",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "workers_dev": true,
+
+  // Custom domains — replace with yours, e.g.:
+  // "routes": [
+  //   { "pattern": "play.uq.example.com", "custom_domain": true }
+  // ],
+
+  "assets": {
+    "directory": "./apps/controller/dist",
+    "binding": "ASSETS",
+    // join deep links (/<CODE>) must serve index.html
+    "not_found_handling": "single-page-application",
+    // /api/* and /ws/* always hit the Worker first, never assets
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [
+    // SQLite-backed DO storage — works on the free plan
+    { "tag": "v1", "new_sqlite_classes": ["Room"] }
+  ],
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1
+  },
+
+  "vars": {
+    // "ALLOWED_ORIGINS": "https://play.uq.example.com",
+    "MAX_PHONES_PER_ROOM": "32"
+  }
+}

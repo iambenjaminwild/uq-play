@@ -1,0 +1,39 @@
+{
+  "name": "uq-play",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hosted join page + WebSocket relay for UQ Stage karaoke",
+  "license": "MIT",
+  "workspaces": [
+    "apps/controller",
+    "packages/protocol",
+    "worker"
+  ],
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:controller": "npm run dev -w @uq-play/controller",
+    "build": "npm run build -w @uq-play/controller",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "npx tsc --noEmit -p worker/tsconfig.json && npx tsc --noEmit -p apps/controller/tsconfig.json && npx tsc --noEmit -p packages/protocol/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fake-host": "tsx scripts/fake-host.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.8.7",
+    "@cloudflare/workers-types": "^4.20241112.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.20.6",
+    "typescript": "~5.8.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.45.0",
+    "ws": "^8.18.3"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
