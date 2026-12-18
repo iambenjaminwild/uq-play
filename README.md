@@ -4,7 +4,7 @@ Hosted join page + WebSocket relay for **UQ STAGE**, the self-hosted karaoke
 game at [iambenjaminwild/uq](https://github.com/iambenjaminwild/uq).
 (repo/package: `uq-play`; product: **UQ STAGE**)
 
-Guests open an HTTPS page, punch in a 5-letter room code (or scan a QR that
+Guests open an HTTPS page, punch in a 4-letter room code (or scan a QR that
 links to `/<CODE>`), and control the Stage from their phones — **no app, no
 Tailscale, no inbound connections to the host**. The host's UQ server dials
 *out* to the relay over WSS; phones get a secure context so `getUserMedia`

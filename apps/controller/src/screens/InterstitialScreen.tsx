@@ -1,7 +1,19 @@
 import { useState } from 'react';
+import { Icon, type IconName } from '../components/Icon';
 import type { RoomInfo } from '../App';
 
-const AVATARS = ['🎤', '🎸', '🥁', '🎹', '🦄', '🔥', '🌟', '😎', '🐸', '🍕', '🚀', '🎧'];
+const AVATARS: { id: IconName; label: string }[] = [
+  { id: 'mic-fill', label: 'Mic' },
+  { id: 'music-note-beamed', label: 'Music' },
+  { id: 'boombox-fill', label: 'Boombox' },
+  { id: 'star-fill', label: 'Star' },
+  { id: 'fire', label: 'Fire' },
+  { id: 'heart-fill', label: 'Heart' },
+  { id: 'lightning-charge-fill', label: 'Lightning' },
+  { id: 'trophy-fill', label: 'Trophy' },
+  { id: 'emoji-sunglasses-fill', label: 'Cool' },
+  { id: 'rocket-takeoff-fill', label: 'Rocket' },
+];
 
 interface Props {
   room: RoomInfo;
@@ -50,14 +62,14 @@ export default function InterstitialScreen({ room, onJoin, onBack }: Props) {
       <div className="avatar-row">
         {AVATARS.map(a => (
           <button
-            key={a}
+            key={a.id}
             type="button"
-            className={`avatar-pick ${avatar === a ? 'sel' : ''}`}
-            onClick={() => setAvatar(a === avatar ? undefined : a)}
-            aria-label={`Avatar ${a}`}
-            aria-pressed={avatar === a}
+            className={`avatar-pick ${avatar === a.id ? 'sel' : ''}`}
+            onClick={() => setAvatar(a.id === avatar ? undefined : a.id)}
+            aria-label={`Avatar: ${a.label}`}
+            aria-pressed={avatar === a.id}
           >
-            {a}
+            <Icon name={a.id} size={24} />
           </button>
         ))}
       </div>

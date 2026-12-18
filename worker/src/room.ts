@@ -56,6 +56,9 @@ interface RoomInfo {
   hostName: string;
   createdAt: number;
   maxPhones: number;
+  /** per-registration nonce — tokens bind to this room instance, so
+   *  credentials die when a code expires and is re-registered. */
+  roomId?: string;
 }
 
 interface SeatInfo {
@@ -220,8 +223,8 @@ export class Room extends DurableObject<Env> {
         ws.close(4401, 'host auth required: send hello {token}');
         return;
       }
-      const roomCode = (await this.info())?.code ?? '';
-      const ok = await verifyHostToken(this.secret(), roomCode, msg.payload.token);
+      const roomInfo = await this.info();
+      const ok = await verifyHostToken(this.secret(), roomInfo?.code ?? '', roomInfo?.roomId ?? '', msg.payload.token);
       if (!ok) {
         sendJson(ws, errorEnvelope('bad-auth', 'invalid or expired host token'));
         ws.close(4401, 'bad host token');
@@ -310,7 +313,7 @@ export class Room extends DurableObject<Env> {
         let name = msg.payload.name.trim() || 'Guest';
 
         if (msg.payload.playerId && msg.payload.playerToken) {
-          const ok = await verifyPlayerToken(this.secret(), info.code, msg.payload.playerId, msg.payload.playerToken);
+          const ok = await verifyPlayerToken(this.secret(), info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken);
           const seat = seats.get(msg.payload.playerId);
           if (ok && seat) {
             // reclaim seat — close the old socket if somehow still attached
@@ -349,7 +352,7 @@ export class Room extends DurableObject<Env> {
         meta.name = name;
         ws.serializeAttachment(meta);
 
-        const playerToken = await signPlayerToken(this.secret(), info.code, playerId);
+        const playerToken = await signPlayerToken(this.secret(), info.code, info.roomId ?? '', playerId);
         sendJson(ws, envelope('joined', {
           playerId,
           playerToken,

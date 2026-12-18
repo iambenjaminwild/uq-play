@@ -100,22 +100,23 @@ export default {
       // reserve a code: DO register() rejects collisions, retry a few times
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = makeCode();
+        const roomId = crypto.randomUUID();
         const stub = roomStub(env, code);
         const r = await stub.fetch('https://do.internal/internal/register', {
           method: 'POST',
-          body: JSON.stringify({ code, hostName, createdAt: Date.now(), maxPhones }),
+          body: JSON.stringify({ code, hostName, createdAt: Date.now(), maxPhones, roomId }),
         });
         if (r.status === 409) continue;
         if (!r.ok) return json({ error: 'internal' }, 502, corsHeaders(req, env));
         const expiresAt = Date.now() + ROOM_TOKEN_TTL_MS;
-        const hostToken = await signHostToken(env.HOST_TOKEN_SECRET || env.HOST_SECRET || 'dev-insecure-secret', code, expiresAt);
+        const hostToken = await signHostToken(env.HOST_TOKEN_SECRET || env.HOST_SECRET || 'dev-insecure-secret', code, roomId, expiresAt);
         return json({ code, hostToken, expiresAt }, 201, corsHeaders(req, env));
       }
       return json({ error: 'internal', message: 'could not allocate a room code' }, 500, corsHeaders(req, env));
     }
 
     /* ---------- public room info (join interstitial) ---------- */
-    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{5})$/.exec(path);
+    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{4})$/.exec(path);
     if (roomMatch && req.method === 'GET') {
       const code = roomMatch[1]!.toUpperCase();
       if (!CODE_RE.test(code)) return json({ error: 'bad-code' }, 400, corsHeaders(req, env));

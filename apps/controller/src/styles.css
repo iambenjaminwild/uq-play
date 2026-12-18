@@ -52,6 +52,22 @@
 
 * { box-sizing: border-box; }
 
+/* ---------- inline icons (Bootstrap, currentColor) ---------- */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.15em;
+  flex: none;
+}
+.icon svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- visible focus ring ---------- */
+:focus-visible {
+  outline: 3px solid var(--accent-start);
+  outline-offset: 2px;
+}
+
 html, body { margin: 0; height: 100%; }
 
 body {
@@ -192,6 +208,10 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
   background: var(--accent);
   color: var(--accent-ink);
   transition: transform 0.08s ease, filter 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
 }
 .btn:active { transform: translateY(2px); }
 .btn:disabled { filter: grayscale(0.75) opacity(0.45); cursor: not-allowed; }
@@ -322,12 +342,13 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
   right: 14px;
   width: 48px;
   height: 48px;
+  min-width: 44px;
+  min-height: 44px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   clip-path: var(--sl-para-sm);
   cursor: pointer;
-  font-size: 18px;
   display: grid;
   place-items: center;
   z-index: 40;

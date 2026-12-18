@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_RE } from '@uq-play/protocol';
+import { Icon } from './components/Icon';
 import { RelayClient, type RelayStatus } from './lib/relay';
 import { MicTester } from './lib/micTest';
 import JoinScreen from './screens/JoinScreen';
@@ -20,7 +21,7 @@ type Phase =
   | { kind: 'shell'; room: RoomInfo; name: string; avatar?: string };
 
 function codeFromPath(): string | null {
-  const m = /^\/([A-Za-z0-9]{5})\/?$/.exec(location.pathname);
+  const m = /^\/([A-Za-z0-9]{4})\/?$/.exec(location.pathname);
   const c = m?.[1]?.toUpperCase();
   return c && CODE_RE.test(c) ? c : null;
 }
@@ -109,9 +110,10 @@ export default function App() {
         className="theme-toggle"
         type="button"
         aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        aria-pressed={theme === 'dark'}
         onClick={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
       >
-        {theme === 'light' ? '🌙' : '☀️'}
+        <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={22} />
       </button>
 
       <div className="shell">

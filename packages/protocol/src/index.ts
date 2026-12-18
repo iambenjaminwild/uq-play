@@ -24,10 +24,10 @@ import { z } from 'zod';
 
 export const PROTOCOL_VERSION = 1;
 
-/** 5-char room codes, unambiguous alphabet (matches UQ Stage's own codes). */
+/** 4-char room codes, unambiguous alphabet (matches UQ Stage's own codes). */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const CODE_LENGTH = 5;
-export const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
+export const CODE_LENGTH = 4;
+export const CODE_RE = /^[A-HJ-NP-Z2-9]{4}$/;
 
 /** Max bytes for a single envelope on the wire. */
 export const MAX_MESSAGE_BYTES = 64 * 1024;

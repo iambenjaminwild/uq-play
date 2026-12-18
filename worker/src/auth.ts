@@ -2,8 +2,12 @@
  * Host + player token signing — HMAC-SHA256 over WebCrypto.
  * The secret lives in the Wrangler secret HOST_TOKEN_SECRET, never in the repo.
  *
- * Host token:  uqh_<exp>.<nonce>.<sig>        over `host.<code>.<exp>.<nonce>`
- * Player token: uqp_<playerId>.<sig>          over `player.<code>.<playerId>`
+ * Host token:  uqh_<exp>.<nonce>.<sig>        over `host.<code>.<roomId>.<exp>.<nonce>`
+ * Player token: uqp_<playerId>.<sig>          over `player.<code>.<roomId>.<playerId>`
+ *
+ * roomId is a per-registration nonce: a code that expires and is later
+ * re-registered gets a new roomId, so old tokens die with the room
+ * instance and can't be replayed against a recycled code.
  */
 
 const enc = new TextEncoder();
@@ -45,13 +49,13 @@ function nonce(): string {
 
 /* ---------- host tokens ---------- */
 
-export async function signHostToken(secret: string, code: string, exp: number): Promise<string> {
+export async function signHostToken(secret: string, code: string, roomId: string, exp: number): Promise<string> {
   const n = nonce();
-  const sig = await sign(secret, `host.${code}.${exp}.${n}`);
+  const sig = await sign(secret, `host.${code}.${roomId}.${exp}.${n}`);
   return `uqh_${exp}.${n}.${sig}`;
 }
 
-export async function verifyHostToken(secret: string, code: string, token: string, now = Date.now()): Promise<boolean> {
+export async function verifyHostToken(secret: string, code: string, roomId: string, token: string, now = Date.now()): Promise<boolean> {
   if (!secret || !token.startsWith('uqh_')) return false;
   const parts = token.slice(4).split('.');
   if (parts.length !== 3) return false;
@@ -59,23 +63,23 @@ export async function verifyHostToken(secret: string, code: string, token: strin
   const exp = Number(expS);
   if (!exp || !n || !sig || Number.isNaN(exp)) return false;
   if (exp < now) return false;
-  const expected = await sign(secret, `host.${code}.${exp}.${n}`);
+  const expected = await sign(secret, `host.${code}.${roomId}.${exp}.${n}`);
   return eq(expected, sig);
 }
 
 /* ---------- player tokens ---------- */
 
-export async function signPlayerToken(secret: string, code: string, playerId: string): Promise<string> {
-  const sig = await sign(secret, `player.${code}.${playerId}`);
+export async function signPlayerToken(secret: string, code: string, roomId: string, playerId: string): Promise<string> {
+  const sig = await sign(secret, `player.${code}.${roomId}.${playerId}`);
   return `uqp_${playerId}.${sig}`;
 }
 
-export async function verifyPlayerToken(secret: string, code: string, playerId: string, token: string): Promise<boolean> {
+export async function verifyPlayerToken(secret: string, code: string, roomId: string, playerId: string, token: string): Promise<boolean> {
   if (!secret || !token.startsWith('uqp_')) return false;
   const parts = token.slice(4).split('.');
   if (parts.length !== 2) return false;
   const [pid, sig] = parts;
   if (pid !== playerId || !sig) return false;
-  const expected = await sign(secret, `player.${code}.${playerId}`);
+  const expected = await sign(secret, `player.${code}.${roomId}.${playerId}`);
   return eq(expected, sig);
 }
