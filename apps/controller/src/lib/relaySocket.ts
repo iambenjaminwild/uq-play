@@ -202,9 +202,18 @@ export class RelaySocket {
         this.fire('relay:pong', Date.now() - t);
         break;
       }
-      case 'error':
+      case 'error': {
+        // an error echoing a req's id is its response — reject the pending call
+        const x = this.pending.get(m.id);
+        if (x) {
+          globalThis.clearTimeout(x.timer);
+          this.pending.delete(m.id);
+          x.reject(new Error(m.payload.message ?? m.payload.code));
+          break;
+        }
         this.fire('relay:error', m.payload.code, m.payload.message);
         break;
+      }
       default:
         break;
     }

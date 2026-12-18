@@ -81,7 +81,10 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
     const onDisc = () => { setConnected(false); setDiscAt(prev => prev ?? Date.now()); };
     const onStatus = (_s: string, d?: string) => setStatusDetail(d);
     const onHost = (online: boolean) => setHostOnline(online);
-    const onErr = (s: string, d?: string) => setFatal(fatalMessage(s, d));
+    const onErr = (s: string, d?: string) => {
+      const f = fatalMessage(s, d);
+      if (f) setFatal(f); // don't let a transient error (host-offline) clear a real fatal screen
+    };
     socket.on('connect', onConn);
     socket.on('disconnect', onDisc);
     socket.on('status', onStatus);
@@ -107,11 +110,11 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
   // Fatal close (room expired / removed / host gone for good) → bounce back
   // to the room-code entry after a short countdown so a closed stage never
   // strands the phone on a dead screen.
-  const [fatalLeaveIn, setFatalLeaveIn] = useState(0);
+  const [fatalLeaveIn, setFatalLeaveIn] = useState(-1);
   useEffect(() => {
-    if (!fatal) { setFatalLeaveIn(0); return; }
+    if (!fatal) { setFatalLeaveIn(-1); return; }
     setFatalLeaveIn(6);
-    const t = setInterval(() => setFatalLeaveIn(v => v - 1), 1000);
+    const t = setInterval(() => setFatalLeaveIn(v => Math.max(0, v - 1)), 1000);
     return () => clearInterval(t);
   }, [fatal]);
   useEffect(() => {

@@ -319,8 +319,8 @@ export function envelope<T extends MessageType>(
   return { v: PROTOCOL_VERSION, type, id: extra?.id ?? nextId(), ts: Date.now(), ...(extra?.playerId ? { playerId: extra.playerId } : {}), payload } as Extract<Message, { type: T }>;
 }
 
-export function errorEnvelope(code: ErrorPayload['code'], message: string): Extract<Message, { type: 'error' }> {
-  return envelope('error', { code, message });
+export function errorEnvelope(code: ErrorPayload['code'], message: string, id?: string): Extract<Message, { type: 'error' }> {
+  return envelope('error', { code, message }, { id });
 }
 
 export function sendJson(ws: { send: (d: string) => void }, msg: Message): void {

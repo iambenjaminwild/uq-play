@@ -74,6 +74,10 @@ const HOST_AUTH_DEADLINE_MS = 10_000;
 const ALARM_GRAIN_MS = 15_000;
 /** per-connection token bucket: N messages per 10s window */
 const BUCKET = { size: 240, refillMs: 10_000 };
+/** authenticated hosts legitimately emit high-rate traffic — state broadcasts,
+ *  ~10Hz stage:live telemetry, and per-phone pitch re-fanout (~70Hz × seats) —
+ *  a phone-sized bucket would strike the host mid-song */
+const HOST_BUCKET = { size: 10_000, refillMs: 10_000 };
 const MAX_STRIKES = 5;
 const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
 const MAX_SEATS_PER_IP = 4;
@@ -410,8 +414,9 @@ export class Room extends DurableObject<Env> {
         if (!meta.playerId) return this.strike(ws, meta, errorEnvelope('not-joined', 'join first'), true);
         if (host) sendJson(host, { ...msg, playerId: meta.playerId });
         // transient host gap — NOT 'room-expired': phones treat that code as
-        // fatal and would permanently die on every host socket blip
-        else sendJson(ws, errorEnvelope('host-offline', 'host reconnecting — try again'));
+        // fatal and would permanently die on every host socket blip.
+        // echo msg.id so pending `req`s reject immediately instead of timing out
+        else sendJson(ws, errorEnvelope('host-offline', 'host reconnecting — try again', msg.id));
         return;
       }
       default:
@@ -459,8 +464,9 @@ export class Room extends DurableObject<Env> {
 
   private bucketTake(meta: SocketMeta): boolean {
     const now = Date.now();
-    const refill = ((now - meta.tokensAt) / BUCKET.refillMs) * BUCKET.size;
-    meta.tokens = Math.min(BUCKET.size, meta.tokens + refill);
+    const cap = meta.role === 'host' && meta.authed ? HOST_BUCKET : BUCKET;
+    const refill = ((now - meta.tokensAt) / cap.refillMs) * cap.size;
+    meta.tokens = Math.min(cap.size, meta.tokens + refill);
     meta.tokensAt = now;
     if (meta.tokens < 1) return false;
     meta.tokens -= 1;
