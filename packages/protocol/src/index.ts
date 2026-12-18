@@ -27,7 +27,13 @@ export const PROTOCOL_VERSION = 1;
 /** 4-char room codes, unambiguous alphabet (matches UQ Stage's own codes). */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 4;
-export const CODE_RE = /^[A-HJ-NP-Z2-9]{4}$/;
+/** A complete code. Derived from CODE_ALPHABET + CODE_LENGTH — never
+ *  hard-code the length; change CODE_LENGTH and every check follows. */
+export const CODE_RE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+/** `/<CODE>` deep-link path (trailing slash optional). Captures the code. */
+export const CODE_PATH_RE = new RegExp(`^/([${CODE_ALPHABET}]{${CODE_LENGTH}})/?$`);
+/** `/api/rooms/<CODE>` — the public room-info route. Captures the code. */
+export const CODE_API_RE = new RegExp(`^/api/rooms/([${CODE_ALPHABET}]{${CODE_LENGTH}})$`);
 
 /** Max bytes for a single envelope on the wire. */
 export const MAX_MESSAGE_BYTES = 64 * 1024;

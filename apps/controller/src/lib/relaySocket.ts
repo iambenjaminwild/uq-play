@@ -1,0 +1,218 @@
+/**
+ * RelaySocket — a Socket.IO-shaped client over the relay protocol.
+ *
+ * The ported UQ Stage phone code was written against Socket.IO
+ * (socket.emit/on for `stage:*` events). This shim keeps that call shape
+ * and translates it onto the uq-play wire protocol:
+ *
+ *   emit('stage:pitch', frames)   → batched `pitch` messages
+ *   emit('stage:<action>', data)  → `action {name, data}`
+ *   emit('stage:mic-sync'…)       → `req` + ack callback
+ *   request(path, data)           → `req {path, data}` ↔ `res` by msg id
+ *   inbound `state`               → 'stage:state'
+ *   inbound `action` (host send)  → on(action.name)
+ *
+ * Extra events it fires locally (relay:* — never sent on the wire):
+ *   connect · disconnect · relay:host-status · relay:pong ·
+ *   relay:error · relay:unsupported
+ */
+import { envelope, type Message } from '@uq-play/protocol';
+import { RelayClient, type RelayStatus } from './relay';
+
+type Listener = (...args: any[]) => void;
+
+/** stage:* emits that map straight to protocol `action` messages. */
+const ACTION_EVENTS = new Set([
+  'stage:control', 'stage:react', 'stage:twist', 'stage:predict',
+  'stage:mission', 'stage:surprise-vote', 'stage:mic-request',
+]);
+/** stage:* emits that round-trip as `req` and answer via the ack callback. */
+const REQ_EVENTS = new Set(['stage:mic-sync', 'stage:test-mic']);
+
+const PITCH_FLUSH_MS = 80;
+const PITCH_MAX_FRAMES = 12;
+const REQ_TIMEOUT_MS = 8000;
+
+export interface PitchFrame {
+  midi?: number | null;
+  hz?: number | null;
+  conf: number;
+  at?: number;
+}
+
+interface Pending {
+  resolve: (v: unknown) => void;
+  reject: (e: Error) => void;
+  timer: number;
+}
+
+/** The slice of RelayClient the socket drives (a fake can be injected). */
+export interface RelayLike {
+  connect(): void;
+  close(): void;
+  send(msg: Message): void;
+  readonly playerId: string | null;
+}
+
+type ClientHandlers = ConstructorParameters<typeof RelayClient>[3];
+export type ClientFactory = (handlers: ClientHandlers) => RelayLike;
+
+export class RelaySocket {
+  connected = false;
+  id: string | null = null;
+  hostOnline = false;
+
+  private listeners = new Map<string, Set<Listener>>();
+  private pending = new Map<string, Pending>();
+  private pitchBuf: PitchFrame[] = [];
+  private pitchTimer = 0;
+  private client: RelayLike;
+
+  constructor(code: string, name: string, avatar?: string, makeClient?: ClientFactory) {
+    const handlers: ClientHandlers = {
+      onStatus: s => this.onStatus(s),
+      onJoined: j => {
+        this.id = j.playerId;
+        this.hostOnline = j.hostOnline ?? false;
+        this.fire('relay:host-status', this.hostOnline);
+      },
+      onHostOnline: online => {
+        this.hostOnline = online;
+        this.fire('relay:host-status', online);
+      },
+      onMessage: m => this.onMessage(m),
+    };
+    this.client = makeClient
+      ? makeClient(handlers)
+      : new RelayClient(code, name, avatar, handlers);
+  }
+
+  connect(): this { this.client.connect(); return this; }
+
+  disconnect(): this {
+    window.clearTimeout(this.pitchTimer);
+    this.pitchBuf = [];
+    for (const p of this.pending.values()) {
+      window.clearTimeout(p.timer);
+      p.reject(new Error('disconnected'));
+    }
+    this.pending.clear();
+    this.client.close();
+    return this;
+  }
+
+  on(event: string, fn: Listener): this {
+    if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+    this.listeners.get(event)!.add(fn);
+    return this;
+  }
+
+  off(event: string, fn?: Listener): this {
+    if (!fn) this.listeners.delete(event);
+    else this.listeners.get(event)?.delete(fn);
+    return this;
+  }
+
+  emit(event: string, data?: unknown, ack?: (res: unknown) => void): this {
+    // the seat is taken by the protocol `join` on connect — nothing to send
+    if (event === 'stage:hello') return this;
+    if (event === 'stage:pitch') { this.queuePitch(data); return this; }
+    if (ACTION_EVENTS.has(event)) {
+      this.client.send(envelope('action', { name: event, data }));
+      return this;
+    }
+    if (REQ_EVENTS.has(event)) {
+      this.request(event, data)
+        .then(r => ack?.(r))
+        .catch(() => ack?.({ ok: false, error: 'timeout' }));
+      return this;
+    }
+    // surface every unmapped emit — the UI can listen and degrade cleanly
+    this.fire('relay:unsupported', event);
+    return this;
+  }
+
+  /** typed request/response — resolves with the host's `res` payload data */
+  request<T = unknown>(path: string, data?: unknown, timeoutMs = REQ_TIMEOUT_MS): Promise<T> {
+    const msg = envelope('req', { path, data });
+    return new Promise<T>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.pending.delete(msg.id);
+        reject(new Error(`request ${path} timed out`));
+      }, timeoutMs);
+      this.pending.set(msg.id, { resolve: resolve as (v: unknown) => void, reject, timer });
+      this.client.send(msg);
+    });
+  }
+
+  /** latency calibration — 'relay:pong' fires with the RTT in ms */
+  ping(): void {
+    this.client.send(envelope('ping', { t: Date.now() }));
+  }
+
+  private onStatus(s: RelayStatus) {
+    const now = s === 'joined';
+    if (now && !this.connected) { this.connected = true; this.fire('connect'); }
+    else if (!now && this.connected) { this.connected = false; this.fire('disconnect', s); }
+    if (s === 'error') this.fire('relay:error', s);
+  }
+
+  private onMessage(m: Message) {
+    switch (m.type) {
+      case 'state':
+        this.fire('stage:state', m.payload.state);
+        break;
+      case 'action': {
+        const p = m.payload;
+        if (p?.name) this.fire(p.name, p.data);
+        break;
+      }
+      case 'res': {
+        const x = this.pending.get(m.id);
+        if (x) {
+          window.clearTimeout(x.timer);
+          this.pending.delete(m.id);
+          x.resolve(m.payload.data);
+        }
+        break;
+      }
+      case 'pong': {
+        const t = (m.payload as { t?: number } | undefined)?.t ?? Date.now();
+        this.fire('relay:pong', Date.now() - t);
+        break;
+      }
+      case 'error':
+        this.fire('relay:error', m.payload.code, m.payload.message);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private queuePitch(data: unknown) {
+    const frames = (Array.isArray(data) ? data : [data]) as PitchFrame[];
+    const now = Date.now();
+    for (const f of frames) this.pitchBuf.push({ ...f, at: f.at ?? now });
+    if (!this.pitchTimer) {
+      this.pitchTimer = window.setTimeout(() => this.flushPitch(), PITCH_FLUSH_MS);
+    }
+  }
+
+  private flushPitch() {
+    this.pitchTimer = 0;
+    const buf = this.pitchBuf;
+    this.pitchBuf = [];
+    for (let i = 0; i < buf.length; i += PITCH_MAX_FRAMES) {
+      const chunk = buf.slice(i, i + PITCH_MAX_FRAMES);
+      const t0 = chunk[0]!.at!;
+      this.client.send(envelope('pitch', {
+        t: t0,
+        frames: chunk.map(f => ({ t: f.at! - t0, midi: f.midi ?? null, hz: f.hz ?? null, conf: f.conf })),
+      }));
+    }
+  }
+
+  private fire(event: string, ...args: unknown[]) {
+    this.listeners.get(event)?.forEach(fn => fn(...args));
+  }
+}

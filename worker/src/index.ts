@@ -8,7 +8,7 @@
  *   GET  /ws/phone?code=X     phone WebSocket
  *   everything else           static controller app (Workers Static Assets)
  */
-import { CODE_RE, makeCode } from '@uq-play/protocol';
+import { CODE_API_RE, CODE_RE, makeCode } from '@uq-play/protocol';
 import { Room, type Env } from './room';
 import { signHostToken } from './auth';
 
@@ -115,8 +115,8 @@ export default {
       return json({ error: 'internal', message: 'could not allocate a room code' }, 500, corsHeaders(req, env));
     }
 
-    /* ---------- public room info (join interstitial) ---------- */
-    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{4})$/.exec(path);
+    /* ---------- public room info (join screen live preview) ---------- */
+    const roomMatch = CODE_API_RE.exec(path);
     if (roomMatch && req.method === 'GET') {
       const code = roomMatch[1]!.toUpperCase();
       if (!CODE_RE.test(code)) return json({ error: 'bad-code' }, 400, corsHeaders(req, env));

@@ -19,6 +19,8 @@ import lightningChargeFill from 'bootstrap-icons/icons/lightning-charge-fill.svg
 import trophyFill from 'bootstrap-icons/icons/trophy-fill.svg?raw';
 import emojiSunglassesFill from 'bootstrap-icons/icons/emoji-sunglasses-fill.svg?raw';
 import rocketTakeoffFill from 'bootstrap-icons/icons/rocket-takeoff-fill.svg?raw';
+import peopleFill from 'bootstrap-icons/icons/people-fill.svg?raw';
+import moonFill from 'bootstrap-icons/icons/moon-fill.svg?raw';
 
 const ICONS = {
   'moon-stars-fill': moonStarsFill,
@@ -37,6 +39,8 @@ const ICONS = {
   'trophy-fill': trophyFill,
   'emoji-sunglasses-fill': emojiSunglassesFill,
   'rocket-takeoff-fill': rocketTakeoffFill,
+  'people-fill': peopleFill,
+  'moon-fill': moonFill,
 } as const;
 
 export type IconName = keyof typeof ICONS;

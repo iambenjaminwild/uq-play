@@ -178,6 +178,34 @@ h3 { font-size: 17px; font-style: normal; letter-spacing: 0.02em; }
 .code-tiles input.filled { border-color: color-mix(in srgb, var(--accent-start) 55%, var(--border)); }
 .code-tiles input::placeholder { color: var(--border); }
 
+/* ---------- join: live room preview + name field ---------- */
+.room-preview {
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+  margin: 2px 0 14px;
+}
+.preview-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 14px;
+  clip-path: var(--sl-para-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.preview-line.ok { color: var(--ok); }
+.preview-line.warn { color: var(--warn); }
+.preview-line.err { color: var(--err); }
+.field-label {
+  display: block;
+  text-align: left;
+  margin: 0 0 7px 4px;
+}
+
 /* ---------- inputs ---------- */
 input.field {
   width: 100%;
