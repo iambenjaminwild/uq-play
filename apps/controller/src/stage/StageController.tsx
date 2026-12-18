@@ -27,6 +27,7 @@ interface Props {
 }
 
 const PAGE = 50;
+const PAGE_WAVES = 4;
 
 type LibraryState =
   | { kind: 'loading'; got: number; total?: number }
@@ -47,7 +48,10 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
   const [lib, setLib] = useState<LibraryState>({ kind: 'loading', got: 0 });
   const [connected, setConnected] = useState(socket.connected);
   const [hostOnline, setHostOnline] = useState(socket.hostOnline);
+  const [statusDetail, setStatusDetail] = useState(socket.statusDetail);
   const [fatal, setFatal] = useState<string | null>(() => fatalMessage(socket.status, socket.statusDetail));
+  const [discAt, setDiscAt] = useState<number | null>(socket.connected ? null : Date.now());
+  const [now, setNow] = useState(Date.now());
   const songsRef = useRef<Song[]>([]);
 
   // inject the socket into the ported code's getSocket()/api transport
@@ -73,38 +77,58 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
 
   // relay status → banners + fatal screens
   useEffect(() => {
-    const onConn = () => { setConnected(true); setFatal(null); };
-    const onDisc = () => setConnected(false);
+    const onConn = () => { setConnected(true); setDiscAt(null); setFatal(null); };
+    const onDisc = () => { setConnected(false); setDiscAt(prev => prev ?? Date.now()); };
+    const onStatus = (_s: string, d?: string) => setStatusDetail(d);
     const onHost = (online: boolean) => setHostOnline(online);
     const onErr = (s: string, d?: string) => setFatal(fatalMessage(s, d));
     socket.on('connect', onConn);
     socket.on('disconnect', onDisc);
+    socket.on('status', onStatus);
     socket.on('relay:host-status', onHost);
     socket.on('relay:error', onErr);
     return () => {
       socket.off('connect', onConn);
       socket.off('disconnect', onDisc);
+      socket.off('status', onStatus);
       socket.off('relay:host-status', onHost);
       socket.off('relay:error', onErr);
     };
   }, [socket]);
 
-  // page the whole slim library in (songs/browse caps at 50/page)
+  // ticking clock while disconnected — drives the escalate-to-overlay timer
+  useEffect(() => {
+    if (connected) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [connected]);
+  const discMs = connected || discAt === null ? 0 : now - discAt;
+
+  // page the whole slim library in — first page learns the total, then the
+  // rest fan out a few at a time (sequential paging was the slowest part of
+  // joining a big library over the relay; host caps at 50/page)
   useEffect(() => {
     let alive = true;
     (async () => {
-      const acc: Song[] = [];
-      let offset = 0;
-      let total = Infinity;
       try {
-        while (offset < total) {
-          const res = await ask(socket, 'songs/browse', { limit: PAGE, offset });
+        const first = await ask(socket, 'songs/browse', { limit: PAGE, offset: 0 });
+        if (!alive) return;
+        if (!first.ok) throw new Error('browse failed');
+        const total = first.total;
+        const acc: Song[] = [...(first.songs as unknown as Song[])];
+        songsRef.current = acc;
+        setLib({ kind: 'loading', got: acc.length, total });
+        const offsets: number[] = [];
+        for (let o = acc.length; o < total; o += PAGE) offsets.push(o);
+        for (let i = 0; i < offsets.length; i += PAGE_WAVES) {
+          const pages = await Promise.all(
+            offsets.slice(i, i + PAGE_WAVES).map(o => ask(socket, 'songs/browse', { limit: PAGE, offset: o })),
+          );
           if (!alive) return;
-          if (!res.ok) throw new Error('browse failed');
-          acc.push(...(res.songs as unknown as Song[]));
-          total = res.total;
-          offset += res.songs.length || PAGE;
-          if (res.songs.length === 0) break;
+          for (const res of pages) {
+            if (!res.ok) throw new Error('browse failed');
+            acc.push(...(res.songs as unknown as Song[]));
+          }
           songsRef.current = acc;
           setLib({ kind: 'loading', got: acc.length, total });
         }
@@ -157,7 +181,20 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
     <div className="stage-phone">
       {!connected && (
         <div className="stage-banner warn" role="status">
-          <Icon name="exclamation-triangle-fill" size={15} /> Reconnecting…
+          <Icon name="exclamation-triangle-fill" size={15} /> Reconnecting{statusDetail ? ` — ${statusDetail}` : '…'}
+        </div>
+      )}
+      {discMs > 6_000 && (
+        <div className="stage-reconnect-overlay" role="alert">
+          <div className="card stage-overlay-card">
+            <p className="eyebrow">{room.hostName}&rsquo;s Stage</p>
+            <span className="stage-reconnect-spin"><Icon name="arrow-repeat" size={30} /></span>
+            <h2 className="center" style={{ marginTop: 10 }}>Reconnecting…</h2>
+            <p className="submsg">{statusDetail ?? 'Still trying to reach the stage — keep this screen open.'}</p>
+            <button className="btn secondary" type="button" onClick={onLeave} style={{ marginTop: 14 }}>
+              <Icon name="box-arrow-right" size={16} /> Leave room
+            </button>
+          </div>
         </div>
       )}
       {connected && !hostOnline && (

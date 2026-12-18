@@ -52,6 +52,63 @@ for (const f of VERBATIM) {
 }
 console.log(`  (manual, untouched: ${MANUAL.join(', ')})`);
 
+/* -------- relay port patches on verbatim files --------
+ * StagePhone.tsx is copied verbatim, then patched HERE so it stays a 1:1
+ * port of uq's phone. If either anchor stops matching, the uq file moved —
+ * update the patch rather than hand-editing apps/controller/src/stage/. */
+const sp = join(DST, 'StagePhone.tsx');
+let spSrc = readFileSync(sp, 'utf8');
+const applyPatch = (name: string, anchor: string, replacement: string) => {
+  if (spSrc.indexOf(anchor) !== spSrc.lastIndexOf(anchor)) {
+    throw new Error(`sync patch "${name}": anchor is ambiguous — tighten it`);
+  }
+  if (!spSrc.includes(anchor)) {
+    throw new Error(`sync patch "${name}": anchor not found — uq's StagePhone moved, update sync-from-uq.ts`);
+  }
+  spSrc = spSrc.replace(anchor, replacement);
+  console.log(`  ✓ patch ${name}`);
+};
+
+// 1. Relay flow: the join screen already collected code + name and the relay
+//    seat is our identity — claim the stage seat automatically instead of
+//    showing the LAN code/name form again.
+applyPatch('auto-join', `  };
+
+  // Post-join setup wizard helpers`, `  };
+
+  // Relay flow: the join screen already collected code + name and the relay
+  // seat is our identity — claim the stage seat automatically instead of
+  // showing the code/name form again.
+  const autoJoinTried = useRef(false);
+  useEffect(() => {
+    if (autoJoinTried.current || !stage?.active || joined || busy) return;
+    if (!myId || !name.trim()) return;
+    autoJoinTried.current = true;
+    void doJoin();
+  }, [stage, joined, busy, myId, name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Post-join setup wizard helpers`);
+
+// 2. While the seat claim runs (or once attempted and the seat just isn't in
+//    the snapshot yet) show a joining card instead of the LAN code/name form.
+//    The form only reappears if the auto-join itself failed (err set).
+applyPatch('join-fallback', `      {!joined || !me ? (
+        stage?.playStyle === 'manual' ? (`, `      {!joined || !me ? (
+        // Relay flow: seat claim is automatic — while it runs (or once it's
+        // been attempted and the seat just isn't in the snapshot yet) show a
+        // joining card instead of the LAN code/name form. The form only
+        // reappears if the auto-join itself failed (err set).
+        autoJoinTried.current && !err ? (
+          <main className="stage-phone-body stage-phone-join">
+            <div className="settings-card" style={{ textAlign: 'center', marginTop: 40 }}>
+              <h3 style={{ margin: '12px 0 8px' }}>Joining {stage?.code ? \`room \${stage.code}\` : 'the stage'}…</h3>
+              <p className="muted" style={{ margin: 0 }}>Claiming your seat{name ? \`, \${name}\` : ''}.</p>
+            </div>
+          </main>
+        ) : stage?.playStyle === 'manual' ? (`);
+
+writeFileSync(sp, spSrc);
+
 /* -------- public assets -------- */
 const ASSETS = ['confirm-click.mp3', 'song-select.mp3', 'uqlive-hero.jpg', 'characters'];
 // NOTE: intro.mp4 (13MB) and gamemode-music.mp3 (2.3MB) are TV-only — the
