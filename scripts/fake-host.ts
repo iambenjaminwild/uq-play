@@ -54,13 +54,21 @@ const RAW_SONGS = [
 const SONGS = RAW_SONGS.map(s => ({ ...s, hasAudio: true, tags: [] as string[] }));
 
 let pitchCount = 0;
+let singing: { songId: string; playerId: string } | null = null;
+let phase = 'lobby';
+let mode = 'classic';
 const players = new Map<string, { id: string; name: string; color: string; avatar: string; role: string; micMode: string; ready: boolean; vip: boolean; joinedAt: number; lastSeen: number }>();
 const queue: { queueId: string; songId: string; by: string }[] = [];
 
 function state() {
   return {
-    code: 'FAKE', active: true, playStyle: 'party', phase: 'lobby', introSeen: true,
-    mode: 'classic', difficulty: 'medium',
+    code: 'FAKE', active: true, playStyle: 'party',
+    phase: singing ? 'singing' : phase, introSeen: true,
+    playingSongId: singing?.songId ?? null,
+    activeSingers: singing
+      ? (() => { const p = players.get(singing!.playerId); return p ? [{ playerId: p.id, name: p.name, color: p.color, avatar: p.avatar, avatarUrl: p.avatarUrl, avatarFrame: p.avatarFrame, part: 1, micMode: p.micMode }] : []; })()
+      : [],
+    mode, difficulty: 'medium',
     settings: {
       maxPlayers: 8, votesPerPlayer: 2, enableMissions: true, enableTwists: true,
       surprisesEnabled: true, surpriseKinds: {}, tonyVoice: false,
@@ -77,7 +85,7 @@ function state() {
     modeVote: null,
     players: [...players.values()],
     carousel: { index: 0, items: [] },
-    playingSongId: null, activeSingers: [], countdownEndsAt: null, startedAt: null,
+    countdownEndsAt: null, startedAt: singing ? Date.now() : null,
     paused: false, results: null, roundNumber: 0, battleVote: null, tournament: null,
     activeMiniGame: null, trivia: null, awards: null, medley: null, finishLyric: null,
     uqLive: null, songRecord: null, sessionSongCount: 0,
@@ -94,6 +102,15 @@ function searchSongs(q: string) {
 
 function handleCmd(method: string, path: string, body: any, playerId: string) {
   if (method === 'GET' && path === '/api/stage') return state();
+  if (method === 'POST' && path === '/api/stage/phase') {
+    const ok = ['menu', 'lobby', 'intro', 'mode-select', 'minigame-pick', 'trivia', 'select', 'battle-vote', 'bracket', 'countdown', 'singing', 'results', 'awards', 'uqlive'].includes(body?.phase);
+    if (ok) { phase = body.phase; if (body.phase !== 'singing') singing = null; }
+    return state();
+  }
+  if (method === 'POST' && path === '/api/stage/mode') {
+    if (typeof body?.mode === 'string') { mode = body.mode; phase = 'select'; }
+    return state();
+  }
   if (method === 'GET' && path === '/api/party') return {
     queue: queue.map(q => ({ ...q, song: SONGS.find(s => s.id === q.songId) ?? null })).filter(q => q.song),
     votes: {}, nowPlaying: null, nowPlayingAt: null, voters: {},
@@ -138,14 +155,36 @@ function handleCmd(method: string, path: string, body: any, playerId: string) {
     if (p && (body?.role === 'player' || body?.role === 'audience')) p.role = body.role;
     return state();
   }
+  if (method === 'POST' && path === '/api/party/queue') {
+    queue.push({ queueId: String(body?.songId), songId: String(body?.songId), by: String(body?.name ?? 'guest'), addedBy: String(body?.name ?? 'guest'), addedAt: Date.now() });
+    return { ok: true };
+  }
   if (method === 'POST' && path === '/api/queue/add') {
     queue.push({ queueId: String(body?.songId), songId: String(body?.songId), by: String(body?.name ?? 'guest') });
+    return { ok: true };
+  }
+  if (method === 'DELETE' && path.startsWith('/api/party/queue/')) {
+    const songId = decodeURIComponent(path.split('/').pop() ?? '');
+    const i = queue.findIndex(q => q.songId === songId || q.queueId === songId);
+    if (i >= 0) queue.splice(i, 1);
     return { ok: true };
   }
   if (method === 'POST' && path === '/api/queue/remove') {
     const i = queue.findIndex(q => q.songId === body?.songId);
     if (i >= 0) queue.splice(i, 1);
     return { ok: true };
+  }
+  if (method === 'POST' && path === '/api/stage/start') {
+    const songId = String(body?.songId ?? '');
+    const singers = Array.isArray(body?.singers) ? body.singers : [];
+    const first = singers[0];
+    const p = first ? players.get(String(first.playerId)) : undefined;
+    if (songId && p) {
+      singing = { songId, playerId: p.id };
+      const i = queue.findIndex(q => q.songId === songId);
+      if (i >= 0) queue.splice(i, 1);
+    }
+    return state();
   }
   return { ok: true, body: { ok: true, echo: { method, path } } };
 }
@@ -163,6 +202,10 @@ async function main() {
   }
   const { code, hostToken } = (await res.json()) as { code: string; hostToken: string };
   console.log(`[fake-host] ROOM CODE: ${code}`);
+  if (process.env.ROOM_CODE_FILE) {
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(process.env.ROOM_CODE_FILE, code);
+  }
   console.log(`[fake-host] join page: ${BASE}/${code}`);
 
   const ws = new WebSocket(`${WS_BASE}/ws/host?code=${code}`);
@@ -209,7 +252,16 @@ async function main() {
         }
         if (path === 'cover') return res({ ok: true, dataUrl: null });
         if (path === 'queue/list') return res({ ok: true, queue });
-        if (path === 'queue/add') { queue.push({ queueId: String(data?.songId), songId: String(data?.songId), by: String(data?.name ?? 'guest') }); return res({ ok: true }); }
+        if (path === 'queue/add') {
+          queue.push({ queueId: String(data?.songId), songId: String(data?.songId), by: String(data?.name ?? 'guest') });
+          // emulate the host starting the queued song: the adding player sings
+          const p = players.get(String(msg.playerId));
+          if (p) {
+            singing = { songId: String(data?.songId), playerId: p.id };
+            broadcast();
+          }
+          return res({ ok: true });
+        }
         if (path === 'queue/remove') { const i = queue.findIndex(q => q.songId === data?.queueId); if (i >= 0) queue.splice(i, 1); return res({ ok: true }); }
         if (path === 'profile/get') { const p = players.get(String(msg.playerId)); return res({ ok: true, player: p ? { name: p.name, avatar: p.avatar } : null }); }
         if (path === 'profile/update') return res({ ok: true });
@@ -223,6 +275,9 @@ async function main() {
       }
       case 'pitch':
         pitchCount += msg.payload.frames.length;
+        if (pitchCount - msg.payload.frames.length === 0) {
+          console.log(`[fake-host] first pitch frames from ${msg.playerId}`);
+        }
         break;
       case 'pong':
         break;

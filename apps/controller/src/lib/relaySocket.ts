@@ -36,14 +36,17 @@ const REQ_TIMEOUT_MS = 8000;
 export interface PitchFrame {
   midi?: number | null;
   hz?: number | null;
-  conf: number;
+  /** Protocol confidence ∈ [0,1]. StagePhone emits `clarity`/`rms` instead — mapped in flushPitch. */
+  conf?: number;
+  clarity?: number;
+  rms?: number;
   at?: number;
 }
 
 interface Pending {
   resolve: (v: unknown) => void;
   reject: (e: Error) => void;
-  timer: number;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 /** The slice of RelayClient the socket drives (a fake can be injected). */
@@ -65,7 +68,7 @@ export class RelaySocket {
   private listeners = new Map<string, Set<Listener>>();
   private pending = new Map<string, Pending>();
   private pitchBuf: PitchFrame[] = [];
-  private pitchTimer = 0;
+  private pitchTimer: ReturnType<typeof setTimeout> | undefined;
   private outbox: Message[] = [];
   private client: RelayLike;
 
@@ -91,10 +94,10 @@ export class RelaySocket {
   connect(): this { this.client.connect(); return this; }
 
   disconnect(): this {
-    window.clearTimeout(this.pitchTimer);
+    globalThis.clearTimeout(this.pitchTimer);
     this.pitchBuf = [];
     for (const p of this.pending.values()) {
-      window.clearTimeout(p.timer);
+      globalThis.clearTimeout(p.timer);
       p.reject(new Error('disconnected'));
     }
     this.pending.clear();
@@ -137,7 +140,7 @@ export class RelaySocket {
   request<T = unknown>(path: string, data?: unknown, timeoutMs = REQ_TIMEOUT_MS): Promise<T> {
     const msg = envelope('req', { path, data });
     return new Promise<T>((resolve, reject) => {
-      const timer = window.setTimeout(() => {
+      const timer = globalThis.setTimeout(() => {
         this.pending.delete(msg.id);
         reject(new Error(`request ${path} timed out`));
       }, timeoutMs);
@@ -186,7 +189,7 @@ export class RelaySocket {
       case 'res': {
         const x = this.pending.get(m.id);
         if (x) {
-          window.clearTimeout(x.timer);
+          globalThis.clearTimeout(x.timer);
           this.pending.delete(m.id);
           x.resolve(m.payload.data);
         }
@@ -216,12 +219,12 @@ export class RelaySocket {
     const now = Date.now();
     for (const f of frames) this.pitchBuf.push({ ...f, at: f.at ?? now });
     if (!this.pitchTimer) {
-      this.pitchTimer = window.setTimeout(() => this.flushPitch(), PITCH_FLUSH_MS);
+      this.pitchTimer = globalThis.setTimeout(() => this.flushPitch(), PITCH_FLUSH_MS);
     }
   }
 
   private flushPitch() {
-    this.pitchTimer = 0;
+    this.pitchTimer = undefined;
     const buf = this.pitchBuf;
     this.pitchBuf = [];
     for (let i = 0; i < buf.length; i += PITCH_MAX_FRAMES) {
@@ -229,7 +232,13 @@ export class RelaySocket {
       const t0 = chunk[0]!.at!;
       this.client.send(envelope('pitch', {
         t: t0,
-        frames: chunk.map(f => ({ t: f.at! - t0, midi: f.midi ?? null, hz: f.hz ?? null, conf: f.conf })),
+        frames: chunk.map(f => ({
+          t: f.at! - t0,
+          midi: f.midi ?? null,
+          hz: f.hz ?? null,
+          // StagePhone emits {clarity, rms}; protocol wants conf ∈ [0,1]
+          conf: Math.min(1, Math.max(0, f.conf ?? f.clarity ?? f.rms ?? 0)),
+        })),
       }));
     }
   }

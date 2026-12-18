@@ -54,7 +54,21 @@ npm run dev:controller      # or vite hot-reload on :5173 for UI work
 | `npm test` | protocol + auth unit tests |
 | `cd worker && npx vitest run` | DO integration tests |
 | `npm run fake-host` | pretend host for e2e testing |
+| `npm run test:e2e` | Playwright smoke (join → lobby → sing) |
 | `npm run typecheck` | tsc across workspaces |
+
+### End-to-end smoke test
+
+```bash
+npx playwright install chromium   # once
+npm run build                     # e2e serves the built bundle via wrangler
+npm run test:e2e
+```
+
+The spec (`e2e/smoke.spec.ts`) spawns `scripts/fake-host.ts` against a local
+`wrangler dev`, joins a phone over the real relay, walks the wizard + lobby,
+queues a song and sings it — asserting pitch frames reach the host emulator.
+Chrome runs with a fake microphone (`--use-fake-device-for-media-stream`).
 
 ## Protocol (tl;dr)
 
@@ -64,9 +78,9 @@ Versioned JSON envelope `{v, type, id, ts, playerId?, payload}` —
 
 ## Screenshots (390px, light theme)
 
-| Join | You're joining | Connected | Mic test |
-|------|---------------|-----------|----------|
-| ![join](docs/screenshots/join.png) | ![interstitial](docs/screenshots/interstitial.png) | ![shell](docs/screenshots/shell.png) | ![mic test](docs/screenshots/mic-test.png) |
+| Join | Lobby | Modes | Select | Singing |
+|------|-------|-------|--------|---------|
+| ![join](docs/screenshots/stage-join.png) | ![lobby](docs/screenshots/stage-lobby.png) | ![modes](docs/screenshots/stage-modes.png) | ![select](docs/screenshots/stage-select.png) | ![singing](docs/screenshots/stage-singing.png) |
 
 ## Docs
 
@@ -74,6 +88,8 @@ Versioned JSON envelope `{v, type, id, ts, playerId?, payload}` —
 - [DEPLOY](docs/DEPLOY.md) — secrets, custom domains, CI, free-plan notes
 - [SECURITY](docs/SECURITY.md) — threat model, what the relay can see
 - [HOST-ADAPTER](docs/HOST-ADAPTER.md) — what the `uq` server must implement
+- [REQ-PATHS](docs/REQ-PATHS.md) — the typed `req`/`stage/cmd` request surface
+- [SYNC](docs/SYNC.md) — keeping `src/stage/` in step with the uq repo
 - [DECISIONS](docs/DECISIONS.md) — why it is the way it is
 
 ## License

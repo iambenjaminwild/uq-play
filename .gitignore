@@ -6,3 +6,6 @@ dist/
 .DS_Store
 coverage/
 .env
+test-results/
+playwright-report/
+dbg-e2e.mjs
