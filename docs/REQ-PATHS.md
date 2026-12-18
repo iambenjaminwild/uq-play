@@ -35,6 +35,12 @@ Rules:
 | `stage:mic-sync` | `{ mode?, latencyMs? }` | `{ ok }` | Req-equivalent of the mic-sync socket event — forwarded into the stage handlers (fire-and-forget on the host). |
 | `stage:test-mic` | `{...}` | `{ ok }` | Same passthrough for mic diagnostics. |
 
+## Table (v2)
+
+| Path | Request | Response | Notes |
+|---|---|---|---|
+| `stage/cmd` | `{ method: string, path: string, body?: unknown }` | `{ ok, status?, error?, body? }` | Whitelisted REST passthrough for the ported phone's `api.*` calls. The host maps `(method, path-prefix)` pairs onto its own express routes — `/api/stage/*` player routes, `/api/party`, `/api/queue*` — and returns the REST body verbatim in `body`. `/api/stage/join` is always forced to `bypassCode: true` + the seat's relay `playerId` (the relay room code IS the join auth; phones never learn the TV's LAN code). Admin/PIN/library/upload routes are never whitelisted. |
+
 ## Types
 
 ```ts
@@ -56,3 +62,5 @@ interface StageProfile { name: string; avatar?: string; avatarFrame?: string; st
 - **v1** — initial table (uq v0.4.27 host adapter): songs/search,
   songs/browse, cover, queue/list, queue/add, queue/remove, profile/get,
   profile/update, stage:mic-sync, stage:test-mic.
+- **v2** — `stage/cmd` generic REST passthrough for the ported controller
+  (whitelisted /api/stage/* player routes + /api/party + /api/queue*).

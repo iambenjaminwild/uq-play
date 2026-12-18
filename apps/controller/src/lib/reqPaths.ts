@@ -10,7 +10,9 @@
  */
 import type { RelaySocket } from './relaySocket';
 
-/** Public song record — field-whitelisted on the host, no paths/lyrics. */
+/** Public song record — field-whitelisted on the host, no paths/lyrics.
+ *  v2 adds the fields the Stage phone selectors need (optional — older
+ *  hosts simply omit them). */
 export interface SongSummary {
   id: string;
   title: string;
@@ -29,6 +31,17 @@ export interface SongSummary {
   hasVideo?: boolean;
   hasCover?: boolean;
   videoSpec?: string;
+  /** v2 */
+  hasAudio?: boolean;
+  hasBackground?: boolean;
+  modified?: number;
+  health?: string[];
+  album?: string;
+  languages?: string[];
+  langs?: string[];
+  decades?: string[];
+  genres?: string[];
+  tags?: string[];
 }
 
 export interface SongPage {
@@ -70,7 +83,7 @@ export interface ReqMap {
     res: SongPage;
   };
   cover: {
-    req: { songId: string; size?: number };
+    req: { songId: string; size?: number; kind?: 'cover' | 'background' };
     res: { ok: boolean; dataUrl?: string | null; error?: string };
   };
   'queue/list': {
@@ -100,6 +113,26 @@ export interface ReqMap {
   'stage:test-mic': {
     req: Record<string, unknown>;
     res: { ok: boolean };
+  };
+  /* ---- v2 (host adapter ≥ uq v0.4.28) ---- */
+  /** fresh full stage snapshot — requested after reconnect/rejoin */
+  'stage/state': {
+    req: Record<string, never>;
+    res: { ok: boolean; state?: unknown };
+  };
+  /** party queue + now-playing summary for the phone's queue strip */
+  party: {
+    req: Record<string, never>;
+    res: { ok: boolean; party?: unknown };
+  };
+  /**
+   * Generic pass-through for the ported controller's REST calls.
+   * The host whitelists /api/stage/* + /api/party* paths and returns the
+   * REST response body verbatim — anything else is rejected.
+   */
+  'stage/cmd': {
+    req: { method: string; path: string; body?: unknown };
+    res: { ok: boolean; status?: number; error?: string; body?: unknown };
   };
 }
 

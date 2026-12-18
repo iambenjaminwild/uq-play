@@ -398,3 +398,16 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---- Stage controller overlays (reconnect / host-offline banners) ---- */
+.stage-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 95;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  background: var(--surface); color: var(--text);
+  border-bottom: 1px solid var(--border);
+  font-weight: 800; font-size: .9rem;
+}
+.stage-banner.warn { color: var(--accent-end); }
+.stage-overlay-card { text-align: center; }
+.stage-overlay-card .submsg { color: var(--text-muted); margin-top: 6px; }
