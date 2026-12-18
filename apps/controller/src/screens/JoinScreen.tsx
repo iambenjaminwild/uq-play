@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CODE_ALPHABET, CODE_LENGTH, CODE_RE } from '@uq-play/protocol';
 import { Icon } from '../components/Icon';
+import { cleanName, NAME_KEY, NAME_MAX, nameOk } from '../lib/nameRules';
 import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
 
 interface Props {
@@ -8,14 +9,8 @@ interface Props {
   onJoin: (room: RoomInfo, name: string) => void;
 }
 
-const NAME_KEY = 'uqname';
-const NAME_MAX = 16;
-
 const clean = (v: string) =>
   v.toUpperCase().split('').filter(ch => CODE_ALPHABET.includes(ch)).slice(0, CODE_LENGTH);
-
-/** collapse inner whitespace + trim — a name is 1–16 printable chars */
-const cleanName = (v: string) => v.replace(/\s+/g, ' ').trim();
 
 /** Room code tiles + name on one screen — the old interstitial step is gone. */
 export default function JoinScreen({ prefill, onJoin }: Props) {
@@ -30,7 +25,6 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
   const code = tiles.join('');
   const preview = useRoomPreview(code);
   const validName = cleanName(name);
-  const nameOk = validName.length >= 1 && validName.length <= NAME_MAX;
 
   // deep link /<CODE>: tiles come prefilled — jump straight to the name field
   useEffect(() => {
@@ -71,7 +65,7 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
     onInput(i, e.clipboardData.getData('text'));
   };
 
-  const canJoin = preview.kind === 'found' && preview.room.hostOnline && nameOk;
+  const canJoin = preview.kind === 'found' && preview.room.hostOnline && nameOk(name);
 
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -151,7 +145,7 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
         autoCapitalize="words"
         onChange={e => setName(e.target.value)}
       />
-      {name.length > 0 && !nameOk && (
+      {name.length > 0 && !nameOk(name) && (
         <p className="mic-error">Names are 1–{NAME_MAX} characters.</p>
       )}
 

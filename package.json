@@ -18,11 +18,13 @@
     "typecheck": "npx tsc --noEmit -p worker/tsconfig.json && npx tsc --noEmit -p apps/controller/tsconfig.json && npx tsc --noEmit -p packages/protocol/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "fake-host": "tsx scripts/fake-host.ts"
+    "fake-host": "tsx scripts/fake-host.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.7",
     "@cloudflare/workers-types": "^4.20241112.0",
+    "@playwright/test": "^1.66.1",
     "@types/ws": "^8.18.1",
     "tsx": "^4.20.6",
     "typescript": "~5.8.3",

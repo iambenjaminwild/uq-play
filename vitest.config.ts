@@ -6,6 +6,7 @@ export default defineConfig({
     include: [
       'packages/protocol/test/**/*.test.ts',
       'worker/test/auth.test.ts',
+      'apps/controller/test/**/*.test.{ts,tsx}',
     ],
   },
 });
