@@ -409,7 +409,9 @@ export class Room extends DurableObject<Env> {
       case 'req': {
         if (!meta.playerId) return this.strike(ws, meta, errorEnvelope('not-joined', 'join first'), true);
         if (host) sendJson(host, { ...msg, playerId: meta.playerId });
-        else sendJson(ws, errorEnvelope('room-expired', 'host offline'));
+        // transient host gap — NOT 'room-expired': phones treat that code as
+        // fatal and would permanently die on every host socket blip
+        else sendJson(ws, errorEnvelope('host-offline', 'host reconnecting — try again'));
         return;
       }
       default:
