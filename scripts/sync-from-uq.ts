@@ -146,6 +146,7 @@ const COMMENTS = /\/\*[\s\S]*?\*\//g;
 const scopeSel = (sel: string): string => {
   sel = sel.replace(COMMENTS, ' ').trim();
   if (!sel || SKIP_PREFIX.test(sel)) return sel;
+  if (sel.startsWith('@')) return sel; // @keyframes/@media preceded by a comment — never scope
   const m = sel.match(THEME);
   if (m) return `${m[1]} .stage-phone ${m[2]}`;
   if (GLOBAL.test(sel) || sel.includes('.stage-phone')) return sel;

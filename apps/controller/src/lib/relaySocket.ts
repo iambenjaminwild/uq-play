@@ -25,6 +25,7 @@ type Listener = (...args: any[]) => void;
 const ACTION_EVENTS = new Set([
   'stage:control', 'stage:react', 'stage:twist', 'stage:predict',
   'stage:mission', 'stage:surprise-vote', 'stage:mic-request',
+  'stage:carousel', // phone drives the TV's browse position — must reach the host
 ]);
 /** stage:* emits that round-trip as `req` and answer via the ack callback. */
 const REQ_EVENTS = new Set(['stage:mic-sync', 'stage:test-mic']);
