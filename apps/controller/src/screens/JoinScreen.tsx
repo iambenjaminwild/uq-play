@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { CODE_ALPHABET, CODE_LENGTH, CODE_RE } from '@uq-play/protocol';
+import { CODE_LENGTH, CODE_RE } from '@uq-play/protocol';
 import { Icon } from '../components/Icon';
+import { applyTileInput, cleanCode } from '../lib/codeTiles';
 import { cleanName, NAME_KEY, NAME_MAX, nameOk } from '../lib/nameRules';
 import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
 
@@ -9,13 +10,10 @@ interface Props {
   onJoin: (room: RoomInfo, name: string) => void;
 }
 
-const clean = (v: string) =>
-  v.toUpperCase().split('').filter(ch => CODE_ALPHABET.includes(ch)).slice(0, CODE_LENGTH);
-
 /** Room code tiles + name on one screen — the old interstitial step is gone. */
 export default function JoinScreen({ prefill, onJoin }: Props) {
   const [tiles, setTiles] = useState<string[]>(() => {
-    const chars = clean(prefill ?? '');
+    const chars = cleanCode(prefill ?? '');
     return Array.from({ length: CODE_LENGTH }, (_, i) => chars[i] ?? '');
   });
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
@@ -38,16 +36,10 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
   };
 
   const onInput = (i: number, v: string) => {
-    const chars = clean(v);
-    if (chars.length === 0) { setTile(i, ''); return; }
-    // typing or pasting — fill forward from this tile
-    setTiles(prev => {
-      const next = [...prev];
-      for (let k = 0; k < chars.length && i + k < CODE_LENGTH; k++) next[i + k] = chars[k]!;
-      return next;
-    });
-    if (i + chars.length >= CODE_LENGTH) nameRef.current?.focus();
-    else refs.current[i + chars.length]?.focus();
+    const r = applyTileInput(tiles, i, v);
+    setTiles(r.tiles);
+    if (r.focusIndex === null) nameRef.current?.focus();
+    else refs.current[r.focusIndex]?.focus();
   };
 
   const onKey = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
