@@ -66,11 +66,12 @@ export class RelaySocket {
   private pending = new Map<string, Pending>();
   private pitchBuf: PitchFrame[] = [];
   private pitchTimer = 0;
+  private outbox: Message[] = [];
   private client: RelayLike;
 
   constructor(code: string, name: string, avatar?: string, makeClient?: ClientFactory) {
     const handlers: ClientHandlers = {
-      onStatus: s => this.onStatus(s),
+      onStatus: (s, detail) => this.onStatus(s, detail),
       onJoined: j => {
         this.id = j.playerId;
         this.hostOnline = j.hostOnline ?? false;
@@ -113,18 +114,18 @@ export class RelaySocket {
     return this;
   }
 
-  emit(event: string, data?: unknown, ack?: (res: unknown) => void): this {
+  emit<T = unknown>(event: string, data?: unknown, ack?: (res: T) => void): this {
     // the seat is taken by the protocol `join` on connect — nothing to send
     if (event === 'stage:hello') return this;
     if (event === 'stage:pitch') { this.queuePitch(data); return this; }
     if (ACTION_EVENTS.has(event)) {
-      this.client.send(envelope('action', { name: event, data }));
+      this.sendOrQueue(envelope('action', { name: event, data }));
       return this;
     }
     if (REQ_EVENTS.has(event)) {
       this.request(event, data)
-        .then(r => ack?.(r))
-        .catch(() => ack?.({ ok: false, error: 'timeout' }));
+        .then(r => ack?.(r as T))
+        .catch(() => ack?.({ ok: false, error: 'timeout' } as T));
       return this;
     }
     // surface every unmapped emit — the UI can listen and degrade cleanly
@@ -141,7 +142,7 @@ export class RelaySocket {
         reject(new Error(`request ${path} timed out`));
       }, timeoutMs);
       this.pending.set(msg.id, { resolve: resolve as (v: unknown) => void, reject, timer });
-      this.client.send(msg);
+      this.sendOrQueue(msg);
     });
   }
 
@@ -150,11 +151,26 @@ export class RelaySocket {
     this.client.send(envelope('ping', { t: Date.now() }));
   }
 
-  private onStatus(s: RelayStatus) {
+  /** last relay status + detail (close reason / error code) */
+  status: RelayStatus = 'idle';
+  statusDetail?: string;
+
+  private onStatus(s: RelayStatus, detail?: string) {
+    this.status = s;
+    this.statusDetail = detail;
     const now = s === 'joined';
-    if (now && !this.connected) { this.connected = true; this.fire('connect'); }
-    else if (!now && this.connected) { this.connected = false; this.fire('disconnect', s); }
-    if (s === 'error') this.fire('relay:error', s);
+    if (now && !this.connected) {
+      this.connected = true;
+      // flush queued emits — same semantic as Socket.IO's send buffer
+      const q = this.outbox;
+      this.outbox = [];
+      for (const m of q) this.client.send(m);
+      this.fire('connect');
+    } else if (!now && this.connected) {
+      this.connected = false;
+      this.fire('disconnect', s, detail);
+    }
+    if (s === 'error' || s === 'closed') this.fire('relay:error', s, detail);
   }
 
   private onMessage(m: Message) {
@@ -187,6 +203,12 @@ export class RelaySocket {
       default:
         break;
     }
+  }
+
+  /** Socket.IO-style send buffer: holds req/action while (re)connecting. */
+  private sendOrQueue(msg: Message) {
+    if (this.connected) this.client.send(msg);
+    else if (this.outbox.length < 64) this.outbox.push(msg);
   }
 
   private queuePitch(data: unknown) {

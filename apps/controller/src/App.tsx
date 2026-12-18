@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_PATH_RE } from '@uq-play/protocol';
 import { Icon } from './components/Icon';
-import { RelayClient, type RelayStatus } from './lib/relay';
-import { MicTester } from './lib/micTest';
+import { RelaySocket } from './lib/relaySocket';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
-import ShellScreen from './screens/ShellScreen';
+import StageController from './stage/StageController';
 
 export type { RoomInfo };
 
 type Phase =
   | { kind: 'join'; prefill?: string }
-  | { kind: 'shell'; room: RoomInfo; name: string; avatar?: string };
+  | { kind: 'stage'; room: RoomInfo; name: string };
 
 /** /<CODE> deep link — the matcher is derived from CODE_ALPHABET + CODE_LENGTH
  *  in the protocol package, so a code-length change can't skew the two. */
@@ -36,37 +35,23 @@ export default function App() {
     const c = codeFromPath();
     return { kind: 'join', prefill: c ?? undefined };
   });
-  const [status, setStatus] = useState<RelayStatus>('idle');
-  const [statusDetail, setStatusDetail] = useState<string>();
-  const [hostOnline, setHostOnline] = useState<boolean>(false);
-  const [playerId, setPlayerId] = useState<string | null>(null);
-  const clientRef = useRef<RelayClient | null>(null);
-  const micRef = useRef<MicTester | null>(null);
+  const socketRef = useRef<RelaySocket | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('uqtheme', theme);
   }, [theme]);
 
-  const join = useCallback((room: RoomInfo, name: string, avatar?: string) => {
-    const client = new RelayClient(room.code, name, avatar, {
-      onStatus: (s, d) => { setStatus(s); setStatusDetail(d); },
-      onJoined: j => { setPlayerId(j.playerId); setHostOnline(j.hostOnline ?? false); },
-      onHostOnline: setHostOnline,
-      onMessage: () => {},
-    });
-    clientRef.current = client;
-    client.connect();
-    setPhase({ kind: 'shell', room, name, avatar });
+  const join = useCallback((room: RoomInfo, name: string) => {
+    const socket = new RelaySocket(room.code, name);
+    socketRef.current = socket;
+    socket.connect();
+    setPhase({ kind: 'stage', room, name });
   }, []);
 
   const leave = useCallback(() => {
-    clientRef.current?.close();
-    clientRef.current = null;
-    micRef.current?.stop();
-    micRef.current = null;
-    setStatus('idle');
-    setPlayerId(null);
+    socketRef.current?.disconnect();
+    socketRef.current = null;
     history.replaceState(null, '', '/');
     setPhase({ kind: 'join' });
   }, []);
@@ -92,16 +77,11 @@ export default function App() {
             onJoin={join}
           />
         )}
-        {phase.kind === 'shell' && (
-          <ShellScreen
+        {phase.kind === 'stage' && socketRef.current && (
+          <StageController
             room={phase.room}
             name={phase.name}
-            status={status}
-            statusDetail={statusDetail}
-            hostOnline={hostOnline}
-            playerId={playerId}
-            client={clientRef.current}
-            micRef={micRef}
+            socket={socketRef.current}
             onLeave={leave}
           />
         )}
