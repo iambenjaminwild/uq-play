@@ -15,6 +15,66 @@ position: fixed; inset: 0; z-index: 80;
 align-items: center; justify-content: center; gap: 12px; font-size: 1.125rem;
 }
 
+/* ── pre-lobby boot screen (online join connecting) ── */ .stage-phone .stage-boot {
+position: fixed; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: radial-gradient(circle at 18% 12%, rgba(224, 53, 143, .22), transparent 46%),
+              radial-gradient(circle at 82% 16%, rgba(91, 140, 255, .24), transparent 48%),
+              #090714;
+  animation: stage-boot-in .35s ease both;
+}
+
+@keyframes stage-boot-in {  from { opacity: 0; }  }
+
+.stage-phone .stage-boot-mark {
+width: 84px; height: 84px; border-radius: 24px;
+  display: grid; place-items: center; font-size: 2.4rem; color: #fff;
+  background: var(--uq-grad, linear-gradient(110deg, #ed29b5, #a900e8 55%, #7100e8));
+  box-shadow: 0 12px 48px rgba(169, 0, 232, .45);
+  animation: stage-boot-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes stage-boot-pulse { 
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 48px rgba(169, 0, 232, .45); }
+  50% { transform: scale(1.07); box-shadow: 0 16px 64px rgba(237, 41, 181, .55); }
+ }
+
+.stage-phone .stage-boot-line {
+font-size: clamp(1.6rem, 4vw, 3.2rem);
+  font-weight: 800; font-style: italic; letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #fff 20%, #f0abfc 45%, #a78bfa 60%, #fff 85%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: stage-boot-line-in .45s cubic-bezier(.2, .9, .3, 1.2) both,
+             stage-boot-shimmer 2.6s linear infinite;
+}
+
+@keyframes stage-boot-line-in { 
+  from { opacity: 0; transform: translateY(16px) skewX(-6deg); filter: blur(5px); }
+ }
+
+@keyframes stage-boot-shimmer {  to { background-position: -220% 0; }  }
+
+.stage-phone .stage-boot-bar {
+width: 240px; height: 4px; border-radius: 99px; overflow: hidden;
+  background: rgba(255,255,255,.12);
+}
+
+.stage-phone .stage-boot-bar span {
+display: block; height: 100%; width: 40%; border-radius: 99px;
+  background: var(--uq-grad, linear-gradient(110deg, #ed29b5, #a900e8 55%, #7100e8));
+  animation: stage-boot-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes stage-boot-slide { 
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(350%); }
+ }
+
+.stage-phone .stage-light .stage-boot {
+background: rgba(9, 7, 20, .92); backdrop-filter: blur(10px);
+}
+
 .stage-phone .stage-tv-glow {
 position: absolute; inset: -20%; pointer-events: none; z-index: 0;
   background: conic-gradient(from 0deg at 50% 50%, rgba(236,72,153,.09), rgba(56,189,248,.09), rgba(168,85,247,.09), rgba(236,72,153,.09));
@@ -299,6 +359,21 @@ font-size: 0.8125rem; font-weight: 800; padding: 5px 12px; border-radius: 999px;
 
 .stage-phone .stage-ready-tag.on {
 background: rgba(34,197,94,.22); color: #4ade80; border: 1px solid rgba(74,222,128,.45);
+}
+
+.stage-phone .stage-ready-tag.reconnecting {
+background: rgba(234,179,8,.18); color: #fbbf24; border: 1px solid rgba(251,191,36,.45);
+  animation: stage-reconnect-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes stage-reconnect-pulse {  50% { opacity: .55; }  }
+
+.stage-phone .stage-player-card.offline {
+opacity: .55; filter: saturate(.4);
+}
+
+.stage-phone .stage-audience-chip.offline {
+opacity: .55; font-style: italic;
 }
 
 .stage-phone .stage-modes-section {
@@ -1772,7 +1847,7 @@ color: #fde047; font-weight: 800;
 .stage-phone .stage-battle-vs {  left: 50%; top: -24px; transform: translateX(-50%);  }
 }
 
-/* ---------- v0.1.18 UQ Core UI & Stage Cohesion ---------- */ .stage-phone @media (max-width: 768px) {
+/* ---------- v0.1.18 UQ Core UI & Stage Cohesion ---------- */ @media (max-width: 768px) {
 .desktop-only-btn,
   .desktop-only-card {
     display: none !important;
@@ -3769,7 +3844,7 @@ padding: 4px 8px;
   font-size: 0.75rem;
 }
 
-/* ---------- v0.1.25: 2-Stage Song Spotlight Intro & Dedicated Full-Screen Up Next Queue Screen ---------- */ .stage-phone @keyframes stageSpotlightIn {
+/* ---------- v0.1.25: 2-Stage Song Spotlight Intro & Dedicated Full-Screen Up Next Queue Screen ---------- */ @keyframes stageSpotlightIn {
 0% { opacity: 0; transform: translateY(18px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
@@ -4339,7 +4414,7 @@ font-size: 0.875rem;
    }
 }
 
-/* ---------- v0.1.29: Golden Lyric Shimmer & Tasteful Big Milestone Streak Callouts ---------- */ .stage-phone @keyframes goldGlitterSweep {
+/* ---------- v0.1.29: Golden Lyric Shimmer & Tasteful Big Milestone Streak Callouts ---------- */ @keyframes goldGlitterSweep {
 0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
@@ -10531,7 +10606,7 @@ display: flex; gap: 8px;
 flex: 1;
 }
 
-/* Sheet close — mirrors the slide-up on open */ .stage-phone @keyframes stageSheetOut {
+/* Sheet close — mirrors the slide-up on open */ @keyframes stageSheetOut {
 to { transform: translateY(105%); }
 }
 
@@ -10757,6 +10832,10 @@ opacity: 1;
 
 .stage-phone .stage-qr-alt {
 font-size: .68rem; opacity: .75; max-width: 240px;
+}
+
+/* Streamer mode — blur the join chip/code/QR so stream viewers can't read them */ .stage-phone .stage-stream-blur {
+filter: blur(12px); user-select: none; -webkit-user-select: none; pointer-events: none;
 }
 
 /* Online join (relay) status pill — lobby QR + settings card */ .stage-phone .stage-relay-pill {

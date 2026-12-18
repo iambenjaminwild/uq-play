@@ -104,6 +104,20 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
   }, [connected]);
   const discMs = connected || discAt === null ? 0 : now - discAt;
 
+  // Fatal close (room expired / removed / host gone for good) → bounce back
+  // to the room-code entry after a short countdown so a closed stage never
+  // strands the phone on a dead screen.
+  const [fatalLeaveIn, setFatalLeaveIn] = useState(0);
+  useEffect(() => {
+    if (!fatal) { setFatalLeaveIn(0); return; }
+    setFatalLeaveIn(6);
+    const t = setInterval(() => setFatalLeaveIn(v => v - 1), 1000);
+    return () => clearInterval(t);
+  }, [fatal]);
+  useEffect(() => {
+    if (fatal && fatalLeaveIn === 0) onLeave();
+  }, [fatal, fatalLeaveIn, onLeave]);
+
   // page the whole slim library in — first page learns the total, then the
   // rest fan out a few at a time (sequential paging was the slowest part of
   // joining a big library over the relay; host caps at 50/page)
@@ -146,7 +160,7 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
         <p className="eyebrow">UQ Stage</p>
         <h2 className="center" style={{ marginTop: 10 }}>{fatal}</h2>
         <button className="btn" type="button" onClick={onLeave} style={{ marginTop: 18 }}>
-          <Icon name="box-arrow-right" size={17} /> Back to join
+          <Icon name="box-arrow-right" size={17} /> Back to join{fatalLeaveIn > 0 ? ` (${fatalLeaveIn})` : ''}
         </button>
       </div>
     );
