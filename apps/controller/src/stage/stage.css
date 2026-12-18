@@ -1087,6 +1087,10 @@ flex: 1; min-width: 0; display: flex; flex-direction: column;
 font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
+/* add-to-queue + — bigger tap target on phones */ .stage-phone-song-row .icon-btn {
+font-size: 1.375rem; padding: 6px 8px; flex-shrink: 0;
+}
+
 .stage-phone .stage-queue-grip {
 flex-shrink: 0; width: 26px; height: 34px; padding: 0;
   background: none; border: none; color: var(--muted);
