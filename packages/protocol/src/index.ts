@@ -173,6 +173,7 @@ export const ErrorPayload = z.object({
     'room-not-found',
     'room-full',
     'room-expired',
+    'host-offline',
     'rate-limited',
     'too-large',
     'not-host',
