@@ -18,6 +18,7 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
   });
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
   const [joining, setJoining] = useState(false);
+  const [shake, setShake] = useState(false);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const nameRef = useRef<HTMLInputElement | null>(null);
   const code = tiles.join('');
@@ -30,6 +31,14 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
     else refs.current[0]?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // shake the tiles whenever a lookup comes back "no such room"
+  useEffect(() => {
+    if (preview.kind !== 'missing') return;
+    setShake(true);
+    const t = setTimeout(() => setShake(false), 480);
+    return () => clearTimeout(t);
+  }, [preview.kind, code]);
 
   const setTile = (i: number, ch: string) => {
     setTiles(prev => prev.map((t, j) => (j === i ? ch : t)));
@@ -73,7 +82,7 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
       <h2 className="center" style={{ marginTop: 10 }}>Grab the mic</h2>
       <p className="submsg">Enter the {CODE_LENGTH}-letter room code shown on the TV</p>
 
-      <div className="code-tiles" role="group" aria-label="Room code">
+      <div className={`code-tiles${shake ? ' shake' : ''}`} role="group" aria-label="Room code">
         {tiles.map((t, i) => (
           <input
             key={i}

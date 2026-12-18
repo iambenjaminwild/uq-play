@@ -81,6 +81,11 @@ const DEFAULT_MAX_PHONES = 32;
 
 export class Room extends DurableObject<Env> {
   private hostAt = 0; // when the current (unauthed) host socket connected
+  // memory-cached host activity timestamp — durable flush is throttled so
+  // high-rate host traffic (state broadcasts, pitch forwards) doesn't turn
+  // into a storage write per message
+  private lastHostMsgAt = 0;
+  private lastHostMsgFlushed = 0;
 
   /* ---------- storage helpers ---------- */
 
@@ -93,7 +98,21 @@ export class Room extends DurableObject<Env> {
   }
 
   private async lastHostMsg(): Promise<number> {
-    return (await this.ctx.storage.get<number>('lastHostMsg')) ?? 0;
+    if (!this.lastHostMsgAt) {
+      this.lastHostMsgAt = (await this.ctx.storage.get<number>('lastHostMsg')) ?? 0;
+    }
+    return this.lastHostMsgAt;
+  }
+
+  /** Mark host activity in memory; persist at most once per 10s. The room
+   *  reaper only needs ~grain accuracy on the 60s silence timeout. */
+  private touchHostMsg(): void {
+    const now = Date.now();
+    this.lastHostMsgAt = now;
+    if (now - this.lastHostMsgFlushed >= 10_000) {
+      this.lastHostMsgFlushed = now;
+      void this.ctx.storage.put('lastHostMsg', now);
+    }
   }
 
   private secret(): string {
@@ -243,7 +262,7 @@ export class Room extends DurableObject<Env> {
         await this.ctx.storage.put('hostConnected', true);
         this.broadcastPhones(envelope('host-status', { online: true }));
       }
-      await this.ctx.storage.put('lastHostMsg', Date.now());
+      this.touchHostMsg();
       sendJson(ws, envelope('joined', {
         playerId: 'p_host0000',
         playerToken: '',
@@ -253,7 +272,7 @@ export class Room extends DurableObject<Env> {
       return;
     }
 
-    await this.ctx.storage.put('lastHostMsg', Date.now());
+    this.touchHostMsg();
 
     switch (msg.type) {
       case 'ping':
@@ -502,7 +521,9 @@ export class Room extends DurableObject<Env> {
     if (existing) throw new Error('code-in-use');
     await this.ctx.storage.put('info', info);
     await this.ctx.storage.put('seats', new Map());
-    await this.ctx.storage.put('lastHostMsg', Date.now());
+    this.lastHostMsgAt = Date.now();
+    this.lastHostMsgFlushed = this.lastHostMsgAt;
+    await this.ctx.storage.put('lastHostMsg', this.lastHostMsgAt);
     await this.ctx.storage.put('hostConnected', false);
     await this.ensureAlarm();
   }

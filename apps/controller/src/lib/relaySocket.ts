@@ -161,6 +161,7 @@ export class RelaySocket {
   private onStatus(s: RelayStatus, detail?: string) {
     this.status = s;
     this.statusDetail = detail;
+    this.fire('status', s, detail);
     const now = s === 'joined';
     if (now && !this.connected) {
       this.connected = true;

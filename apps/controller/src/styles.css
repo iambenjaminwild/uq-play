@@ -178,6 +178,16 @@ h3 { font-size: 17px; font-style: normal; letter-spacing: 0.02em; }
 .code-tiles input.filled { border-color: color-mix(in srgb, var(--accent-start) 55%, var(--border)); }
 .code-tiles input::placeholder { color: var(--border); }
 
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+.code-tiles.shake { animation: shake-x .45s ease; }
+.code-tiles.shake input { border-color: var(--err); color: var(--err); }
+
 /* ---------- join: live room preview + name field ---------- */
 .room-preview {
   min-height: 34px;
@@ -409,5 +419,14 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
   font-weight: 800; font-size: .9rem;
 }
 .stage-banner.warn { color: var(--accent-end); }
+.stage-reconnect-overlay {
+  position: fixed; inset: 0; z-index: 96;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: 20px;
+}
+.stage-reconnect-spin { display: inline-flex; animation: stage-spin 1.3s linear infinite; color: var(--accent-end); }
+@keyframes stage-spin { to { transform: rotate(360deg); } }
 .stage-overlay-card { text-align: center; }
 .stage-overlay-card .submsg { color: var(--text-muted); margin-top: 6px; }
