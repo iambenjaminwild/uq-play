@@ -1,0 +1,156 @@
+/**
+ * UQ Play relay — Worker entrypoint.
+ *
+ * Routes:
+ *   POST /api/rooms           host registers a room → {code, hostToken, expiresAt}
+ *   GET  /api/rooms/:code     public room info for the join interstitial
+ *   GET  /ws/host?code=X      host WebSocket (auth via first `hello` message)
+ *   GET  /ws/phone?code=X     phone WebSocket
+ *   everything else           static controller app (Workers Static Assets)
+ */
+import { CODE_RE, makeCode } from '@uq-play/protocol';
+import { Room, type Env } from './room';
+import { signHostToken } from './auth';
+
+export { Room };
+
+const ROOM_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const DEFAULT_MAX_PHONES = 32;
+/** per-isolate IP buckets — approximate; see docs/SECURITY.md */
+const rl = new Map<string, number[]>();
+const RL_ROOM_CREATE = { max: 10, windowMs: 60 * 60 * 1000 };
+const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
+const bannedUntil = new Map<string, number>();
+
+function ipOf(req: Request): string {
+  return req.headers.get('cf-connecting-ip') ?? 'unknown';
+}
+
+/** sliding-window counter per key; true = allowed */
+function rateOk(map: Map<string, number[]>, key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  const hits = (map.get(key) ?? []).filter(t => now - t < windowMs);
+  if (hits.length >= max) { map.set(key, hits); return false; }
+  hits.push(now);
+  map.set(key, hits);
+  if (map.size > 5000) {
+    for (const [k, v] of map) if (!v.filter(t => now - t < windowMs).length) map.delete(k);
+  }
+  return true;
+}
+
+function banned(ip: string): boolean {
+  const until = bannedUntil.get(ip) ?? 0;
+  return Date.now() < until;
+}
+
+const JSON_HDRS = { 'content-type': 'application/json; charset=utf-8' };
+
+const SEC_HDRS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), geolocation=(), payment=()',
+};
+
+function json(data: unknown, status = 200, extra?: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...JSON_HDRS, ...SEC_HDRS, ...(extra ?? {}) },
+  });
+}
+
+/** Strict CORS: only our own configured origins may call /api. */
+function corsHeaders(req: Request, env: Env): Record<string, string> {
+  const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  const origin = req.headers.get('origin') ?? '';
+  if (!origin || !allowed.includes(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  };
+}
+
+function roomStub(env: Env, code: string): DurableObjectStub<Room> {
+  return env.ROOM.get(env.ROOM.idFromName(code));
+}
+
+export default {
+  async fetch(req: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const ip = ipOf(req);
+
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { ...SEC_HDRS, ...corsHeaders(req, env) } });
+    }
+
+    /* ---------- room registration ---------- */
+    if (path === '/api/rooms' && req.method === 'POST') {
+      if (!rateOk(rl, `create:${ip}`, RL_ROOM_CREATE.max, RL_ROOM_CREATE.windowMs)) {
+        return json({ error: 'rate-limited', message: 'too many rooms created from this network' }, 429, corsHeaders(req, env));
+      }
+      const body = await req.json<{ hostName?: string; appVersion?: string; maxPhones?: number }>().catch(() => null);
+      const hostName = String(body?.hostName ?? 'Host').slice(0, 40) || 'Host';
+      const maxPhones = Math.max(2, Math.min(64, Number(body?.maxPhones ?? env.MAX_PHONES_PER_ROOM ?? DEFAULT_MAX_PHONES) || DEFAULT_MAX_PHONES));
+
+      // reserve a code: DO register() rejects collisions, retry a few times
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const code = makeCode();
+        const stub = roomStub(env, code);
+        const r = await stub.fetch('https://do.internal/internal/register', {
+          method: 'POST',
+          body: JSON.stringify({ code, hostName, createdAt: Date.now(), maxPhones }),
+        });
+        if (r.status === 409) continue;
+        if (!r.ok) return json({ error: 'internal' }, 502, corsHeaders(req, env));
+        const expiresAt = Date.now() + ROOM_TOKEN_TTL_MS;
+        const hostToken = await signHostToken(env.HOST_TOKEN_SECRET || env.HOST_SECRET || 'dev-insecure-secret', code, expiresAt);
+        return json({ code, hostToken, expiresAt }, 201, corsHeaders(req, env));
+      }
+      return json({ error: 'internal', message: 'could not allocate a room code' }, 500, corsHeaders(req, env));
+    }
+
+    /* ---------- public room info (join interstitial) ---------- */
+    const roomMatch = /^\/api\/rooms\/([A-Za-z0-9]{5})$/.exec(path);
+    if (roomMatch && req.method === 'GET') {
+      const code = roomMatch[1]!.toUpperCase();
+      if (!CODE_RE.test(code)) return json({ error: 'bad-code' }, 400, corsHeaders(req, env));
+      const stub = roomStub(env, code);
+      const r = await stub.fetch('https://do.internal/internal/info');
+      const body = await r.json().catch(() => ({ error: 'internal' }));
+      if (r.status === 404) {
+        // repeated bad-code probing → temporary IP ban
+        if (!rateOk(rl, `badcode:${ip}`, RL_BAD_CODE.max, RL_BAD_CODE.windowMs)) {
+          bannedUntil.set(ip, Date.now() + RL_BAD_CODE.banMs);
+        }
+      }
+      return json(body, r.status, corsHeaders(req, env));
+    }
+
+    /* ---------- websockets ---------- */
+    if ((path === '/ws/host' || path === '/ws/phone') && req.method === 'GET') {
+      if (banned(ip)) return json({ error: 'rate-limited' }, 429);
+      const code = (url.searchParams.get('code') ?? '').toUpperCase();
+      if (!CODE_RE.test(code)) {
+        if (!rateOk(rl, `badcode:${ip}`, RL_BAD_CODE.max, RL_BAD_CODE.windowMs)) {
+          bannedUntil.set(ip, Date.now() + RL_BAD_CODE.banMs);
+        }
+        return json({ error: 'bad-code' }, 400);
+      }
+      // pass through — the DO decides (404 phones on dead rooms, 101 for valid)
+      return roomStub(env, code).fetch(req);
+    }
+
+    /* ---------- health ---------- */
+    if (path === '/api/health') {
+      return json({ ok: true, service: 'uq-play', ts: Date.now() });
+    }
+
+    // static assets handle everything else (SPA fallback for /<CODE>)
+    return env.ASSETS.fetch(req);
+  },
+} satisfies ExportedHandler<Env>;

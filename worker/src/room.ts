@@ -1,0 +1,506 @@
+/**
+ * Room — one SQLite-backed Durable Object per room code.
+ *
+ * Responsibilities (deliberately dumb — no game logic):
+ * - host WebSocket: first message must be `hello` with a valid HMAC hostToken
+ * - phone WebSockets: `join` assigns a playerId; reconnects may reclaim a seat
+ *   with playerId + playerToken
+ * - forwards: phone → host (stamping playerId), host → phone(s)
+ * - heartbeat: host must send any valid message ≥ every 20s; room expires
+ *   60s after the last host message and 12h after creation (DO alarm)
+ * - rate/size limits per connection; per-IP seat cap
+ *
+ * Uses WebSocket hibernation: socket state lives in `serializeAttachment`,
+ * room state in ctx.storage, so idle rooms hibernate for free.
+ */
+import { DurableObject } from 'cloudflare:workers';
+import {
+  CODE_RE,
+  MAX_MESSAGE_BYTES,
+  errorEnvelope,
+  envelope,
+  parseMessage,
+  sendJson,
+  type Envelope,
+  type Message,
+} from '@uq-play/protocol';
+import { signPlayerToken, verifyHostToken, verifyPlayerToken } from './auth';
+
+export interface Env {
+  ROOM: DurableObjectNamespace<Room>;
+  ASSETS: Fetcher;
+  HOST_TOKEN_SECRET: string;
+  /** comma-separated origins allowed to call /api (strict CORS) */
+  ALLOWED_ORIGINS?: string;
+  /** optional overrides */
+  MAX_PHONES_PER_ROOM?: string;
+  ROOM_TTL_SECONDS?: string;
+  HOST_SECRET?: string; // dev fallback when HOST_TOKEN_SECRET unset
+}
+
+interface SocketMeta {
+  role: 'host' | 'phone';
+  authed: boolean;
+  playerId?: string;
+  name?: string;
+  ip?: string;
+  /** token bucket */
+  tokens: number;
+  tokensAt: number;
+  strikes: number;
+  lastPitchAt: number;
+}
+
+interface RoomInfo {
+  code: string;
+  hostName: string;
+  createdAt: number;
+  maxPhones: number;
+}
+
+interface SeatInfo {
+  playerId: string;
+  name: string;
+  joinedAt: number;
+  lastSeen: number;
+}
+
+const HEARTBEAT_EXPIRY_MS = 60_000;
+const ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const HOST_AUTH_DEADLINE_MS = 10_000;
+const ALARM_GRAIN_MS = 15_000;
+/** per-connection token bucket: N messages per 10s window */
+const BUCKET = { size: 240, refillMs: 10_000 };
+const MAX_STRIKES = 5;
+const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
+const MAX_SEATS_PER_IP = 4;
+const DEFAULT_MAX_PHONES = 32;
+
+export class Room extends DurableObject<Env> {
+  private hostAt = 0; // when the current (unauthed) host socket connected
+
+  /* ---------- storage helpers ---------- */
+
+  private async info(): Promise<RoomInfo | null> {
+    return (await this.ctx.storage.get<RoomInfo>('info')) ?? null;
+  }
+
+  private async seats(): Promise<Map<string, SeatInfo>> {
+    return (await this.ctx.storage.get<Map<string, SeatInfo>>('seats')) ?? new Map();
+  }
+
+  private async lastHostMsg(): Promise<number> {
+    return (await this.ctx.storage.get<number>('lastHostMsg')) ?? 0;
+  }
+
+  private secret(): string {
+    return this.env.HOST_TOKEN_SECRET || this.env.HOST_SECRET || 'dev-insecure-secret';
+  }
+
+  /* ---------- HTTP entry (WS upgrade) ---------- */
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    // internal worker→DO calls (never reachable from clients — index.ts only
+    // forwards /ws/* paths to this stub)
+    if (url.pathname === '/internal/register' && req.method === 'POST') {
+      const body = await req.json<RoomInfo>().catch(() => null);
+      if (!body?.code || !body?.hostName) return Response.json({ error: 'bad-request' }, { status: 400 });
+      try {
+        await this.register(body);
+        return Response.json({ ok: true });
+      } catch {
+        return Response.json({ error: 'code-in-use' }, { status: 409 });
+      }
+    }
+    if (url.pathname === '/internal/info' && req.method === 'GET') {
+      const info = await this.info();
+      if (!info) return Response.json({ error: 'room-not-found' }, { status: 404 });
+      const livePhones = this.ctx.getWebSockets().filter(s => (s.deserializeAttachment() as SocketMeta | null)?.role === 'phone').length;
+      return Response.json({
+        code: info.code,
+        hostName: info.hostName,
+        hostOnline: !!(await this.ctx.storage.get<boolean>('hostConnected')),
+        phones: livePhones,
+        maxPhones: info.maxPhones,
+      });
+    }
+
+    const code = (url.searchParams.get('code') ?? '').toUpperCase();
+    if (!CODE_RE.test(code)) return Response.json({ error: 'bad-code' }, { status: 400 });
+    if (req.headers.get('Upgrade') !== 'websocket') {
+      return Response.json({ error: 'websocket required' }, { status: 426 });
+    }
+    const role = url.pathname.endsWith('/ws/host') ? 'host' : 'phone';
+    const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
+
+    if (role === 'phone' && !(await this.info())) {
+      return Response.json({ error: 'room-not-found' }, { status: 404 });
+    }
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
+    this.ctx.acceptWebSocket(server);
+    const meta: SocketMeta = {
+      role,
+      authed: role === 'phone', // phones don't need a token; join gates them
+      ip,
+      tokens: BUCKET.size,
+      tokensAt: Date.now(),
+      strikes: 0,
+      lastPitchAt: 0,
+    };
+    server.serializeAttachment(meta);
+    if (role === 'host') this.hostAt = Date.now();
+    await this.ensureAlarm();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /* ---------- websocket handlers ---------- */
+
+  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    const meta = (ws.deserializeAttachment() ?? null) as SocketMeta | null;
+    if (!meta) { ws.close(1011, 'no meta'); return; }
+
+    if (typeof raw !== 'string' || raw.length > MAX_MESSAGE_BYTES) {
+      return this.strike(ws, meta, errorEnvelope('too-large', `max ${MAX_MESSAGE_BYTES} bytes`), true);
+    }
+    if (!this.bucketTake(meta)) {
+      return this.strike(ws, meta, errorEnvelope('rate-limited', 'slow down'), false);
+    }
+
+    const parsed = parseMessage(raw);
+    if (!parsed.ok) {
+      return this.strike(ws, meta, errorEnvelope(parsed.code, parsed.error), true);
+    }
+    const msg = parsed.msg;
+
+    if (meta.role === 'host') return this.onHostMessage(ws, meta, msg);
+    return this.onPhoneMessage(ws, meta, msg);
+  }
+
+  async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+    const meta = (ws.deserializeAttachment() ?? null) as SocketMeta | null;
+    try { ws.close(code || 1000, reason || 'bye'); } catch { /* already closed */ }
+    if (!meta) return;
+    if (meta.role === 'host') {
+      const info = await this.info();
+      if (info) {
+        // host went away — tell phones; expiry alarm cleans up after 60s grace
+        this.broadcastPhones(envelope('host-status', { online: false }));
+        await this.ctx.storage.put('hostConnected', false);
+      }
+    } else if (meta.playerId) {
+      // keep the seat — the player token allows a clean rejoin; the host
+      // decides how long a ghost seat lingers (it has its own reaper)
+      const seats = await this.seats();
+      const seat = seats.get(meta.playerId);
+      // skip the 'left' notice when another socket already holds the seat
+      // (a reconnecting phone replaced this socket)
+      const stillHeld = this.playerSockets(meta.playerId).some(s => s !== ws);
+      if (seat && !stillHeld) {
+        seat.lastSeen = Date.now();
+        await this.ctx.storage.put('seats', seats);
+        const host = this.hostSocket();
+        if (host) sendJson(host, envelope('left', { playerId: meta.playerId, name: meta.name ?? seat.name, reason: 'disconnect' }));
+      }
+    }
+    await this.ensureAlarm();
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    try { ws.close(1011, 'error'); } catch { /* ignore */ }
+  }
+
+  /* ---------- host messages ---------- */
+
+  private async onHostMessage(ws: WebSocket, meta: SocketMeta, msg: Message): Promise<void> {
+    if (!meta.authed) {
+      if (msg.type !== 'hello' || msg.payload.role !== 'host' || !msg.payload.token) {
+        ws.close(4401, 'host auth required: send hello {token}');
+        return;
+      }
+      const roomCode = (await this.info())?.code ?? '';
+      const ok = await verifyHostToken(this.secret(), roomCode, msg.payload.token);
+      if (!ok) {
+        sendJson(ws, errorEnvelope('bad-auth', 'invalid or expired host token'));
+        ws.close(4401, 'bad host token');
+        return;
+      }
+      // kick any previous host socket
+      for (const other of this.ctx.getWebSockets()) {
+        if (other === ws) continue;
+        const m = other.deserializeAttachment() as SocketMeta | null;
+        if (m?.role === 'host') { try { other.close(4000, 'replaced by new host'); } catch { /* ignore */ } }
+      }
+      meta.authed = true;
+      ws.serializeAttachment(meta);
+      const info = await this.info();
+      if (info) {
+        await this.ctx.storage.put('hostConnected', true);
+        this.broadcastPhones(envelope('host-status', { online: true }));
+      }
+      await this.ctx.storage.put('lastHostMsg', Date.now());
+      sendJson(ws, envelope('joined', {
+        playerId: 'p_host0000',
+        playerToken: '',
+        hostOnline: true,
+        room: { code: info?.code ?? 'XXXXX', hostName: info?.hostName ?? 'host', maxPlayers: info?.maxPhones ?? DEFAULT_MAX_PHONES },
+      }));
+      return;
+    }
+
+    await this.ctx.storage.put('lastHostMsg', Date.now());
+
+    switch (msg.type) {
+      case 'ping':
+        sendJson(ws, envelope('pong', undefined, { id: msg.id }));
+        return;
+      case 'state':
+        this.broadcastPhones({ ...msg, playerId: undefined });
+        return;
+      case 'send': {
+        const { to, action } = msg.payload;
+        if (to === '*') {
+          this.broadcastPhones(envelope('action', action, { playerId: msg.playerId }));
+        } else {
+          for (const sock of this.playerSockets(to)) {
+            sendJson(sock, envelope('action', action, { playerId: msg.playerId }));
+          }
+        }
+        return;
+      }
+      case 'res': {
+        const { to } = msg.payload;
+        for (const sock of this.playerSockets(to)) {
+          sendJson(sock, envelope('res', msg.payload, { id: msg.id }));
+        }
+        return;
+      }
+      case 'kick': {
+        const { playerId } = msg.payload;
+        for (const sock of this.playerSockets(playerId)) {
+          sendJson(sock, errorEnvelope('bad-request', 'removed by host'));
+          try { sock.close(4000, 'kicked'); } catch { /* ignore */ }
+        }
+        return;
+      }
+      default:
+        // hosts shouldn't send phone-side types
+        this.strike(ws, meta, errorEnvelope('bad-request', `unexpected type ${msg.type} from host`), true);
+    }
+  }
+
+  /* ---------- phone messages ---------- */
+
+  private async onPhoneMessage(ws: WebSocket, meta: SocketMeta, msg: Message): Promise<void> {
+    const host = this.hostSocket();
+
+    switch (msg.type) {
+      case 'hello':
+        // phones don't authenticate — hello is informational only
+        return;
+      case 'join': {
+        const seats = await this.seats();
+        const info = await this.info();
+        if (!info) { ws.close(4404, 'room closed'); return; }
+        if (meta.playerId) return; // already joined
+
+        let playerId: string;
+        let name = msg.payload.name.trim() || 'Guest';
+
+        if (msg.payload.playerId && msg.payload.playerToken) {
+          const ok = await verifyPlayerToken(this.secret(), info.code, msg.payload.playerId, msg.payload.playerToken);
+          const seat = seats.get(msg.payload.playerId);
+          if (ok && seat) {
+            // reclaim seat — close the old socket if somehow still attached
+            for (const old of this.playerSockets(seat.playerId)) {
+              if (old !== ws) { try { old.close(4000, 'reconnected elsewhere'); } catch { /* ignore */ } }
+            }
+            seat.lastSeen = Date.now();
+            seat.name = name;
+            seats.set(seat.playerId, seat);
+            playerId = seat.playerId;
+          } else {
+            sendJson(ws, errorEnvelope('bad-auth', 'seat token invalid — joining as new player'));
+            playerId = this.newPlayerId(seats);
+            seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
+          }
+        } else {
+          // caps: room total + per-IP
+          const livePhones = this.ctx.getWebSockets().filter(s => (s.deserializeAttachment() as SocketMeta | null)?.role === 'phone');
+          if (livePhones.length >= info.maxPhones) {
+            sendJson(ws, errorEnvelope('room-full', 'this stage is full'));
+            ws.close(4429, 'room full');
+            return;
+          }
+          const ipSeats = livePhones.filter(s => (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
+          if (meta.ip && meta.ip !== 'unknown' && ipSeats >= MAX_SEATS_PER_IP) {
+            sendJson(ws, errorEnvelope('rate-limited', 'too many connections from your network'));
+            ws.close(4429, 'too many seats from one ip');
+            return;
+          }
+          playerId = this.newPlayerId(seats);
+          seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
+        }
+
+        await this.ctx.storage.put('seats', seats);
+        meta.playerId = playerId;
+        meta.name = name;
+        ws.serializeAttachment(meta);
+
+        const playerToken = await signPlayerToken(this.secret(), info.code, playerId);
+        sendJson(ws, envelope('joined', {
+          playerId,
+          playerToken,
+          hostOnline: !!host,
+          room: { code: info.code, hostName: info.hostName, maxPlayers: info.maxPhones },
+        }));
+        if (host) sendJson(host, envelope('player-joined', { playerId, name }));
+        return;
+      }
+      case 'leave': {
+        if (meta.playerId) {
+          const seats = await this.seats();
+          seats.delete(meta.playerId);
+          await this.ctx.storage.put('seats', seats);
+          if (host) sendJson(host, envelope('left', { playerId: meta.playerId, name: meta.name, reason: 'left' }));
+        }
+        ws.close(1000, 'left');
+        return;
+      }
+      case 'ping':
+        sendJson(ws, envelope('pong', undefined, { id: msg.id }));
+        return;
+      case 'pong':
+        return;
+      case 'pitch': {
+        if (!meta.playerId) return this.strike(ws, meta, errorEnvelope('not-joined', 'join first'), true);
+        const now = Date.now();
+        if (now - meta.lastPitchAt < PITCH_MIN_INTERVAL_MS) return; // silently drop — budget-friendly
+        meta.lastPitchAt = now;
+        ws.serializeAttachment(meta);
+        if (host) sendJson(host, { ...msg, playerId: meta.playerId });
+        return;
+      }
+      case 'action':
+      case 'req': {
+        if (!meta.playerId) return this.strike(ws, meta, errorEnvelope('not-joined', 'join first'), true);
+        if (host) sendJson(host, { ...msg, playerId: meta.playerId });
+        else sendJson(ws, errorEnvelope('room-expired', 'host offline'));
+        return;
+      }
+      default:
+        this.strike(ws, meta, errorEnvelope('bad-request', `unexpected type ${msg.type} from phone`), true);
+    }
+  }
+
+  /* ---------- routing helpers ---------- */
+
+  private hostSocket(): WebSocket | null {
+    for (const ws of this.ctx.getWebSockets()) {
+      const m = ws.deserializeAttachment() as SocketMeta | null;
+      if (m?.role === 'host' && m.authed) return ws;
+    }
+    return null;
+  }
+
+  private playerSockets(playerId: string): WebSocket[] {
+    return this.ctx.getWebSockets().filter(ws => {
+      const m = ws.deserializeAttachment() as SocketMeta | null;
+      return m?.role === 'phone' && m.playerId === playerId;
+    });
+  }
+
+  private broadcastPhones(msg: Envelope | Message): void {
+    for (const ws of this.ctx.getWebSockets()) {
+      const m = ws.deserializeAttachment() as SocketMeta | null;
+      if (m?.role === 'phone' && m.playerId) sendJson(ws, msg as Message);
+    }
+  }
+
+  private codeFromWs(_ws: WebSocket, _meta: SocketMeta): Promise<string> {
+    return this.info().then(i => i?.code ?? '');
+  }
+
+  private newPlayerId(seats: Map<string, SeatInfo>): string {
+    let id: string;
+    do {
+      id = `p_${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36).padStart(8, '0')}`.slice(0, 10);
+    } while (seats.has(id));
+    return id;
+  }
+
+  /* ---------- rate limiting ---------- */
+
+  private bucketTake(meta: SocketMeta): boolean {
+    const now = Date.now();
+    const refill = ((now - meta.tokensAt) / BUCKET.refillMs) * BUCKET.size;
+    meta.tokens = Math.min(BUCKET.size, meta.tokens + refill);
+    meta.tokensAt = now;
+    if (meta.tokens < 1) return false;
+    meta.tokens -= 1;
+    return true;
+  }
+
+  private strike(ws: WebSocket, meta: SocketMeta, err: ReturnType<typeof errorEnvelope>, fatal: boolean): void {
+    sendJson(ws, err);
+    meta.strikes += 1;
+    ws.serializeAttachment(meta);
+    if (fatal || meta.strikes >= MAX_STRIKES) {
+      try { ws.close(4003, err.payload.message); } catch { /* ignore */ }
+    }
+  }
+
+  /* ---------- alarm: expiry + deadlines ---------- */
+
+  private async ensureAlarm(): Promise<void> {
+    const at = await this.ctx.storage.getAlarm();
+    if (at === null) await this.ctx.storage.setAlarm(Date.now() + ALARM_GRAIN_MS);
+  }
+
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    const info = await this.info();
+    const lastMsg = await this.lastHostMsg();
+    const host = this.hostSocket();
+
+    // absolute expiry: registered room older than 12h, or heartbeat missed
+    const ageOut = info && now - info.createdAt > ROOM_MAX_AGE_MS;
+    const hbOut = info && lastMsg > 0 && now - lastMsg > HEARTBEAT_EXPIRY_MS;
+    const emptyTooLong = !info && now - this.hostAt > HEARTBEAT_EXPIRY_MS && !host;
+    if (ageOut || hbOut || emptyTooLong) {
+      for (const ws of this.ctx.getWebSockets()) {
+        sendJson(ws, errorEnvelope('room-expired', 'room expired'));
+        try { ws.close(4408, 'room expired'); } catch { /* ignore */ }
+      }
+      await this.ctx.storage.deleteAll();
+      return; // no new alarm — room is dead
+    }
+
+    // unauthed host deadline
+    if (host === null || !host) {
+      for (const ws of this.ctx.getWebSockets()) {
+        const m = ws.deserializeAttachment() as SocketMeta | null;
+        if (m?.role === 'host' && !m.authed && now - this.hostAt > HOST_AUTH_DEADLINE_MS) {
+          try { ws.close(4401, 'auth timeout'); } catch { /* ignore */ }
+        }
+      }
+    }
+
+    // seats: mark lastSeen only — reconnect grace is host-side logic, relay keeps seats while room lives
+    await this.ctx.storage.setAlarm(now + ALARM_GRAIN_MS);
+  }
+
+  /* ---------- registration (called by index.ts via stub) ---------- */
+
+  async register(info: RoomInfo): Promise<void> {
+    const existing = await this.info();
+    if (existing) throw new Error('code-in-use');
+    await this.ctx.storage.put('info', info);
+    await this.ctx.storage.put('seats', new Map());
+    await this.ctx.storage.put('lastHostMsg', Date.now());
+    await this.ctx.storage.put('hostConnected', false);
+    await this.ensureAlarm();
+  }
+}
