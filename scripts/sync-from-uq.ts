@@ -107,6 +107,22 @@ applyPatch('join-fallback', `      {!joined || !me ? (
           </main>
         ) : stage?.playStyle === 'manual' ? (`);
 
+// 3. Cookie consent: the avatar image cache is optional storage — only
+//    persisted under "accept all". Rewire every uq-stage-avatar-url write to
+//    saveOptional so revoking consent actually stops the writes.
+applyPatch('consent-import', `import { getSocket } from './useParty';`,
+  `import { getSocket } from './useParty';
+import { saveOptional } from '../lib/consent';`);
+applyPatch('consent-upload', `      try { localStorage.setItem('uq-stage-avatar-url', dataUrl); } catch { /* quota */ }`,
+  `      saveOptional('uq-stage-avatar-url', dataUrl);`);
+applyPatch('consent-pick',
+  `    try { url ? localStorage.setItem('uq-stage-avatar-url', url) : localStorage.removeItem('uq-stage-avatar-url'); } catch { /* quota */ }`,
+  `    if (url) saveOptional('uq-stage-avatar-url', url); else localStorage.removeItem('uq-stage-avatar-url');`);
+applyPatch('consent-draw', `            try { localStorage.setItem('uq-stage-avatar-url', url); } catch { /* quota */ }`,
+  `            saveOptional('uq-stage-avatar-url', url);`);
+applyPatch('consent-char', `                        try { localStorage.setItem('uq-stage-avatar-url', c.video); } catch { /* quota */ }`,
+  `                        saveOptional('uq-stage-avatar-url', c.video);`);
+
 writeFileSync(sp, spSrc);
 
 /* -------- public assets -------- */
