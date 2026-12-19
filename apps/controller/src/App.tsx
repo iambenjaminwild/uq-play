@@ -114,6 +114,7 @@ export default function App() {
         UQ STAGE — your phone is the mic
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
         <button type="button" className="foot-link" onClick={openCookieSettings}>Cookies</button>
+        <a className="foot-link" href="/licensing.html">Licensing</a>
       </div>
 
       <CookieConsent />

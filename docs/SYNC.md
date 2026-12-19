@@ -8,20 +8,26 @@ transport swapped from Socket.IO + REST to the relay envelope.
 ## Layout
 
 ```
-apps/controller/src/stage/
+packages/stage-shared/src/   (@uq-stage/shared workspace package)
   StagePhone.tsx …      verbatim copies from uq web/src/  ← do not hand-edit
   api.ts                MANUAL — same exports as uq api.ts, but req() goes over
                         the socket `stage/cmd` path and mediaUrl() serves relay
                         cover thumbnails (audio/video return '' — the TV plays)
-  useParty.ts           MANUAL — re-exports getSocket() from lib/relaySocket
+  useParty.ts           MANUAL — re-exports getSocket() from the api shim
   covers.tsx            MANUAL — <CoverImg> that primes the relay cover cache
   stageNarrator.ts      MANUAL — verbatim except ElevenLabs TTS fetch is stubbed
                         (blob route can't cross the relay; phones use Web
                         Speech, the TV still speaks with the full voice)
   stage.css             GENERATED — stage-* rules from uq styles.css, scoped
                         under .stage-phone
+  relaySocket.ts        MANUAL — Socket.IO-shaped shim over the relay protocol
+  relay.ts / reqPaths.ts  MANUAL — WebSocket client + REST-over-socket paths
+  consent.ts            MANUAL — setOptionalConsentSaver() hook (app injects
+                        its storage-consent implementation at boot)
+
+apps/controller/src/stage/
   StageController.tsx   MANUAL — socket injection, library paging, banners,
-                        fatal screens
+                        fatal screens (the app-facing wrapper)
 ```
 
 ## Running the sync
@@ -40,7 +46,7 @@ verbatim file.
 
 ## Host-side contract
 
-- `action` events map 1:1 onto `stage:*` socket events (see `lib/relaySocket.ts`)
+- `action` events map 1:1 onto `stage:*` socket events (see `packages/stage-shared/src/relaySocket.ts`)
 - `req` paths are the versioned table in `docs/REQ-PATHS.md`. The phone's whole
   REST surface (`api.*`) funnels through `stage/cmd {method, path, body}` —
   the host whitelists `(method, path-prefix)` pairs against its express routes

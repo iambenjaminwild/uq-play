@@ -7,11 +7,11 @@
  *
  * What it does:
  *  - copies the phone-facing sources from <uq>/web/src/ into
- *    apps/controller/src/stage/
+ *    packages/stage-shared/src/  (the @uq-stage/shared package)
  *  - re-applies the relay ports: api.ts transport (req→socket, mediaUrl→cover),
  *    useParty.ts socket shim, stageNarrator.ts TTS stub
  *  - extracts the stage-* CSS from <uq>/web/src/styles.css, scopes it under
- *    .stage-phone and writes apps/controller/src/stage/stage.css
+ *    .stage-phone and writes packages/stage-shared/src/stage.css
  *  - copies public assets (phone SFX, UQ LIVE characters) into
  *    apps/controller/public/stage/
  *
@@ -57,7 +57,7 @@ console.log(`  (manual, untouched: ${MANUAL.join(', ')})`);
 /* -------- relay port patches on verbatim files --------
  * StagePhone.tsx is copied verbatim, then patched HERE so it stays a 1:1
  * port of uq's phone. If either anchor stops matching, the uq file moved —
- * update the patch rather than hand-editing apps/controller/src/stage/. */
+ * update the patch rather than hand-editing packages/stage-shared/src/. */
 const sp = join(DST, 'StagePhone.tsx');
 let spSrc = readFileSync(sp, 'utf8');
 const applyPatch = (name: string, anchor: string, replacement: string) => {
