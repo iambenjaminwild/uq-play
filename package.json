@@ -8,6 +8,7 @@
   "workspaces": [
     "apps/controller",
     "packages/protocol",
+    "packages/stage-shared",
     "worker"
   ],
   "scripts": {
@@ -15,7 +16,7 @@
     "dev:controller": "npm run dev -w @uq-play/controller",
     "build": "node scripts/gen-version.mjs && npm run build -w @uq-play/controller",
     "deploy": "npm run build && wrangler deploy",
-    "typecheck": "npx tsc --noEmit -p worker/tsconfig.json && npx tsc --noEmit -p apps/controller/tsconfig.json && npx tsc --noEmit -p packages/protocol/tsconfig.json",
+    "typecheck": "npx tsc --noEmit -p worker/tsconfig.json && npx tsc --noEmit -p apps/controller/tsconfig.json && npx tsc --noEmit -p packages/protocol/tsconfig.json && npx tsc --noEmit -p packages/stage-shared/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "fake-host": "tsx scripts/fake-host.ts",

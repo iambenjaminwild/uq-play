@@ -1,0 +1,20 @@
+{
+  "name": "@uq-stage/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "UQ Stage phone client — synced verbatim from the uq repo (web/src). Don't hand-edit; port via scripts/sync-from-uq.ts.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stage.css": "./src/stage.css",
+    "./demo": "./src/demo.ts"
+  },
+  "dependencies": {
+    "@uq-play/protocol": "*",
+    "react": "^19.2.0",
+    "zod": "^4.1.12"
+  },
+  "peerDependencies": {
+    "react-dom": "^19.2.0"
+  }
+}

@@ -1,6 +1,6 @@
 import { playerId, voterId, voterName } from './voter';
-import type { RelaySocket } from '../lib/relaySocket';
-import { ask } from '../lib/reqPaths';
+import type { RelaySocket } from './relaySocket';
+import { ask } from './reqPaths';
 
 export interface Song {
   id: string;

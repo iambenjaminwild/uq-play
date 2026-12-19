@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_PATH_RE } from '@uq-play/protocol';
 import { Icon } from './components/Icon';
 import CookieConsent, { openCookieSettings } from './components/CookieConsent';
-import { RelaySocket } from './lib/relaySocket';
+import { RelaySocket } from '@uq-stage/shared';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
-import { makeDemoClient } from './stage/demo';
+import { makeDemoClient } from '@uq-stage/shared/demo';
 import StageController from './stage/StageController';
 
 export type { RoomInfo };

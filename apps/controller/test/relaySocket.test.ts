@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { envelope, type Message } from '@uq-play/protocol';
-import { RelaySocket, type RelayLike } from '../src/lib/relaySocket';
+import { RelaySocket, type RelayLike } from '@uq-stage/shared';
 
 type Handlers = {
   onStatus?: (s: string, d?: string) => void;

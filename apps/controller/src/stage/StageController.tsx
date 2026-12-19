@@ -11,13 +11,13 @@
  *   room full / removed). The seat + screen are preserved otherwise.
  */
 import { useEffect, useRef, useState } from 'react';
-import './stage.css';
+import '@uq-stage/shared/stage.css';
 import { Icon } from '../components/Icon';
-import { ask } from '../lib/reqPaths';
-import type { RelaySocket } from '../lib/relaySocket';
+import { ask } from '@uq-stage/shared';
+import type { RelaySocket } from '@uq-stage/shared';
 import type { RoomInfo } from '../lib/useRoomPreview';
-import { setStageSocket, type Song } from './api';
-import { StagePhone } from './StagePhone';
+import { setStageSocket, type Song } from '@uq-stage/shared';
+import { StagePhone } from '@uq-stage/shared';
 
 interface Props {
   room: RoomInfo;

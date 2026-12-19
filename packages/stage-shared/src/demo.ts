@@ -17,7 +17,7 @@
  *   connect()             → onJoined + onStatus('joined'), then the script runs
  */
 import { envelope, type Message } from '@uq-play/protocol';
-import type { ClientFactory, RelayLike } from '../lib/relaySocket';
+import type { ClientFactory, RelayLike } from './relaySocket';
 import type {
   PartyState,
   QueueItem,
@@ -26,7 +26,7 @@ import type {
   StageState,
   Song,
 } from './api';
-import type { SongSummary } from '../lib/reqPaths';
+import type { SongSummary } from './reqPaths';
 
 type Handlers = Parameters<ClientFactory>[0];
 
