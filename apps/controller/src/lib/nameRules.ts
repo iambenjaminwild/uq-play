@@ -3,8 +3,12 @@
 export const NAME_KEY = 'uqname';
 export const NAME_MAX = 16;
 
+// strip control/format/private-use chars (zero-width, RTL overrides, BOM…)
+// so what you type is what the TV shows — uq's stageName() enforces the rest
+const STRIP = /[\p{Cc}\p{Cf}\p{Co}]/gu;
+
 /** collapse inner whitespace + trim — a name is 1–16 printable chars */
-export const cleanName = (v: string) => v.replace(/\s+/g, ' ').trim();
+export const cleanName = (v: string) => v.replace(STRIP, '').replace(/\s+/g, ' ').trim();
 
 export const nameOk = (v: string) => {
   const c = cleanName(v);
