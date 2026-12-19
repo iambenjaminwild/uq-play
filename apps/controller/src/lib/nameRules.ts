@@ -8,7 +8,7 @@ export const NAME_MAX = 16;
 const STRIP = /[\p{Cc}\p{Cf}\p{Co}]/gu;
 
 /** collapse inner whitespace + trim — a name is 1–16 printable chars */
-export const cleanName = (v: string) => v.replace(STRIP, '').replace(/\s+/g, ' ').trim();
+export const cleanName = (v: string) => v.replace(/\uFEFF/g, '').replace(/\s+/g, ' ').replace(STRIP, '').trim();
 
 export const nameOk = (v: string) => {
   const c = cleanName(v);
