@@ -30,11 +30,13 @@ jobs:
           npx tsc --noEmit -p packages/protocol/tsconfig.json
       - name: Unit tests
         run: npx vitest run
+      # the worker's assets.directory points at the built controller —
+      # the DO suite can't boot miniflare without dist/ existing
+      - name: Build controller
+        run: npm run build
       - name: Durable Object tests
         run: npx vitest run
         working-directory: worker
-      - name: Build controller
-        run: npm run build
 
   # stage.css + the verbatim phone files are COPIES of uq sources — a forgotten
   # resync ships stale behavior (it's already caused two live bugs). Re-run the
