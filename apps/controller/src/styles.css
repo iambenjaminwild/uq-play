@@ -430,3 +430,56 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
 @keyframes stage-spin { to { transform: rotate(360deg); } }
 .stage-overlay-card { text-align: center; }
 .stage-overlay-card .submsg { color: var(--text-muted); margin-top: 6px; }
+
+/* ---------- cookie consent ---------- */
+.cookie-banner {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px; z-index: 60;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.cookie-banner p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; }
+.cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cookie-actions .btn {
+  width: auto; min-height: 40px; padding: 9px 14px; font-size: 12.5px;
+  clip-path: none; border-radius: 9px; flex: 1 1 auto;
+}
+.cookie-actions .btn.ghost {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border);
+}
+.cookie-modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center; z-index: 70;
+}
+.cookie-modal {
+  width: min(480px, calc(100vw - 32px));
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 20px;
+}
+.cookie-modal h3 { margin: 0 0 14px; }
+.cookie-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 10px 0; border-top: 1px solid var(--border);
+}
+.cookie-row p { margin: 4px 0 0; font-size: 13px; color: var(--text-faint); }
+.cookie-state {
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; padding: 4px 10px; border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08); color: var(--text-faint);
+  white-space: nowrap;
+}
+.cookie-state.on { background: var(--accent); color: var(--accent-ink); }
+.cookie-modal .cookie-actions { margin-top: 16px; }
+
+/* ---------- footer versioning ---------- */
+.foot-ver { margin-left: 8px; opacity: 0.7; }
+.foot-link {
+  background: none; border: none; color: var(--text-faint);
+  font: inherit; font-size: 12px; margin-left: 10px; cursor: pointer;
+  text-decoration: underline; padding: 0;
+}
+.foot-link:hover { color: var(--text); }

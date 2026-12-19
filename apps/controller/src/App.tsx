@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_PATH_RE } from '@uq-play/protocol';
 import { Icon } from './components/Icon';
+import CookieConsent, { openCookieSettings } from './components/CookieConsent';
 import { RelaySocket } from './lib/relaySocket';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
@@ -89,7 +90,13 @@ export default function App() {
           />
         )}
       </div>
-      <div className="foot">UQ STAGE — your phone is the mic</div>
+      <div className="foot">
+        UQ STAGE — your phone is the mic
+        <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
+        <button type="button" className="foot-link" onClick={openCookieSettings}>Cookies</button>
+      </div>
+
+      <CookieConsent />
     </>
   );
 }

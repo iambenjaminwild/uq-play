@@ -17,6 +17,7 @@ import {
   type StageMission,
 } from './api';
 import { getSocket } from './useParty';
+import { saveOptional } from '../lib/consent';
 import { StageUqLivePhone } from './StageUqLivePhone';
 import { ModeOptionsDrawer, type ModeOptionsTab } from './StageModeOptions';
 import { dedupeSongs, songPlayable, type SelectSong } from './stageSongs';
@@ -584,7 +585,7 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
     if (!file) return;
     resizeAvatarFile(file, dataUrl => {
       setAvatarUrl(dataUrl);
-      try { localStorage.setItem('uq-stage-avatar-url', dataUrl); } catch { /* quota */ }
+      saveOptional('uq-stage-avatar-url', dataUrl);
       if (syncNow && me) {
         void api.stagePlayer(me.id, { avatarUrl: dataUrl });
       }
@@ -650,7 +651,7 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
   const pickSetupAvatar = (emoji: string, url: string | null) => {
     setAvatar(emoji); setAvatarUrl(url);
     localStorage.setItem('uq-stage-avatar', emoji);
-    try { url ? localStorage.setItem('uq-stage-avatar-url', url) : localStorage.removeItem('uq-stage-avatar-url'); } catch { /* quota */ }
+    if (url) saveOptional('uq-stage-avatar-url', url); else localStorage.removeItem('uq-stage-avatar-url');
     if (me) void api.stagePlayer(me.id, { avatar: emoji, avatarUrl: url });
   };
   const surpriseAvatar = () => {
@@ -874,7 +875,6 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
     <div className="stage-phone-root">
       <header className="stage-phone-head">
         <div className="stage-tv-brand">
-          <span className="stage-logo-mark sm">U<span>Q</span></span>
           <strong>STAGE CONTROLLER</strong>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -908,7 +908,7 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
           onDone={url => {
             setDrawingAvatar(false);
             setAvatarUrl(url);
-            try { localStorage.setItem('uq-stage-avatar-url', url); } catch { /* quota */ }
+            saveOptional('uq-stage-avatar-url', url);
             if (joined && me) void api.stagePlayer(me.id, { avatarUrl: url });
           }}
         />
@@ -3102,7 +3102,7 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
                       onClick={() => {
                         void api.stagePlayer(me.id, { avatar: c.emoji, avatarUrl: c.video });
                         localStorage.setItem('uq-stage-avatar', c.emoji);
-                        try { localStorage.setItem('uq-stage-avatar-url', c.video); } catch { /* quota */ }
+                        saveOptional('uq-stage-avatar-url', c.video);
                         setAvatar(c.emoji); setAvatarUrl(c.video);
                       }}
                     >
