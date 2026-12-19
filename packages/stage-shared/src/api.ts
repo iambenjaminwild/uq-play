@@ -332,7 +332,7 @@ export interface EditableSongChart {
 }
 
 export type StagePhase = 'menu' | 'lobby' | 'intro' | 'mode-select' | 'minigame-pick' | 'trivia' | 'select' | 'battle-vote' | 'bracket' | 'countdown' | 'singing' | 'results' | 'awards' | 'uqlive';
-export type StageMode = 'karaoke' | 'duets' | 'duel' | 'battle' | 'minigames' | 'uqlive';
+export type StageMode = 'karaoke' | 'duets' | 'duel' | 'battle' | 'minigames' | 'uqlive' | 'practice';
 export type StageMiniGameKind = 'trivia' | 'pass-the-mic' | 'blind-bars' | 'finish-lyric' | 'medley';
 export type StageDifficulty = 'easy' | 'medium' | 'hard';
 export type StageMicMode = 'phone' | 'tv-1' | 'tv-2' | 'tv-3' | 'tv-4' | 'none';
@@ -540,6 +540,13 @@ export interface StageActiveSinger {
   micMode: StageMicMode;
 }
 
+export interface StageWorstLine {
+  text: string;
+  startS: number;
+  endS: number;
+  accuracy: number;
+}
+
 export interface StageResultEntry {
   playerId: string;
   name: string;
@@ -558,6 +565,7 @@ export interface StageResultEntry {
   rating: string;
   bonus?: number;
   mission?: StageMission | null;
+  worstLines?: StageWorstLine[];
 }
 
 export type StageSurpriseKind = 'golden-rush' | 'lyrics-vanish' | 'blind' | 'speedup';
@@ -600,6 +608,8 @@ export interface StageMission {
 }
 
 export interface StageResults {
+  /** This run was practice — private, no awards/records */
+  practice?: boolean;
   songId: string;
   title: string;
   artist: string;
@@ -725,7 +735,9 @@ export interface StageState {
   missions?: StageMission[] | null;
   predictions?: StagePredictions | null;
   surpriseVotes?: Record<string, StageSurpriseKind>;
-  surprisesLeft?: number;  uqLive: UqLiveState | null;
+  surprisesLeft?: number;
+  /** Active song is a practice run */
+  practice?: boolean;  uqLive: UqLiveState | null;
 }
 export type UqLiveScene = 'intro' | 'podiums' | 'wheel' | 'pick-song' | 'challenge' | 'finale-vote' | 'finale-sing' | 'finale-reveal' | 'champion' | 'ended';
 export type UqLiveJackpotLevel = 'easy' | 'medium' | 'hard' | 'impossible';
@@ -1331,6 +1343,8 @@ export const api = {
     singers?: { playerId: string; name?: string; color?: string; avatar?: string; avatarUrl?: string | null; part?: 1 | 2; micMode?: StageMicMode }[];
     difficulty?: StageDifficulty;
     countdownMs?: number;
+    /** Solo practice run — slowed + loopable, nothing counts toward the night */
+    practice?: boolean;
   }) => req<StageState>('POST', '/api/stage/start', body),
   stagePause: (paused: boolean) => req<StageState>('POST', '/api/stage/pause', { paused }),
   stageFinish: (body: { songId: string; title: string; artist: string; entries: StageResultEntry[] }) =>
