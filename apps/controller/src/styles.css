@@ -435,10 +435,10 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
 .cookie-banner {
   position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
   width: min(560px, calc(100vw - 24px));
-  background: var(--surface); color: var(--text);
+  background: var(--surface-2); color: var(--text);
   border: 1px solid var(--border); border-radius: 14px;
   padding: 14px 16px; z-index: 60;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 12px 40px rgba(60, 20, 140, 0.3);
 }
 .cookie-banner p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; }
 .cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -456,9 +456,10 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
 }
 .cookie-modal {
   width: min(480px, calc(100vw - 32px));
-  background: var(--surface); color: var(--text);
+  background: var(--surface-2); color: var(--text);
   border: 1px solid var(--border); border-radius: 14px;
   padding: 20px;
+  box-shadow: 0 18px 60px rgba(60, 20, 140, 0.35);
 }
 .cookie-modal h3 { margin: 0 0 14px; }
 .cookie-row {
