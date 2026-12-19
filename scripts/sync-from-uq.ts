@@ -18,7 +18,7 @@
  * After syncing, run `npm run typecheck` — manual fixes go in the files
  * marked MANUAL below, everything else is regenerated.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -197,6 +197,55 @@ const scoped = parseBlocks(out.join('\n')).map(b => {
   if (/^@/.test(b.head)) return `${b.head} { ${b.body} }`;
   return `${scopeHead(b.head)} {\n${b.body.trim()}\n}`;
 }).join('\n\n');
-writeFileSync(join(DST, 'stage.css'), `/* GENERATED from ${UQ}/web/src/styles.css by scripts/sync-from-uq.ts\n * — do not hand-edit; adjust the extractor instead. */\n\n${scoped}\n`);
-console.log(`  ✓ stage.css (${Math.round(scoped.length / 1024)} KB scoped under .stage-phone)`);
+/* -------- prune selectors that can never match inside the phone bundle --------
+ * The scoped sheet still carries rules for classes the phone never renders.
+ * A compound selector is dropped when any of its class tokens is absent from
+ * the controller's source text; a token also counts as used when its
+ * last-segment-trimmed prefix appears (covers dynamic `foo-${x}` classes).
+ * @keyframes survive only when a kept rule (or the sources) names them. */
+const HAY = (() => {
+  const parts: string[] = [];
+  const walk = (d: string) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(tsx?|jsx?)$/.test(e.name)) parts.push(readFileSync(p, 'utf8'));
+    }
+  };
+  walk(join(ROOT, 'apps', 'controller', 'src'));
+  return parts.join('\n');
+})();
+const classUsed = (tok: string): boolean =>
+  HAY.includes(tok) || (tok.includes('-') && HAY.includes(tok.replace(/-[^-]*$/, '')));
+
+const KEYFRAMES: { name: string; text: string }[] = [];
+const pruneRules = (text: string): string => {
+  const kept: { head: string; body: string }[] = [];
+  for (const b of parseBlocks(text)) {
+    const kf = /^@keyframes\s+([\w-]+)/i.exec(b.head);
+    if (kf) { KEYFRAMES.push({ name: kf[1]!, text: `${b.head} {\n${b.body.trim()}\n}` }); continue; }
+    if (/^@media|^@supports|^@layer/i.test(b.head)) {
+      const inner = pruneRules(b.body);
+      if (inner.trim()) kept.push({ head: b.head, body: `\n${inner}\n` });
+      continue;
+    }
+    if (!b.head || /^@/.test(b.head)) { kept.push(b); continue; }
+    const ok = b.head.split(',').map(s => s.trim()).filter(sel => {
+      const toks = (sel.match(/\.[a-zA-Z][\w-]*/g) ?? []).map(t => t.slice(1));
+      return toks.every(classUsed);
+    });
+    if (ok.length) kept.push({ head: ok.join(',\n'), body: b.body });
+  }
+  return kept.map(b => b.head ? `${b.head} {\n${b.body.trim()}\n}` : b.body).join('\n\n');
+};
+
+const rulesCss = pruneRules(scoped);
+const kfCss = KEYFRAMES
+  .filter(k => rulesCss.includes(k.name) || HAY.includes(k.name))
+  .map(k => k.text)
+  .join('\n\n');
+const pruned = `${rulesCss}${kfCss ? `\n\n${kfCss}` : ''}`;
+
+writeFileSync(join(DST, 'stage.css'), `/* GENERATED from ${UQ}/web/src/styles.css by scripts/sync-from-uq.ts\n * — do not hand-edit; adjust the extractor instead. */\n\n${pruned}\n`);
+console.log(`  ✓ stage.css (${Math.round(scoped.length / 1024)} KB scoped → ${Math.round(pruned.length / 1024)} KB after pruning, ${KEYFRAMES.length} keyframes)`);
 console.log('\nDone. Run `npm run typecheck` next.');

@@ -30,6 +30,8 @@ request-level metadata only.
 - **Host auth**: first WS message must be `hello {token}` verified against
   `HOST_TOKEN_SECRET`; 10s deadline; kick previous host socket on new auth.
 - **Room creation**: 10 rooms/hour/IP (in-isolate bucket).
+- **Room info reads**: 60 req/min/IP on `/api/rooms/:code`.
+- **WS upgrades**: 30 attempts/min/IP on `/ws/host` + `/ws/phone`.
 - **Bad-code probing**: repeated 404/400 on `/ws/*` and `/api/rooms/:code`
   → 10-minute IP ban (in-isolate bucket — see *Known limitations*).
 - **Room shape**: ≤32 phones/room (host-configurable ≤64), ≤4 seats per IP.
@@ -38,8 +40,10 @@ request-level metadata only.
 - **CORS**: `ALLOWED_ORIGINS` allowlist on `/api` (browsers only; the ws
   handshake has no CORS but requires a live room + valid shape).
 - **Headers**: `nosniff`, `x-frame-options: DENY`, `referrer-policy: no-referrer`,
-  `permissions-policy: camera=() geolocation=() payment=()` on `/api`.
-  Static assets should additionally ship a CSP — see DEPLOY.md.
+  `permissions-policy: camera=() geolocation=() payment=()` on `/api` **and**
+  static assets, plus a strict CSP on assets (`default-src 'self'` + data:/
+  blob: images, blob: media, wss: connect — see `ASSET_HDRS` in
+  `worker/src/index.ts`).
 - **Interstitial**: the join page always shows "Joining <host>'s Stage" before
   connecting, so a link can't silently attach a phone to a stage.
 

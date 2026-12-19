@@ -92,5 +92,10 @@ cd worker && npx vitest run # DO integration tests (miniflare)
   hibernate→wake under real production load was not verified.
 - **Assets `run_worker_first`** patterns (`/api/*`, `/ws/*`) work on wrangler
   4.176 local dev; verify on first real deploy.
-- **Rate limiting** is per-isolate (see SECURITY.md). If you need hard limits:
-  Cloudflare zone rate-limiting rules on `/api/rooms` and `/ws/phone`.
+- **Rate limiting**: the Worker enforces per-isolate buckets (room creation,
+  room-info reads, WS upgrades, bad-code bans — see SECURITY.md). For hard
+  zone-wide limits add a **rate-limiting rule** in the dashboard:
+  Security → WAF → Rate limiting rules → expression
+  `(http.request.uri.path eq "/ws/phone" or starts_with(http.request.uri.path, "/api/rooms/"))`,
+  requests `100` per `1 minute` per IP → block. The zone rule can't be set
+  from wrangler — it's a one-time dashboard step.

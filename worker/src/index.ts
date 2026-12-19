@@ -11,6 +11,7 @@
 import { CODE_API_RE, CODE_RE, makeCode } from '@uq-play/protocol';
 import { Room, type Env } from './room';
 import { signHostToken } from './auth';
+import { APP_COMMIT, APP_VERSION } from './version';
 
 export { Room };
 
@@ -19,6 +20,8 @@ const DEFAULT_MAX_PHONES = 32;
 /** per-isolate IP buckets — approximate; see docs/SECURITY.md */
 const rl = new Map<string, number[]>();
 const RL_ROOM_CREATE = { max: 10, windowMs: 60 * 60 * 1000 };
+const RL_ROOM_INFO = { max: 60, windowMs: 60 * 1000 };
+const RL_WS_UPGRADE = { max: 30, windowMs: 60 * 1000 };
 const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
 const bannedUntil = new Map<string, number>();
 
@@ -51,6 +54,31 @@ const SEC_HDRS: Record<string, string> = {
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'permissions-policy': 'camera=(), geolocation=(), payment=()',
+};
+
+/** Asset responses: SEC_HDRS minus DENY (frame-ancestors in the CSP covers it),
+ *  plus a strict CSP. React relies on `style=` attributes → style-src needs
+ *  'unsafe-inline'; wss is for the relay socket; data:/blob: cover generated
+ *  avatars, cover art and recorded avatar videos. */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' wss:",
+  "manifest-src 'self'",
+  "worker-src 'self' blob:",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+].join('; ');
+
+const ASSET_HDRS: Record<string, string> = {
+  ...SEC_HDRS,
+  'content-security-policy': CSP,
 };
 
 function json(data: unknown, status = 200, extra?: Record<string, string>): Response {
@@ -118,6 +146,9 @@ export default {
     /* ---------- public room info (join screen live preview) ---------- */
     const roomMatch = CODE_API_RE.exec(path);
     if (roomMatch && req.method === 'GET') {
+      if (banned(ip) || !rateOk(rl, `info:${ip}`, RL_ROOM_INFO.max, RL_ROOM_INFO.windowMs)) {
+        return json({ error: 'rate-limited' }, 429, corsHeaders(req, env));
+      }
       const code = roomMatch[1]!.toUpperCase();
       if (!CODE_RE.test(code)) return json({ error: 'bad-code' }, 400, corsHeaders(req, env));
       const stub = roomStub(env, code);
@@ -134,7 +165,9 @@ export default {
 
     /* ---------- websockets ---------- */
     if ((path === '/ws/host' || path === '/ws/phone') && req.method === 'GET') {
-      if (banned(ip)) return json({ error: 'rate-limited' }, 429);
+      if (banned(ip) || !rateOk(rl, `ws:${ip}`, RL_WS_UPGRADE.max, RL_WS_UPGRADE.windowMs)) {
+        return json({ error: 'rate-limited' }, 429);
+      }
       const code = (url.searchParams.get('code') ?? '').toUpperCase();
       if (!CODE_RE.test(code)) {
         if (!rateOk(rl, `badcode:${ip}`, RL_BAD_CODE.max, RL_BAD_CODE.windowMs)) {
@@ -148,10 +181,15 @@ export default {
 
     /* ---------- health ---------- */
     if (path === '/api/health') {
-      return json({ ok: true, service: 'uq-play', ts: Date.now() });
+      return json({ ok: true, service: 'uq-play', version: APP_VERSION, commit: APP_COMMIT, ts: Date.now() });
     }
 
-    // static assets handle everything else (SPA fallback for /<CODE>)
-    return env.ASSETS.fetch(req);
+    // static assets handle everything else (SPA fallback for /<CODE>) —
+    // assets get the security headers too, plus a CSP sized to what the
+    // controller actually loads (self + data/blob images, blob media, wss)
+    const assetRes = await env.ASSETS.fetch(req);
+    const res = new Response(assetRes.body, assetRes);
+    for (const [k, v] of Object.entries(ASSET_HDRS)) res.headers.set(k, v);
+    return res;
   },
 } satisfies ExportedHandler<Env>;

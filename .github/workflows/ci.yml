@@ -1,5 +1,9 @@
 name: ci
 
+env:
+  # uq ref the stage files are synced from — bump when intentionally resyncing
+  UQ_REF: v0.4.55
+
 on:
   push:
     branches: [main]
@@ -31,3 +35,48 @@ jobs:
         working-directory: worker
       - name: Build controller
         run: npm run build
+
+  # stage.css + the verbatim phone files are COPIES of uq sources — a forgotten
+  # resync ships stale behavior (it's already caused two live bugs). Re-run the
+  # sync against the pinned uq ref and fail if the tree would change.
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: iambenjaminwild/uq
+          ref: ${{ env.UQ_REF }}
+          path: uq-src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Re-sync from pinned uq
+        run: npx tsx scripts/sync-from-uq.ts ./uq-src
+      - name: Fail if the synced files drifted
+        run: |
+          git diff --exit-code || {
+            echo "::error::stage files are stale vs uq@${UQ_REF} — run 'npx tsx scripts/sync-from-uq.ts' and commit the result"
+            exit 1
+          }
+
+  # push-to-deploy for play.benjaminwild.co.uk — needs CLOUDFLARE_API_TOKEN
+  # + CLOUDFLARE_ACCOUNT_ID repo secrets (see docs/DEPLOY.md)
+  deploy:
+    needs: [test, drift]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Deploy worker + controller
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

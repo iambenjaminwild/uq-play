@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "dev:controller": "npm run dev -w @uq-play/controller",
-    "build": "npm run build -w @uq-play/controller",
+    "build": "node scripts/gen-version.mjs && npm run build -w @uq-play/controller",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "npx tsc --noEmit -p worker/tsconfig.json && npx tsc --noEmit -p apps/controller/tsconfig.json && npx tsc --noEmit -p packages/protocol/tsconfig.json",
     "test": "vitest run",
