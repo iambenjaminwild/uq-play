@@ -265,6 +265,6 @@ const kfCss = KEYFRAMES
   .join('\n\n');
 const pruned = `${rulesCss}${kfCss ? `\n\n${kfCss}` : ''}`;
 
-writeFileSync(join(DST, 'stage.css'), `/* GENERATED from ${UQ}/web/src/styles.css by scripts/sync-from-uq.ts\n * — do not hand-edit; adjust the extractor instead. */\n\n${pruned}\n`);
+writeFileSync(join(DST, 'stage.css'), `/* GENERATED from uq/web/src/styles.css by scripts/sync-from-uq.ts\n * — do not hand-edit; adjust the extractor instead. */\n\n${pruned}\n`);
 console.log(`  ✓ stage.css (${Math.round(scoped.length / 1024)} KB scoped → ${Math.round(pruned.length / 1024)} KB after pruning, ${KEYFRAMES.length} keyframes)`);
 console.log('\nDone. Run `npm run typecheck` next.');
