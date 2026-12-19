@@ -159,6 +159,22 @@ const SKIP_PREFIX = /^(from|to|\d+%)/;
 const GLOBAL = /^(:root|html\b|html\.|body\b|\*)/;
 const THEME = /^(\[data-theme[^\]]*\]|html[a-zA-Z0-9.:[\]-]*)\s+(.*)$/;
 const COMMENTS = /\/\*[\s\S]*?\*\//g;
+/** Split a selector list on TOP-LEVEL commas only — commas inside :is()/:not()/
+ *  attribute brackets or comments must not fragment a selector, or scoping +
+ *  pruning mangle it (a dropped "… :is(" prefix orphans the rest). */
+const splitSels = (h: string): string[] => {
+  const clean = h.replace(COMMENTS, ' ');
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of clean) {
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim()).filter(Boolean);
+};
 const scopeSel = (sel: string): string => {
   sel = sel.replace(COMMENTS, ' ').trim();
   if (!sel || SKIP_PREFIX.test(sel)) return sel;
@@ -170,7 +186,7 @@ const scopeSel = (sel: string): string => {
 };
 const scopeHead = (h: string) => {
   const comments = (h.match(COMMENTS) ?? []).join(' ');
-  const scoped = h.split(',').map(scopeSel).filter(Boolean).join(',\n');
+  const scoped = splitSels(h).map(scopeSel).filter(Boolean).join(',\n');
   return comments ? `${comments} ${scoped}` : scoped;
 };
 
@@ -230,7 +246,7 @@ const pruneRules = (text: string): string => {
       continue;
     }
     if (!b.head || /^@/.test(b.head)) { kept.push(b); continue; }
-    const ok = b.head.split(',').map(s => s.trim()).filter(sel => {
+    const ok = splitSels(b.head).filter(sel => {
       const toks = (sel.match(/\.[a-zA-Z][\w-]*/g) ?? []).map(t => t.slice(1));
       return toks.every(classUsed);
     });

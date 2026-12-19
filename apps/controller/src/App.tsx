@@ -5,6 +5,7 @@ import CookieConsent, { openCookieSettings } from './components/CookieConsent';
 import { RelaySocket } from './lib/relaySocket';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
+import { makeDemoClient } from './stage/demo';
 import StageController from './stage/StageController';
 
 export type { RoomInfo };
@@ -53,6 +54,24 @@ export default function App() {
     setPhase({ kind: 'stage', room, name });
   }, []);
 
+  // ?demo=1 / /demo — scripted three-song set against a fake host, no relay
+  const startDemo = useCallback((name?: string) => {
+    const who = (name || localStorage.getItem('uq-stage-name') || 'Guest').slice(0, 24);
+    socketRef.current?.disconnect();
+    const socket = new RelaySocket('DEMO', who, undefined, makeDemoClient(who));
+    socketRef.current = socket;
+    socket.connect();
+    setPhase({
+      kind: 'stage',
+      room: { code: 'DEMO', hostName: 'UQ Demo', hostOnline: true, phones: 1, maxPhones: 8 },
+      name: who,
+    });
+  }, []);
+  const demoRequested = useRef(
+    new URLSearchParams(location.search).get('demo') === '1' || location.pathname === '/demo',
+  );
+  useEffect(() => { if (demoRequested.current) startDemo(); }, [startDemo]);
+
   const leave = useCallback(() => {
     socketRef.current?.disconnect();
     socketRef.current = null;
@@ -79,6 +98,7 @@ export default function App() {
           <JoinScreen
             prefill={phase.prefill}
             onJoin={join}
+            onDemo={startDemo}
           />
         )}
         {phase.kind === 'stage' && socketRef.current && (

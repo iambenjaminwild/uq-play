@@ -8,10 +8,11 @@ import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
 interface Props {
   prefill?: string;
   onJoin: (room: RoomInfo, name: string) => void;
+  onDemo?: (name?: string) => void;
 }
 
 /** Room code tiles + name on one screen — the old interstitial step is gone. */
-export default function JoinScreen({ prefill, onJoin }: Props) {
+export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
   const [tiles, setTiles] = useState<string[]>(() => {
     const chars = cleanCode(prefill ?? '');
     return Array.from({ length: CODE_LENGTH }, (_, i) => chars[i] ?? '');
@@ -153,6 +154,16 @@ export default function JoinScreen({ prefill, onJoin }: Props) {
       <button className="btn" type="submit" disabled={!canJoin || joining} style={{ marginTop: 18 }}>
         <Icon name="mic-fill" size={17} /> {joining ? 'Joining…' : 'Join stage'}
       </button>
+
+      {onDemo && (
+        <button
+          className="demo-link"
+          type="button"
+          onClick={() => onDemo(validName || 'Guest')}
+        >
+          <Icon name="rocket-takeoff-fill" size={15} /> No code? Watch the 90-second demo
+        </button>
+      )}
     </form>
   );
 }

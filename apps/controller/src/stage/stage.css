@@ -15,7 +15,7 @@ position: fixed; inset: 0; z-index: 80;
 align-items: center; justify-content: center; gap: 12px; font-size: 1.125rem;
 }
 
-/* ── pre-lobby boot screen (online join connecting) ── */ .stage-phone .stage-boot {
+.stage-phone .stage-boot {
 position: fixed; inset: 0; z-index: 10;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
   background: radial-gradient(circle at 18% 12%, rgba(224, 53, 143, .22), transparent 46%),
@@ -109,6 +109,10 @@ display: inline-flex; align-items: center; gap: 6px;
 
 .stage-phone .stage-chip.active {
 background: rgba(236,72,153,.24); border-color: #f472b6; color: #fff;
+}
+
+.stage-phone .stage-chip.saved {
+background: rgba(34,197,94,.2); border-color: #22c55e; color: #86efac;
 }
 
 .stage-phone .stage-code-card {
@@ -232,7 +236,7 @@ width: 100%; height: 100%;
   font-size: 4rem; font-weight: 900; color: rgba(255,255,255,.85);
 }
 
-/* Live 60fps Singing Stage */ .stage-phone .stage-sing-root {
+.stage-phone .stage-sing-root {
 position: fixed; inset: 0; z-index: 85;
   background: #05040d; color: #fff;
   display: flex; flex-direction: column; overflow: hidden;
@@ -445,7 +449,7 @@ position: absolute; bottom: 0; font-size: 2.625rem;
   animation: stage-float-up 3.3s ease-out forwards;
 }
 
-/* Mic meters */ .stage-phone .stage-mic-meters {
+.stage-phone .stage-mic-meters {
 display: flex; flex-direction: column; gap: 8px;
 }
 
@@ -465,7 +469,7 @@ height: 14px;
 height: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ec4899); transition: width 40ms linear;
 }
 
-/* Phone Stage Controller */ .stage-phone-root {
+.stage-phone-root {
 position: fixed; inset: 0; z-index: 82;
   background: var(--bg); color: var(--text);
   display: flex; flex-direction: column; overflow: hidden;
@@ -591,7 +595,7 @@ flex: 1; min-width: 0; display: flex; flex-direction: column;
 font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* add-to-queue + — bigger tap target on phones */ .stage-phone-song-row .icon-btn {
+.stage-phone-song-row .icon-btn {
 font-size: 1.375rem; padding: 6px 8px; flex-shrink: 0;
 }
 
@@ -646,7 +650,7 @@ display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: var(
 padding: 7px 10px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); color: var(--text);
 }
 
-/* Singer's on-stage voice meter — big mic badge that fills & bounces with volume */ .stage-phone .stage-vox-card {
+.stage-phone .stage-vox-card {
 position: relative;
   display: flex; align-items: center; justify-content: center; gap: 14px;
   padding: 20px 18px; border-radius: 20px;
@@ -699,7 +703,7 @@ font-weight: 900; font-size: 1.25rem; color: #fdba74;
 font-weight: 900; font-size: 1.5rem; font-style: italic; color: #fdba74;
 }
 
-/* Singing screen: fixed alert slot so surprise/turn banners never shift layout */ .stage-phone-alert-slot {
+.stage-phone-alert-slot {
 min-height: 46px;
   display: flex; flex-direction: column; gap: 6px;
 }
@@ -708,7 +712,7 @@ min-height: 46px;
 content: '';
 }
 
-/* Borderless singing hero — one big primary mic + small pitch note */ .stage-phone .stage-vox-hero {
+.stage-phone .stage-vox-hero {
 position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 8px 0 2px;
@@ -747,7 +751,7 @@ min-height: 28px; display: flex; align-items: center; justify-content: center;
 padding: 4px 10px 0;
 }
 
-/* Karaoke-style lyric progress on the phone — sung words strike through */ .stage-phone-lyric-line {
+.stage-phone-lyric-line {
 display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.4; margin-top: 4px;
 }
 
@@ -822,7 +826,7 @@ font-size: 1.625rem; padding: 10px 0; border-radius: 12px;
 transform: scale(1.22);
 }
 
-/* ---------- UQ Stage Phase 3: Song Battle Vote & Tournament Brackets ---------- */ .stage-phone .stage-big-btn.gold {
+.stage-phone .stage-big-btn.gold {
 background: linear-gradient(135deg, #f59e0b, #eab308 55%, #ec4899);
   box-shadow: 0 10px 28px rgba(245,158,11,.36);
 }
@@ -831,7 +835,7 @@ background: linear-gradient(135deg, #f59e0b, #eab308 55%, #ec4899);
 box-shadow: 0 14px 34px rgba(245,158,11,.52);
 }
 
-/* Phone Battle Vote & Tournament Controller */ .stage-phone-battle-head {
+.stage-phone-battle-head {
 display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 
@@ -967,19 +971,14 @@ text-align: right;
 color: #fde047; font-weight: 800;
 }
 
-/* ---------- v0.1.18 UQ Core UI & Stage Cohesion ---------- */ @media (max-width: 768px) {
+@media (max-width: 768px) {
 .desktop-only-btn,
   .desktop-only-card {
     display: none !important;
   }
 }
 
-/* Store Downloads: animated active jobs,
-red cancel button,
-separated history */ .stage-phone /* Store Downloads: animated active jobs,
-.stage-phone red cancel button,
-.stage-phone separated history */
-.store-side.has-active {
+.stage-phone .store-side.has-active {
 border-color: rgba(199, 34, 107, 0.45);
   box-shadow: 0 6px 24px rgba(199, 34, 107, 0.14);
 }
@@ -992,14 +991,7 @@ background: linear-gradient(120deg, rgba(199, 34, 107, 0.12), rgba(108, 63, 214,
   animation: storeJobSlideIn 0.28s ease;
 }
 
-/* ---------- v0.1.18 UQ Stage TV,
-Tony Treble,
-Clipart Mode Select,
-Duet & Intervals ---------- */ .stage-phone /* ---------- v0.1.18 UQ Stage TV,
-.stage-phone Tony Treble,
-.stage-phone Clipart Mode Select,
-.stage-phone Duet & Intervals ---------- */
-.stage-avatar img {
+.stage-phone .stage-avatar img {
 width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1007,8 +999,7 @@ width: 100%;
   display: block;
 }
 
-/* Animated character avatars (UQ LIVE cast picks & profile choices):
-   the loops are 16:9 full-body shots — crop into the face for a readable avatar */ .stage-phone .stage-avatar video {
+.stage-phone .stage-avatar video {
 width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1085,14 +1076,7 @@ margin: 4px 0 0; font-size: 1.1875rem;
 margin: 0; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.72); line-height: 1.4;
 }
 
-/* Singing HUD: Animated Avatars,
-Duet Badge,
-Turn Callout,
-Instrumental Interval */ .stage-phone /* Singing HUD: Animated Avatars,
-.stage-phone Duet Badge,
-.stage-phone Turn Callout,
-.stage-phone Instrumental Interval */
-.stage-duet-tag {
+.stage-phone .stage-duet-tag {
 display: inline-block;
   margin-left: 8px;
   padding: 2px 8px;
@@ -1247,14 +1231,7 @@ background: rgba(251, 191, 36, 0.18);
   color: #fde68a;
 }
 
-/* Stage Phone: Avatar Strip,
-Mic Tweaks,
-Pitch Guide,
-Integrated UQ Queue */ .stage-phone /* Stage Phone: Avatar Strip,
-.stage-phone Mic Tweaks,
-.stage-phone Pitch Guide,
-.stage-phone Integrated UQ Queue */
-.stage-avatar-strip {
+.stage-phone .stage-avatar-strip {
 display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -1353,7 +1330,7 @@ width: 26px;
   flex-shrink: 0;
 }
 
-/* Firefox & cross-browser Fullscreen guarantee for UQ Stage */ .stage-phone :fullscreen .stage-tv-root,
+.stage-phone :fullscreen .stage-tv-root,
 .stage-phone :fullscreen .stage-sing-root,
 .stage-phone :-moz-full-screen .stage-tv-root,
 .stage-phone :-moz-full-screen .stage-sing-root,
@@ -1367,12 +1344,7 @@ position: fixed !important;
   max-height: none !important;
 }
 
-/* ---------- Phase 4: Party Mini-Games (Music Trivia Blitz,
-Pass the Mic,
-Blind Bars) ---------- */ .stage-phone /* ---------- Phase 4: Party Mini-Games (Music Trivia Blitz,
-.stage-phone Pass the Mic,
-.stage-phone Blind Bars) ---------- */
-.stage-minigame-grid {
+.stage-phone .stage-minigame-grid {
 display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
@@ -1442,7 +1414,7 @@ display: block;
   color: #fff;
 }
 
-/* Music Trivia Blitz TV Screen */ /* Music Trivia Blitz — light game-show theme (matches phone controller skin) */ .stage-phone .stage-trivia-wrap {
+.stage-phone .stage-trivia-wrap {
 --tq-text: #260a3d;
   --tq-muted: #806d91;
   --tq-card: #f3ecfa;
@@ -1597,7 +1569,7 @@ animation-delay: 0.45s; background: #ed29b5;
 animation-delay: 0.6s; background: #a900e8;
 }
 
-/* Answer/status card (typed rounds) + watch card */ .stage-phone .stage-trivia-anscard {
+.stage-phone .stage-trivia-anscard {
 min-height: min(44vh, 480px);
   border-radius: 26px;
   background: var(--tq-card);
@@ -1661,7 +1633,7 @@ padding: 10px 16px;
   text-align: center;
 }
 
-/* Player status chips */ .stage-phone .stage-trivia-players {
+.stage-phone .stage-trivia-players {
 display: flex;
   flex-wrap: wrap;
   gap: 14px;
@@ -1739,7 +1711,7 @@ background: #fb923c;
   color: #fff;
 }
 
-/* Options grid (multiple choice rounds) */ .stage-phone .stage-trivia-options {
+.stage-phone .stage-trivia-options {
 display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -1794,7 +1766,7 @@ padding: 4px 10px;
   font-size: 0.8125rem;
 }
 
-/* Footer: progress + timer / next */ .stage-phone .stage-trivia-foot {
+.stage-phone .stage-trivia-foot {
 display: flex;
   align-items: center;
   gap: 18px;
@@ -1890,7 +1862,7 @@ font-size: 1.75rem;
 color: #dc2626;
 }
 
-/* Phone Trivia Buzzer Grid */ .stage-phone-trivia-grid {
+.stage-phone-trivia-grid {
 display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1930,7 +1902,7 @@ background: rgba(239, 68, 68, 0.25);
   border-color: #f87171;
 }
 
-/* ---------- v0.1.22 Duet Lyrics Fix & Bigger Singing Avatars / Names ---------- */ .stage-phone .stage-score-pill {
+.stage-phone .stage-score-pill {
 padding: 10px 18px;
   gap: 14px;
   border-radius: 18px;
@@ -1983,7 +1955,7 @@ font-size: 2rem;
 }
 }
 
-/* Properly separated duet lyric rows & colored singer pills */ .stage-phone .stage-lyric-row {
+.stage-phone .stage-lyric-row {
 display: flex;
   align-items: center;
   justify-content: center;
@@ -2022,10 +1994,7 @@ background: linear-gradient(135deg, #ec4899, #a855f7, #38bdf8);
   margin-right: 0;
 }
 
-/* ---------- v0.1.23: Pre-play Solo/Duet Toggle,
-Queue Auto-Play & Phone Filters ---------- */ .stage-phone /* ---------- v0.1.23: Pre-play Solo/Duet Toggle,
-.stage-phone Queue Auto-Play & Phone Filters ---------- */
-.stage-queue-banner {
+.stage-phone .stage-queue-banner {
 display: flex;
   align-items: center;
   gap: 14px;
@@ -2078,7 +2047,7 @@ flex: 1;
   font-size: 0.8125rem;
 }
 
-/* Phone Search + Expandable Filter Panel + Pagination */ .stage-phone-search-row {
+.stage-phone-search-row {
 display: flex;
   align-items: center;
   gap: 8px;
@@ -2135,12 +2104,7 @@ display: flex;
   flex-wrap: wrap;
 }
 
-/* ---------- v0.1.24: Tidy TV Song Select,
-1v1 Versus Badge,
-Play Queue & Song Audio Editor ---------- */ .stage-phone /* ---------- v0.1.24: Tidy TV Song Select,
-.stage-phone 1v1 Versus Badge,
-.stage-phone Play Queue & Song Audio Editor ---------- */
-.stage-duet-tag.versus {
+.stage-phone .stage-duet-tag.versus {
 background: linear-gradient(135deg, #f97316, #ef4444);
   color: #fff;
   box-shadow: 0 3px 12px rgba(249, 115, 22, 0.4);
@@ -2196,7 +2160,7 @@ display: flex;
   margin-bottom: 10px;
 }
 
-/* ---------- v0.1.25: 2-Stage Song Spotlight Intro & Dedicated Full-Screen Up Next Queue Screen ---------- */ @keyframes stageSpotlightIn {
+@keyframes stageSpotlightIn {
 0% { opacity: 0; transform: translateY(18px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
@@ -2233,7 +2197,7 @@ font-size: 0.75rem;
 }
 }
 
-/* ---------- v0.1.29: Golden Lyric Shimmer & Tasteful Big Milestone Streak Callouts ---------- */ @keyframes goldGlitterSweep {
+@keyframes goldGlitterSweep {
 0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
@@ -2305,22 +2269,13 @@ color: #7dd3fc;
   text-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
 }
 
-/* ---------- v0.1.30: Party Awards,
-Avatar Frames,
-Calibration,
-Audience Twists,
-Career & 6-Format Trivia ---------- */ .stage-phone /* ---------- v0.1.30: Party Awards,
-.stage-phone Avatar Frames,
-.stage-phone Calibration,
-.stage-phone Audience Twists,
-.stage-phone Career & 6-Format Trivia ---------- */
-.stage-hdr-btn.awards-btn {
+.stage-phone .stage-hdr-btn.awards-btn {
 background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(245, 158, 11, 0.35));
   border-color: rgba(250, 204, 21, 0.65);
   color: #fef08a;
 }
 
-/* Beat Song Record & New Record Callouts */ .stage-phone .stage-record-pill {
+.stage-phone .stage-record-pill {
 display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2393,20 +2348,6 @@ border-top: 2px solid rgba(236, 72, 153, 0.75);
 letter-spacing: 0.14em;
   color: #f472b6 !important;
   text-shadow: 0 0 12px rgba(236, 72, 153, 0.7);
-}
-
-/* Upgraded Music Trivia Blitz: Silent Video,
-Spotle Clues & True/False */ .stage-phone /* Upgraded Music Trivia Blitz: Silent Video {
-position: relative;
-  width: 100%;
-  max-width: 440px;
-  aspect-ratio: 16 / 9;
-  border-radius: 18px;
-  overflow: hidden;
-  border: 2px solid var(--tq-line, rgba(38, 10, 61, 0.12));
-  background: #000;
-  box-shadow: 0 16px 40px rgba(38, 10, 61, 0.25);
-  align-self: center;
 }
 
 .stage-phone .stage-spotle-board {
@@ -2511,12 +2452,7 @@ min-height: 110px;
   justify-content: center;
 }
 
-/* Phone Companion: Career Stats,
-Badges,
-Avatar Frames & Audience Twists */ .stage-phone /* Phone Companion: Career Stats,
-.stage-phone Badges,
-.stage-phone Avatar Frames & Audience Twists */
-.stage-career-head {
+.stage-phone .stage-career-head {
 display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 
@@ -2668,12 +2604,7 @@ font-size: 0.75rem;
 font-size: 0.625rem; color: var(--muted);
 }
 
-/* Player caps,
-audience overflow,
-seat swap */ .stage-phone /* Player caps,
-.stage-phone audience overflow,
-.stage-phone seat swap */
-.stage-mode-card span.stage-mode-cap-pill,
+.stage-phone .stage-mode-card span.stage-mode-cap-pill,
 .stage-phone .stage-mode-cap-pill {
 display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px;
   font-size: 0.6875rem; font-weight: 700; letter-spacing: .02em; color: #fbcfe8;
@@ -2704,6 +2635,10 @@ background: rgba(255,255,255,.16);
 opacity: .4; cursor: not-allowed;
 }
 
+.stage-phone .stage-seat-btn.promote {
+background: linear-gradient(135deg,#ec4899,#8b5cf6); border-color: transparent;
+}
+
 .stage-phone .stage-aud-mini-tag {
 margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 0.5625rem; font-weight: 800; background: rgba(56,189,248,.25); color: #bae6fd;
 }
@@ -2720,7 +2655,7 @@ display: flex; align-items: center; justify-content: space-between; gap: 8px; pa
 background: rgba(56,189,248,.08);
 }
 
-/* Mode Options drawer */ .stage-phone .stage-mo-overlay {
+.stage-phone .stage-mo-overlay {
 position: fixed; inset: 0; z-index: 9000; background: rgba(5,3,16,.72); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 
@@ -2864,7 +2799,7 @@ animation: none;
 }
 }
 
-/* Crowd Games: predictions & surprise voting */ .stage-phone .stage-predict-grid {
+.stage-phone .stage-predict-grid {
 display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;
 }
 
@@ -2901,12 +2836,7 @@ border-color: rgba(125, 211, 252, 0.7); color: #bae6fd;
 background: rgba(14, 116, 144, 0.35); border-color: rgba(125, 211, 252, 0.6);
 }
 
-/* singing: below the score cards,
-above the lanes */ .stage-phone /* singing: below the score cards {
-top: 112px;
-}
-
-/* Stage screens are designed dark: keep them dark when UQ is in Light mode */ [data-theme="light"] .stage-phone .stage-tv-root {
+[data-theme="light"] .stage-phone .stage-tv-root {
 --bg: #0d0f14;
   --bg2: #14171f;
   --bg3: #1c2029;
@@ -2928,7 +2858,7 @@ html.a11y-contrast .stage-phone .stage-mo-label span {
 color: rgba(255, 255, 255, 0.92);
 }
 
-/* Crowd hype meter (TV singing screen) */ .stage-phone .stage-hype-meter {
+.stage-phone .stage-hype-meter {
 position: absolute;
   top: 14px;
   right: 18px;
@@ -2965,7 +2895,7 @@ transition: none;
 }
 }
 
-/* Spotle: free-text artist guess */ .stage-phone .stage-spotle-guess {
+.stage-phone .stage-spotle-guess {
 display: flex; flex-direction: column; gap: 10px;
 }
 
@@ -3015,7 +2945,7 @@ display: inline-flex; align-items: center; justify-content: center; background: 
 opacity: .45;
 }
 
-/* ---------- medley blitz ---------- */ .stage-phone .stage-minigame-pill.medley {
+.stage-phone .stage-minigame-pill.medley {
 display: inline-flex; align-items: center; gap: 10px;
 }
 
@@ -3063,7 +2993,7 @@ display: flex; align-items: center; justify-content: center; gap: 10px; flex-wra
 color: #d8b4fe; letter-spacing: .04em;
 }
 
-/* ---------- draw your avatar ---------- */ .stage-phone .stage-draw-backdrop {
+.stage-phone .stage-draw-backdrop {
 position: fixed; inset: 0; z-index: 999;
   background: rgba(0,0,0,.72); backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -3084,7 +3014,7 @@ width: 100%; aspect-ratio: 1; border-radius: 14px;
 display: flex; gap: 6px; flex-wrap: wrap;
 }
 
-/* ---------- golden rush ---------- */ .stage-phone .stage-lyrics-stage.golden-rush {
+.stage-phone .stage-lyrics-stage.golden-rush {
 background: linear-gradient(180deg, rgba(120,72,0,.35), rgba(60,35,0,.55));
   box-shadow: 0 0 42px rgba(250,204,21,.35) inset;
 }
@@ -3103,7 +3033,7 @@ color: #fff7d6;
 color: #fbbf24;
 }
 
-/* ---------- rhythm HUD polish ---------- */ .stage-phone .stage-score-pill {
+.stage-phone .stage-score-pill {
 position: relative;
 }
 
@@ -3136,7 +3066,7 @@ font-size: 1.8rem; color: #f97316;
   animation: streakPop .28s cubic-bezier(.2,1.6,.4,1), streakFlame .5s ease-in-out infinite alternate;
 }
 
-/* lead-in dots before a line starts */ .stage-phone .stage-lyric-leadin {
+.stage-phone .stage-lyric-leadin {
 display: flex; justify-content: center; gap: 12px; padding: 4px 0;
 }
 
@@ -3145,7 +3075,7 @@ background: #facc15; transform: scale(1.3);
   box-shadow: 0 0 12px rgba(250,204,21,.9);
 }
 
-/* keep the instrumental notice pinned to the bottom of the lyric stage */ .stage-phone .stage-lyrics-stage {
+.stage-phone .stage-lyrics-stage {
 display: flex; flex-direction: column;
 }
 
@@ -3163,7 +3093,7 @@ color: #facc15; text-shadow: 0 0 12px rgba(250,204,21,.8);
   transform: scale(1.15);
 }
 
-/* ---------- release-year slider ---------- */ .stage-phone .stage-year-guess {
+.stage-phone .stage-year-guess {
 display: flex; flex-direction: column; gap: 10px; padding: 8px 4px;
 }
 
@@ -3183,7 +3113,7 @@ width: 100%; accent-color: var(--accent, #ec4899); height: 34px;
 display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem;
 }
 
-/* ==================== UQ LIVE! game show ==================== */ .stage-phone .uqlive-root {
+.stage-phone .uqlive-root {
 position: fixed;
   inset: 0;
   z-index: 40;
@@ -3249,7 +3179,7 @@ flex: 1;
   z-index: 1;
 }
 
-/* contestant chips + podium strip */ .stage-phone .uqlive-chip {
+.stage-phone .uqlive-chip {
 display: flex; align-items: center; gap: 10px;
   background: rgba(255,255,255,.08);
   border: 2px solid var(--pcol, #8b5cf6);
@@ -3288,11 +3218,11 @@ background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.2);
 font-size: clamp(18px, 2vw, 26px);
 }
 
-/* quickfire */ .stage-phone .uqlive-quickfire {
+.stage-phone .uqlive-quickfire {
 background: rgba(255,255,255,.07); border: 2px solid #f59e0b; border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
 }
 
-/* ticker */ .stage-phone .uqlive-ticker {
+.stage-phone .uqlive-ticker {
 position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
   background: rgba(20,14,40,.92); border: 2px solid rgba(255,255,255,.25);
   border-radius: 999px; padding: 12px 30px;
@@ -3313,7 +3243,7 @@ border-color: #f87171;
 border-color: #fde047; box-shadow: 0 0 30px rgba(253,224,71,.4);
 }
 
-/* in-game ribbon */ .stage-phone .uqlive-ribbon {
+.stage-phone .uqlive-ribbon {
 position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
   z-index: 45; display: flex; align-items: center; gap: 14px;
   background: rgba(18,12,36,.9); border: 2px solid rgba(168,85,247,.5);
@@ -3321,7 +3251,7 @@ position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
   max-width: 92vw;
 }
 
-/* finale */ .stage-phone .uqlive-tiers {
+.stage-phone .uqlive-tiers {
 display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: min(900px, 90vw);
 }
 
@@ -3361,7 +3291,7 @@ color: #fde047; font-size: clamp(16px, 1.8vw, 24px);
 color: #a78bfa; font-size: 12px; min-height: 16px;
 }
 
-/* champion */ .stage-phone .uqlive-champion {
+.stage-phone .uqlive-champion {
 display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative;
 }
 
@@ -3376,7 +3306,7 @@ position: absolute; top: -10px; left: calc(var(--i) * 4.2%);
   animation: uqlive-confetti-fall calc(2.2s + var(--i) * .11s) linear infinite;
 }
 
-/* jackpot veil (singing canvas overlay) */ .stage-phone .stage-jackpot-veil {
+.stage-phone .stage-jackpot-veil {
 position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   background: repeating-linear-gradient(135deg, rgba(20,14,40,.94) 0 40px, rgba(30,20,55,.94) 40px 80px);
 }
@@ -3397,7 +3327,7 @@ font-size: clamp(24px, 3vw, 44px); font-weight: 950; letter-spacing: 2px; color:
 color: rgba(255,255,255,.65); font-weight: 600;
 }
 
-/* ---------- phone controller ---------- */ .stage-phone .uqlive-phone {
+.stage-phone .uqlive-phone {
 display: flex; flex-direction: column; gap: 14px;
 }
 
@@ -3563,7 +3493,7 @@ border-color: #f87171;
 background: rgba(253,224,71,.25); box-shadow: 0 0 18px rgba(253,224,71,.4);
 }
 
-/* UQ LIVE! phone — role screens */ .stage-phone .uqlive-phone-role {
+.stage-phone .uqlive-phone-role {
 font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #a78bfa;
 }
 
@@ -3641,7 +3571,7 @@ font-size: 16px; margin-top: 4px;
 font-size: 13px; font-weight: 800; color: #a78bfa; margin-top: 4px;
 }
 
-/* UQ LIVE! bumper clip + CSS sting */ .stage-phone .uqlive-bumper {
+.stage-phone .uqlive-bumper {
 position: fixed; inset: 0; z-index: 60;
   width: 100vw; height: 100vh; object-fit: cover;
   background: #000;
@@ -3654,12 +3584,6 @@ position: fixed; inset: 0; z-index: 55;
   background: radial-gradient(800px 400px at 50% 50%, color-mix(in srgb, var(--scol, #facc15) 35%, transparent), rgba(8,5,18,.92) 75%);
   animation: uqlive-sting-in .45s cubic-bezier(.2,1.5,.4,1) backwards;
   pointer-events: none;
-}
-
-/* ---- Game-mode select: all cards in view,
-TV-remote navigable ---- */ .stage-phone /* ---- Game-mode select: all cards in view {
-display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
-  padding: 12px 4px 8px; flex: 1; min-height: 0;
 }
 
 .stage-phone .stage-mode-bigcard.gold {
@@ -3695,7 +3619,7 @@ background: linear-gradient(135deg, #8b5cf6, #6366f1);
   box-shadow: 0 8px 24px rgba(139,92,246,.35);
 }
 
-/* TV readability bumps — 3m viewing distance */ .stage-phone .stage-mode-bigcard p {
+.stage-phone .stage-mode-bigcard p {
 font-size: 1rem; color: rgba(255,255,255,.85);
 }
 
@@ -3732,16 +3656,7 @@ color: #4ade80;
 color: #fca5a5;
 }
 
-/* ---- Settings modal: tabs,
-presets,
-toggle switches ---- */ .stage-phone /* ---- Settings modal: tabs,
-.stage-phone presets {
-display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 10px 14px; margin-bottom: 10px;
-  background: rgba(251,191,36,.07); border: 1px dashed rgba(251,191,36,.35); border-radius: 14px;
-}
-
-/* Pure-CSS toggle switch — every checkbox in a .toggle row becomes a switch */ .stage-phone .setting-row.toggle input[type="checkbox"] {
+.stage-phone .setting-row.toggle input[type="checkbox"] {
 appearance: none; -webkit-appearance: none;
   width: 52px; height: 30px; border-radius: 999px; flex-shrink: 0;
   background: rgba(255,255,255,.14); border: 1.5px solid rgba(255,255,255,.25);
@@ -3766,12 +3681,7 @@ transform: translateX(22px);
 opacity: .45; cursor: not-allowed;
 }
 
-/* Same switch,
-button-driven,
-for Mode Options rows */ .stage-phone /* Same switch,
-.stage-phone button-driven,
-.stage-phone for Mode Options rows */
-.mo-switch {
+.stage-phone .mo-switch {
 appearance: none; width: 52px; height: 30px; border-radius: 999px; flex-shrink: 0;
   background: rgba(255,255,255,.14); border: 1.5px solid rgba(255,255,255,.25);
   position: relative; cursor: pointer; transition: background .18s, border-color .18s; padding: 0;
@@ -3794,15 +3704,7 @@ transform: translateX(22px);
 opacity: .45; cursor: not-allowed;
 }
 
-/* Menu: Leave as a quiet text link,
-not a competing card */ .stage-phone /* Menu: Leave as a quiet text link {
-display: inline-flex; align-items: center; gap: 8px; margin: 18px auto 0;
-  background: none; border: none; color: var(--muted);
-  font-size: .95rem; font-weight: 600; cursor: pointer; padding: 8px 14px;
-  border-radius: 10px;
-}
-
-/* ---- Song-select rework ---- */ .stage-phone .stage-steps {
+.stage-phone .stage-steps {
 display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600;
 }
 
@@ -3810,17 +3712,8 @@ display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-wei
 color: #fff;
 }
 
-/* Universal focus ring for remote/keyboard navigation */ .stage-phone .stage-tv-header button:focus-visible,
-.stage-phone input,
-.stage-phone select,
-.stage-phone [tabindex]):focus-visible,
-.stage-phone input,
-.stage-phone select):focus-visible,
-.stage-phone input,
-.stage-phone select):focus-visible,
-.stage-phone .modal :is(button,
-.stage-phone input,
-.stage-phone select):focus-visible {
+.stage-phone .stage-tv-header button:focus-visible,
+.stage-phone .modal :is(button, input, select):focus-visible {
 outline: 3px solid #f472b6;
   outline-offset: 2px;
 }
@@ -3833,7 +3726,7 @@ clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
 clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
-/* ---------------- Light theme ---------------- */ .stage-phone .stage-tv-root.stage-light {
+.stage-phone .stage-tv-root.stage-light {
 --st-text: #1e1233;
   --st-muted: #584d78;
   --st-line: rgba(76, 29, 149, .16);
@@ -3886,14 +3779,11 @@ color: #b91c1c;
 background: #fff; border-color: rgba(245,158,11,.55); color: #92400e;
 }
 
-/* Headings + muted text */ .stage-phone .stage-light .stage-eyebrow {
+.stage-phone .stage-light .stage-eyebrow {
 color: #7c3aed;
 }
 
-.stage-phone .stage-light :is(h1,
-.stage-phone h2,
-.stage-phone h3,
-.stage-phone strong) {
+.stage-phone .stage-light :is(h1, h2, h3, strong) {
 color: inherit;
 }
 
@@ -3915,7 +3805,7 @@ color: var(--st-muted);
 background: rgba(22,163,74,.14); color: #15803d; border-color: rgba(22,163,74,.4);
 }
 
-/* Chips + selects + inputs */ .stage-phone .stage-light .stage-chip {
+.stage-phone .stage-light .stage-chip {
 background: #fff; border: 1px solid var(--st-line); color: var(--st-text);
 }
 
@@ -3927,7 +3817,7 @@ background: rgba(124,58,237,.14); border-color: #7c3aed; color: #5b21b6;
 background: linear-gradient(120deg,#ec4899,#8b5cf6); color: #fff; border: none;
 }
 
-/* Mode select + minigames */ .stage-phone .stage-light .stage-mode-bigcard {
+.stage-phone .stage-light .stage-mode-bigcard {
 background: var(--st-card); border: 1px solid var(--st-line); color: var(--st-text);
   box-shadow: 0 10px 28px rgba(46,16,101,.10);
 }
@@ -3952,7 +3842,7 @@ background: rgba(124,58,237,.10); color: #5b21b6; border-color: rgba(124,58,237,
 background: rgba(124,58,237,.10);
 }
 
-/* Song select */ .stage-phone .stage-light .stage-c-card {
+.stage-phone .stage-light .stage-c-card {
 background: #fff; border-color: rgba(76,29,149,.14);
   box-shadow: 0 14px 34px rgba(46,16,101,.20);
 }
@@ -3989,7 +3879,7 @@ background: rgba(124,58,237,.14); color: #5b21b6;
 color: #fff;
 }
 
-/* Settings modal + drawers (inside the TV root) */ .stage-phone .stage-light .modal,
+.stage-phone .stage-light .modal,
 .stage-phone .stage-light .stage-mo-drawer {
 background: #fff; color: var(--st-text); border: 1px solid var(--st-line);
 }
@@ -4022,17 +3912,11 @@ background: rgba(124,58,237,.16); border-color: #7c3aed; color: #5b21b6;
 background: #fff; border: 1px solid var(--st-line); color: var(--st-text);
 }
 
-/* Focus ring stays loud on white */ .stage-phone .stage-light :is(button,
-.stage-phone input,
-.stage-phone select,
-.stage-phone [tabindex]):focus-visible {
+.stage-phone .stage-light :is(button, input, select, [tabindex]):focus-visible {
 outline-color: #7c3aed;
 }
 
-/* ================= v0.2.4: mockup-faithful pass ================= */ /* Silver-tinted light base (soft,
-not harsh white) */ .stage-phone /* Silver-tinted light base (soft,
-.stage-phone not harsh white) */
-.stage-tv-root.stage-light {
+.stage-phone .stage-tv-root.stage-light {
 --st-text: #1c1830;
   --st-muted: #4d4560;
   --st-line: rgba(35, 25, 70, .14);
@@ -4047,11 +3931,11 @@ not harsh white) */ .stage-phone /* Silver-tinted light base (soft,
 background: #e9e6f4;
 }
 
-/* Angled-end header pills (both themes) */ .stage-phone .stage-hdr-btn {
+.stage-phone .stage-hdr-btn {
 clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); border-radius: 4px;
 }
 
-/* Carousel edge chevrons */ .stage-phone .stage-car-edge {
+.stage-phone .stage-car-edge {
 position: absolute; top: 50%; transform: translateY(-50%); z-index: 25;
   width: 46px; height: 46px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
@@ -4079,12 +3963,7 @@ background: #fff; border-color: var(--st-line); color: var(--st-text); box-shado
 background: #f1ecfb;
 }
 
-/* Mode cards → mockup: slanted slab,
-icon left,
-title+tagline; details on focus */ .stage-phone /* Mode cards → mockup: slanted slab,
-.stage-phone icon left,
-.stage-phone title+tagline; details on focus */
-.stage-mode-bigcard {
+.stage-phone .stage-mode-bigcard {
 display: grid; grid-template-columns: 60px 1fr; align-items: center; column-gap: 16px;
   text-align: left; padding: 22px 26px;
 }
@@ -4114,7 +3993,7 @@ margin: 6px 0 0;
 position: absolute; top: -10px; right: -6px; font-size: .62rem;
 }
 
-/* Selected card = full gradient (mockup) */ .stage-phone .stage-mode-bigcard.active {
+.stage-phone .stage-mode-bigcard.active {
 background: linear-gradient(120deg, #ec4899, #7c3aed); border-color: transparent;
   color: #fff;
 }
@@ -4140,7 +4019,7 @@ color: rgba(255,255,255,.9);
 background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.32);
 }
 
-/* UQ LIVE gold keeps its signature treatment */ .stage-phone .stage-mode-bigcard.gold:not(.active) {
+.stage-phone .stage-mode-bigcard.gold:not(.active) {
 border-color: rgba(251,191,36,.55);
 }
 
@@ -4148,7 +4027,7 @@ border-color: rgba(251,191,36,.55);
 border-color: rgba(217,119,6,.5); background: #faf3e3;
 }
 
-/* ================= v0.2.5: design-token palette + clip fixes ================= */ /* Palette from the mockups — applied to the light theme tokens */ .stage-phone .stage-tv-root.stage-light {
+.stage-phone .stage-tv-root.stage-light {
 --st-text: #260A3D;
   --st-muted: #806D91;
   --st-line: rgba(38, 10, 61, .14);
@@ -4191,7 +4070,7 @@ background: var(--uq-grad);
 border-radius: 0;
 }
 
-/* Box-shadow rings get clipped too — use inset rings for focus/active */ .stage-phone .stage-light .stage-mode-bigcard.active {
+.stage-phone .stage-light .stage-mode-bigcard.active {
 box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--mcol, #7900e8) 65%, transparent), 0 14px 34px rgba(38,10,61,.14);
 }
 
@@ -4203,7 +4082,7 @@ top: 6px; right: 12px;
 background: #260A3D; border-color: #260A3D; color: #fff;
 }
 
-/* Side covers: readable in the light theme */ .stage-phone .stage-light .stage-c-card {
+.stage-phone .stage-light .stage-c-card {
 opacity: calc(1 - var(--a) * .12);
 }
 
@@ -4211,7 +4090,7 @@ opacity: calc(1 - var(--a) * .12);
 object-fit: cover;
 }
 
-/* v0.2.5b: flat-icon mode cards (mockup) */ .stage-phone .stage-mode-bigcard {
+.stage-phone .stage-mode-bigcard {
 display: flex; align-items: center; gap: 20px;
   padding: 24px 28px; text-align: left;
 }
@@ -4254,10 +4133,7 @@ background: rgba(217,119,6,.16); color: #b45309;
 background: rgba(255,255,255,.2); color: #fff;
 }
 
-/* Soften the gold wash — a hint,
-not a wall */ .stage-phone /* Soften the gold wash — a hint,
-.stage-phone not a wall */
-.stage-mode-bigcard.gold:not(.active) {
+.stage-phone .stage-mode-bigcard.gold:not(.active) {
 background: rgba(251,191,36,.10);
 }
 
@@ -4287,12 +4163,11 @@ font-size: .95rem;
 font-size: .85rem;
 }
 
-/* Mockup header has no bottom rule */ .stage-phone .stage-light .stage-tv-header {
+.stage-phone .stage-light .stage-tv-header {
 border-bottom-color: transparent;
 }
 
-/* ================= Phone controller → mockup light skin =================
-   The controller is always light — the mockup identity is white/lavender. */ :root {
+:root {
 --uq-grad: linear-gradient(110deg, #ed29b5 0%, #a900e8 55%, #7100e8 100%);
 }
 
@@ -4321,7 +4196,7 @@ background: var(--uq-grad); border: none; color: #fff; font-weight: 900; letter-
 color: #7900e8;
 }
 
-/* Join screen */ .stage-phone .stage-code-input {
+.stage-phone .stage-code-input {
 background: #fff; border: 2px solid #7900e8; color: #260a3d;
   clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); border-radius: 0;
 }
@@ -4372,7 +4247,7 @@ background: var(--uq-grad); border-color: transparent; color: #fff;
 color: rgba(255,255,255,.9);
 }
 
-/* Lobby / shared cards */ .stage-phone-me-card {
+.stage-phone-me-card {
 background: #f3ecfa; border-color: rgba(121,0,232,.35); color: #260a3d;
 }
 
@@ -4401,11 +4276,15 @@ background: #f3ecfa; border-color: var(--border); color: #260a3d;
 background: #260a3d; border-color: #260a3d; color: #fff;
 }
 
+.stage-phone-root .stage-chip.saved {
+background: #dcfce7; border-color: #22c55e; color: #15803d;
+}
+
 .stage-phone-root .btn.small {
 background: #f3ecfa; border: 1px solid var(--border); color: #260a3d;
 }
 
-/* Song list + scores */ .stage-phone-search {
+.stage-phone-search {
 background: rgba(255,255,255,.8); border-bottom-color: var(--border);
 }
 
@@ -4477,18 +4356,13 @@ color: #260a3d;
 outline-color: #7900e8;
 }
 
-/* Score rows get the mockup's purple fill line */ .stage-phone-score-row {
+.stage-phone-score-row {
 position: relative; overflow: hidden;
 }
 
 .stage-phone-score-row::after {
 content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
   background: linear-gradient(90deg, #ed29b5, #7100e8) 0 0 / var(--acc, 0%) 100% no-repeat;
-}
-
-/* ================= Minigames → new identity (dark,
-deep-purple + gradient) ================= */ .stage-phone /* ================= Minigames → new identity (dark {
-color: #8b5cf6;
 }
 
 .stage-phone .stage-trivia-opt {
@@ -4520,7 +4394,7 @@ clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
 background: rgba(255,255,255,.18); color: #fff;
 }
 
-/* ---- Header: blend in + text wordmark ---- */ .stage-phone .stage-tv-header {
+.stage-phone .stage-tv-header {
 border-bottom-color: transparent; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 
@@ -4545,10 +4419,7 @@ color: var(--st-text, #260a3d);
 color: #7900e8;
 }
 
-/* ---- Mode select: mockup pass 2 — flat icons + divider,
-big vote CTA ---- */ .stage-phone /* ---- Mode select: mockup pass 2 — flat icons + divider,
-.stage-phone big vote CTA ---- */
-.stage-mode-ic {
+.stage-phone .stage-mode-ic {
 width: auto; height: auto; padding: 6px 22px 6px 0;
   background: none; clip-path: none;
   font-size: 2rem; color: #8f80a8;
@@ -4579,7 +4450,7 @@ margin-left: auto;
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
 
-/* ---- Mode cards: thinner slabs + accent-gradient fill on hover/focus ---- */ .stage-phone .stage-mode-bigcard {
+.stage-phone .stage-mode-bigcard {
 padding: 14px 22px;
 }
 
@@ -4603,46 +4474,12 @@ font-size: .875rem;
 font-size: .85rem;
 }
 
-/* Hover / remote-focus = fill with the mode's own accent gradient */ .stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) {
-background: linear-gradient(115deg,
-    color-mix(in srgb, var(--mcol, #7900e8) 72%, #ffffff),
-    var(--mcol, #7900e8));
-  border-color: transparent;
-  color: #fff;
-}
-
-.stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-ic {
-color: #fff; border-right-color: rgba(255,255,255,.45);
-}
-
-.stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-tagline,
-.stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) p {
-color: rgba(255,255,255,.9);
-}
-
-.stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-cap-pill {
-background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35);
-}
-
-.stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-txt .stage-mode-badge {
-background: rgba(255,255,255,.2); color: #fff;
-}
-
-/* ---- Mode cards → mock: always thin,
-signature slant + gradient ---- */ .stage-phone /* ---- Mode cards → mock: always thin,
-.stage-phone signature slant + gradient ---- */
-.stage-mode-bigcard {
+.stage-phone .stage-mode-bigcard {
 clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
   padding: 18px 30px;
 }
 
-/* mock shows title+tagline only — no desc/pill expansion */ .stage-phone .stage-mode-bigcard p,
+.stage-phone .stage-mode-bigcard p,
 .stage-phone .stage-mode-bigcard .stage-mode-cap-pill {
 display: none !important;
 }
@@ -4663,22 +4500,12 @@ background: var(--uq-grad);
 color: #fff;
 }
 
-/* Header band: ~1% tonal shift so it reads as a band,
-not a border */ .stage-phone /* Header band: ~1% tonal shift so it reads as a band,
-.stage-phone not a border */
-.stage-tv-header {
+.stage-phone .stage-tv-header {
 background: rgba(255, 255, 255, .03);
 }
 
 .stage-phone .stage-light .stage-tv-header {
 background: rgba(121, 0, 232, .035);
-}
-
-/* readable gradient even for pale accents (gold/amber) */ .stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) {
-background: linear-gradient(115deg,
-    var(--mcol, #7900e8),
-    color-mix(in srgb, var(--mcol, #7900e8) 62%, #260a3d));
 }
 
 .stage-phone .stage-mode-bigcard {
@@ -4697,10 +4524,7 @@ font-size: .95rem;
 font-size: 2.1rem;
 }
 
-/* UQ LIVE gets a proper gold identity,
-not a faint wash */ .stage-phone /* UQ LIVE gets a proper gold identity,
-.stage-phone not a faint wash */
-.stage-mode-bigcard.gold:not(.active) {
+.stage-phone .stage-mode-bigcard.gold:not(.active) {
 background: linear-gradient(115deg, rgba(251,191,36,.5), rgba(217,119,6,.35));
   border-color: rgba(217,119,6,.6);
 }
@@ -4717,43 +4541,11 @@ color: #92600a;
 background: #7900e8; border-color: #7900e8;
 }
 
-/* Facts row (stars,
-length,
-duet,
-best) centers under the title */ .stage-phone /* Facts row (stars,
-.stage-phone length,
-.stage-phone duet {
-justify-content: center;
-}
-
-/* Active card also reacts on hover/remote-focus */ .stage-phone .stage-mode-bigcard.active:is(:hover,
-.stage-phone :focus-visible) {
-transform: translateY(-4px) scale(1.02);
-  background: linear-gradient(115deg, #ed29b5, #7900e8);
-  box-shadow: 0 18px 44px rgba(196,72,168,.4);
-}
-
-/* Deepen accent gradients so pale accents (gold) keep white text readable */ .stage-phone .stage-mode-bigcard:not(.active):is(:hover,
-.stage-phone :focus-visible) {
-background: linear-gradient(115deg,
-    color-mix(in srgb, var(--mcol, #7900e8) 78%, #260a3d),
-    color-mix(in srgb, var(--mcol, #7900e8) 52%, #260a3d));
-}
-
 .stage-phone .stage-tv-root input[type="range"] {
 accent-color: #7900e8;
 }
 
-/* Title+artist block reserves space ABOVE the title,
-so the artist
-   always sits directly under it and the layout never shifts */ .stage-phone /* Title+artist block reserves space ABOVE the title {
-min-height: 0; display: block;
-}
-
-/* ---- Mic setup modal → confirm-style,
-on-theme ---- */ .stage-phone /* ---- Mic setup modal → confirm-style,
-.stage-phone on-theme ---- */
-.stage-tv-root .stage-micmodal {
+.stage-phone .stage-tv-root .stage-micmodal {
 border-radius: 0;
 }
 
@@ -4816,7 +4608,7 @@ background: rgba(38,10,61,.12);
 background: linear-gradient(90deg, #ed29b5, #7900e8);
 }
 
-/* ---- Mode Options drawer → on-theme ---- */ .stage-phone .stage-tv-root .stage-mo-drawer {
+.stage-phone .stage-tv-root .stage-mo-drawer {
 border-radius: 0; border-color: rgba(38,10,61,.16);
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
@@ -4857,54 +4649,16 @@ color: #806d91;
 background: rgba(38,10,61,.25);
 }
 
-/* ---- Minigame preview panel ---- */ .stage-phone .stage-mgpreview {
+.stage-phone .stage-mgpreview {
 text-align: center; padding: 10px 8px 4px; animation: mgPopIn .25s cubic-bezier(.2,1.2,.4,1);
 }
 
-/* ---- Mode cards: smooth hover transitions + UQ LIVE gold glitter ---- */ .stage-phone .stage-mode-bigcard {
+.stage-phone .stage-mode-bigcard {
 transition: background .25s ease, transform .2s ease, box-shadow .25s ease, border-color .2s;
 }
 
 .stage-phone .stage-mode-bigcard {
 position: relative; overflow: hidden;
-}
-
-/* UQ LIVE hover/focus: whole card becomes an animated gold shimmer */ .stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) {
-background: linear-gradient(115deg, #92600a 0%, #f59e0b 28%, #ffe9a8 50%, #f59e0b 72%, #92600a 100%);
-  background-size: 240% 100%;
-  border-color: #fde047;
-  animation: uqGoldShimmer 2.1s linear infinite;
-}
-
-.stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-ic,
-.stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-tagline,
-.stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-txt h3,
-.stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-cap-pill {
-color: #fff;
-  text-shadow: 0 1px 6px rgba(90, 50, 0, .75);
-}
-
-.stage-phone .stage-mode-bigcard.gold:not(.active):is(:hover,
-.stage-phone :focus-visible) .stage-mode-ic {
-border-right-color: rgba(255, 255, 255, .45);
-}
-
-.stage-phone .stage-mode-bigcard.gold:is(:hover,
-.stage-phone :focus-visible)::after {
-content: ''; position: absolute; inset: -20%; pointer-events: none;
-  background:
-    linear-gradient(115deg, transparent 42%, rgba(255,255,255,.5) 50%, transparent 58%),
-    radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.95) 50%, transparent 52%),
-    radial-gradient(2px 2px at 66% 22%, rgba(255,255,255,.85) 50%, transparent 52%),
-    radial-gradient(3px 3px at 44% 74%, rgba(255,244,200,.9) 50%, transparent 52%),
-    radial-gradient(2px 2px at 82% 66%, rgba(255,255,255,.85) 50%, transparent 52%),
-    radial-gradient(2px 2px at 30% 88%, rgba(255,240,180,.9) 50%, transparent 52%);
-  animation: uqGoldGlitter 1.4s linear infinite;
 }
 
 .stage-phone .stage-seat-remove {
@@ -4915,11 +4669,11 @@ color: #f87171;
 background: rgba(239,68,68,.15);
 }
 
-/* Phone: cap pill was styled for the dark TV theme (pink-on-pink) — use the light violet variant */ .stage-phone-root .stage-mode-cap-pill {
+.stage-phone-root .stage-mode-cap-pill {
 background: rgba(124,58,237,.10); color: #5b21b6; border-color: rgba(124,58,237,.28);
 }
 
-/* ---- Manual-mode phone locks ---- */ .stage-phone .stage-mode-bigcard.locked {
+.stage-phone .stage-mode-bigcard.locked {
 opacity: .45; filter: saturate(.5); cursor: not-allowed;
 }
 
@@ -4935,7 +4689,7 @@ display: inline-flex; align-items: center; gap: 7px;
   text-transform: uppercase; letter-spacing: .06em;
 }
 
-/* ---------- Phone: bottom player bar + sheets + profile editor ---------- */ .stage-phone-playerbar {
+.stage-phone-playerbar {
 flex-shrink: 0;
   display: flex; align-items: center; gap: 10px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
@@ -5027,7 +4781,7 @@ display: flex; gap: 8px; align-items: center;
 flex: 1; min-width: 0;
 }
 
-/* ---------- Phone: post-join setup wizard (avatar → mic) ---------- */ .stage-phone-setup {
+.stage-phone-setup {
 display: flex; flex-direction: column; gap: 12px;
 }
 
@@ -5106,7 +4860,7 @@ padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--border);
 border-color: #7900e8; background: #f1e6fd; color: #5b21b6;
 }
 
-/* ---------- Phone: secret-mission bar + sheet ---------- */ .stage-phone-missionbar {
+.stage-phone-missionbar {
 flex-shrink: 0; width: 100%; border: none; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px;
   padding: 9px 16px;
@@ -5157,7 +4911,7 @@ display: block; font-size: .85rem; line-height: 1.3;
 color: rgba(255,255,255,.55); font-size: .72rem;
 }
 
-/* Expanded profile sheet — avatar dead centre + name under */ .stage-phone .stage-profile-center {
+.stage-phone .stage-profile-center {
 display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
 }
 
@@ -5169,7 +4923,7 @@ width: 110px; height: 110px; font-size: 2.6rem;
 font-size: 1.3rem; font-weight: 900; color: #260a3d; display: flex; align-items: center; gap: 8px;
 }
 
-/* ---------- Sharp slanted buttons (stage-big-btn language) ---------- */ .stage-phone .stage-sharp-btn {
+.stage-phone .stage-sharp-btn {
 display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 13px 22px; border: none; cursor: pointer; touch-action: manipulation;
   font-weight: 900; font-size: .82rem; letter-spacing: .09em; text-transform: uppercase;
@@ -5191,7 +4945,7 @@ background: #fff; color: #260a3d;
 padding: 9px 16px; font-size: .72rem;
 }
 
-/* Wizard action cards get the same sharp cut */ .stage-phone .stage-setup-action {
+.stage-phone .stage-setup-action {
 border-radius: 0; border: none;
   clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
   box-shadow: inset 0 0 0 1.5px var(--border);
@@ -5201,7 +4955,7 @@ border-radius: 0; border: none;
 transform: scale(.97);
 }
 
-/* Unified avatar carousel — emoji + character tiles in one row */ .stage-phone .stage-avatar-strip.unified .stage-av-btn {
+.stage-phone .stage-avatar-strip.unified .stage-av-btn {
 width: 50px; height: 50px; font-size: 1.4rem;
 }
 
@@ -5214,7 +4968,7 @@ width: 100%; height: 100%; object-fit: cover; object-position: center 10%;
   transform: scale(1.7); transform-origin: center 10%;
 }
 
-/* Sheet drag handle — swipe-down affordance */ .stage-phone .stage-sheet-grabber {
+.stage-phone .stage-sheet-grabber {
 width: 46px; height: 5px; border-radius: 999px;
   background: rgba(38,10,61,.2); margin: -4px auto 6px; flex-shrink: 0;
 }
@@ -5223,7 +4977,7 @@ width: 46px; height: 5px; border-radius: 999px;
 overscroll-behavior: contain; touch-action: pan-y;
 }
 
-/* ---------- Draw-your-avatar studio ---------- */ .stage-phone .stage-draw-modal {
+.stage-phone .stage-draw-modal {
 position: fixed; inset: 0; z-index: 120;
   background: rgba(24,8,42,.55); backdrop-filter: blur(8px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -5320,7 +5074,7 @@ display: flex; gap: 8px;
 flex: 1;
 }
 
-/* Sheet close — mirrors the slide-up on open */ @keyframes stageSheetOut {
+@keyframes stageSheetOut {
 to { transform: translateY(105%); }
 }
 
@@ -5340,7 +5094,7 @@ background: #fff; border: 1px solid var(--st-line); color: var(--st-text);
 border-color: #7c3aed;
 }
 
-/* UQ LIVE — paused overlay + host controls */ .stage-phone .uqlive-paused {
+.stage-phone .uqlive-paused {
 position: fixed; inset: 0; z-index: 60;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   background: rgba(10, 8, 24, .72); backdrop-filter: blur(6px);
@@ -5490,17 +5244,6 @@ from { opacity: 0; transform: translateY(14px) scale(.97); }
 @keyframes settingsIn {
 from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes uqGoldShimmer {
-from { background-position: 0% 0; }
-  to { background-position: -240% 0; }
-}
-
-@keyframes uqGoldGlitter {
-0% { transform: translateX(-12%); opacity: .4; }
-  45% { opacity: 1; }
-  100% { transform: translateX(12%); opacity: .4; }
 }
 
 @keyframes stageBackdropOut {
