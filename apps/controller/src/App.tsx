@@ -52,6 +52,10 @@ export default function App() {
     socketRef.current = socket;
     socket.connect();
     setPhase({ kind: 'stage', room, name });
+    // seed the code the synced phone displays — stage.code in the snapshot is
+    // the host's LAN code, which is meaningless to a remote guest; the relay
+    // code they typed is the room they're actually in
+    history.replaceState(null, '', `/${room.code}#?code=${room.code}`);
   }, []);
 
   // ?demo=1 / /demo — scripted three-song set against a fake host, no relay

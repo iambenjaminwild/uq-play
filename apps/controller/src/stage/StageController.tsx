@@ -85,17 +85,24 @@ export default function StageController({ room, name, socket, onLeave }: Props) 
       const f = fatalMessage(s, d);
       if (f) setFatal(f); // don't let a transient error (host-offline) clear a real fatal screen
     };
+    // host closed the stage on the TV — active:false is the only close
+    // signal; the socket itself may stay up briefly for the reconnect grace
+    const onState = (st: { active?: boolean }) => {
+      if (st && st.active === false) setFatal('The host closed the stage.');
+    };
     socket.on('connect', onConn);
     socket.on('disconnect', onDisc);
     socket.on('status', onStatus);
     socket.on('relay:host-status', onHost);
     socket.on('relay:error', onErr);
+    socket.on('stage:state', onState);
     return () => {
       socket.off('connect', onConn);
       socket.off('disconnect', onDisc);
       socket.off('status', onStatus);
       socket.off('relay:host-status', onHost);
       socket.off('relay:error', onErr);
+      socket.off('stage:state', onState);
     };
   }, [socket]);
 

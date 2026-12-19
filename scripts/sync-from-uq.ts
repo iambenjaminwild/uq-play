@@ -103,7 +103,7 @@ applyPatch('join-fallback', `      {!joined || !me ? (
         autoJoinTried.current && !err ? (
           <main className="stage-phone-body stage-phone-join">
             <div className="settings-card" style={{ textAlign: 'center', marginTop: 40 }}>
-              <h3 style={{ margin: '12px 0 8px' }}>Joining {stage?.code ? \`room \${stage.code}\` : 'the stage'}…</h3>
+              <h3 style={{ margin: '12px 0 8px' }}>Joining {code || stage?.code ? \`room \${code || stage?.code}\` : 'the stage'}…</h3>
               <p className="muted" style={{ margin: 0 }}>Claiming your seat{name ? \`, \${name}\` : ''}.</p>
             </div>
           </main>
