@@ -125,6 +125,29 @@ applyPatch('consent-draw', `            try { localStorage.setItem('uq-stage-ava
 applyPatch('consent-char', `                        try { localStorage.setItem('uq-stage-avatar-url', c.video); } catch { /* quota */ }`,
   `                        saveOptional('uq-stage-avatar-url', c.video);`);
 
+// 4. Theme switch inside the stage header — the app-level toggle sits
+//    under the z-82 stage overlay, so the phone gets its own button wired
+//    through StageController (App owns the uqtheme choice).
+applyPatch('theme-props', `export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => void }) {`,
+`export function StagePhone({ songs, onClose, theme, onToggleTheme }: {
+  songs: Song[];
+  onClose: () => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+}) {`);
+applyPatch('theme-btn', `          <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">`,
+`          {onToggleTheme && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              <i className={\`bi \${theme === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'}\`} />
+            </button>
+          )}
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">`);
+
 writeFileSync(sp, spSrc);
 
 /* -------- public assets -------- */
