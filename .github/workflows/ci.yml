@@ -2,7 +2,7 @@ name: ci
 
 env:
   # uq ref the stage files are synced from — bump when intentionally resyncing
-  UQ_REF: v0.4.58
+  UQ_REF: v0.4.59
 
 on:
   push:

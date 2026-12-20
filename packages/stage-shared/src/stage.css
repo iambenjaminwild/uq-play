@@ -286,6 +286,58 @@ font-size: 0.7812rem; color: rgba(255,255,255,.72); white-space: nowrap; overflo
 display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 
+.stage-phone .stage-h2h-bar {
+position: relative; display: flex; height: 14px; min-width: 220px; flex: 1; max-width: 420px;
+  border-radius: 999px; overflow: hidden; background: rgba(15,23,42,.55);
+  border: 1.5px solid rgba(255,255,255,.18);
+}
+
+.stage-phone .stage-h2h-fill {
+height: 100%; transition: width .35s ease;
+}
+
+.stage-phone .stage-h2h-fill.p1 {
+border-radius: 999px 0 0 999px;
+}
+
+.stage-phone .stage-h2h-fill.p2 {
+margin-left: auto; border-radius: 0 999px 999px 0;
+}
+
+.stage-phone .trn-confetti {
+position: absolute; inset: -60px -10px; pointer-events: none; overflow: visible;
+}
+
+.stage-phone .trn-confetti span {
+position: absolute; top: 0; left: calc(var(--i) * 5.8%);
+  width: 8px; height: 13px; border-radius: 2px;
+  background: hsl(calc(var(--i) * 41), 90%, 62%);
+  animation: trn-confetti-fall calc(1.6s + var(--i) * .09s) ease-in forwards;
+  animation-delay: calc(var(--i) * .045s); opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.stage-phone .trn-confetti {
+display: none;
+}
+}
+
+.stage-phone .stage-chip-rec {
+font-style: normal; font-size: 0.75em; font-weight: 800; opacity: .75; letter-spacing: .04em;
+}
+
+.stage-phone .stage-h2h-lead {
+position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 0.625rem; font-weight: 900; letter-spacing: .08em; color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.7); pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.stage-phone .stage-h2h-fill {
+transition: none;
+}
+}
+
 .stage-phone .stage-score-pill {
 display: flex; align-items: center; gap: 10px;
   padding: 7px 14px; border-radius: 14px;
@@ -871,6 +923,16 @@ background: linear-gradient(135deg, #f59e0b, #eab308 55%, #ec4899);
 box-shadow: 0 14px 34px rgba(245,158,11,.52);
 }
 
+.stage-phone .stage-big-btn.danger,
+.stage-phone .stage-hdr-btn.danger {
+background: #dc2626; color: #fff; border-color: #dc2626;
+}
+
+.stage-phone .stage-big-btn.danger:hover,
+.stage-phone .stage-hdr-btn.danger:hover {
+background: #b91c1c;
+}
+
 .stage-phone-battle-head {
 display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
@@ -898,6 +960,11 @@ background: linear-gradient(135deg, rgba(245,158,11,.2), rgba(236,72,153,.22));
 .stage-phone-match-pill.win {
 background: linear-gradient(135deg, #f59e0b, #ec4899);
   border-color: #fde047; color: #fff; font-weight: 800;
+}
+
+.stage-phone-match-pill.out {
+background: rgba(148,163,184,.14); border-color: rgba(148,163,184,.4); color: var(--muted);
+  font-style: italic;
 }
 
 .stage-phone-vote-cards {
@@ -5156,6 +5223,11 @@ to { transform: rotate(360deg); }
 
 @keyframes stage-reconnect-pulse {
 50% { opacity: .55; }
+}
+
+@keyframes trn-confetti-fall {
+0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(140px) rotate(540deg); opacity: 0; }
 }
 
 @keyframes stage-float-up {
