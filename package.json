@@ -24,13 +24,13 @@
     "screenshots": "playwright test e2e/screenshots.spec.ts"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.8.7",
-    "@cloudflare/workers-types": "^4.20241112.0",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@playwright/test": "^1.66.1",
     "@types/ws": "^8.18.1",
     "tsx": "^4.20.6",
     "typescript": "~5.8.3",
-    "vitest": "^3.2.4",
+    "vitest": "^4.1.0",
     "wrangler": "^4.45.0",
     "ws": "^8.18.3"
   },
