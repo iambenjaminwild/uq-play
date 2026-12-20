@@ -30,9 +30,11 @@ function Wordmark() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(
-    () => (localStorage.getItem('uqtheme') as 'light' | 'dark' | null) ?? 'light',
-  );
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('uqtheme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
   const [phase, setPhase] = useState<Phase>(() => {
     const c = codeFromPath();
     return { kind: 'join', prefill: c ?? undefined };
@@ -41,8 +43,23 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem('uqtheme', theme);
   }, [theme]);
+
+  // no explicit choice yet → keep following the OS light/dark preference
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!localStorage.getItem('uqtheme')) setTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const toggleTheme = useCallback(() => setTheme(t => {
+    const next = t === 'light' ? 'dark' : 'light';
+    localStorage.setItem('uqtheme', next);
+    return next;
+  }), []);
 
   const join = useCallback((room: RoomInfo, name: string) => {
     // a stray previous socket would fight the new one for the same seat —
@@ -76,6 +93,21 @@ export default function App() {
   );
   useEffect(() => { if (demoRequested.current) startDemo(); }, [startDemo]);
 
+  /** Paste-ready bundle for bug reports — version, session + socket state. */
+  const copyDiagnostics = useCallback(() => {
+    const s = socketRef.current;
+    const text = `## UQ Stage controller diagnostics\n\`\`\`json\n${JSON.stringify({
+      version: __APP_VERSION__, commit: __APP_COMMIT__, theme,
+      phase: phase.kind,
+      room: phase.kind === 'stage' ? phase.room.code : null,
+      host: phase.kind === 'stage' ? phase.room.hostName : null,
+      socket: s ? { connected: s.connected, status: s.status, detail: s.statusDetail } : null,
+      url: location.href, ua: navigator.userAgent,
+      at: new Date().toISOString(),
+    }, null, 2)}\n\`\`\``;
+    void navigator.clipboard?.writeText(text);
+  }, [phase, theme]);
+
   const leave = useCallback(() => {
     socketRef.current?.disconnect();
     socketRef.current = null;
@@ -90,7 +122,7 @@ export default function App() {
         type="button"
         aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
         aria-pressed={theme === 'dark'}
-        onClick={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
+        onClick={toggleTheme}
       >
         <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={22} />
       </button>
@@ -111,12 +143,15 @@ export default function App() {
             name={phase.name}
             socket={socketRef.current}
             onLeave={leave}
+            theme={theme}
+            onToggleTheme={toggleTheme}
           />
         )}
       </div>
       <div className="foot">
         UQ STAGE — your phone is the mic
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
+        <button type="button" className="foot-link" onClick={copyDiagnostics}>Diagnostics</button>
         <button type="button" className="foot-link" onClick={openCookieSettings}>Cookies</button>
         <a className="foot-link" href="/licensing.html">Licensing</a>
       </div>

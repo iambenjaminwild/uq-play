@@ -145,7 +145,12 @@ function buildShareCardBlob(opts: {
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
-export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => void }) {
+export function StagePhone({ songs, onClose, theme, onToggleTheme }: {
+  songs: Song[];
+  onClose: () => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+}) {
   const ios = useMemo(() => isIOSDevice(), []);
   // Phone mics need a secure context — guests who joined over plain http://
   // LAN can't use one, so steer them to a USB/TV mic instead.
@@ -1048,6 +1053,16 @@ export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => v
               title="Your seat survived the reconnect — tap to dismiss"
             >
               ✓ Seat saved
+            </button>
+          )}
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            >
+              <i className={`bi ${theme === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'}`} />
             </button>
           )}
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">
