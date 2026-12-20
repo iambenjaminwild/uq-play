@@ -145,11 +145,13 @@ function buildShareCardBlob(opts: {
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
-export function StagePhone({ songs, onClose, theme, onToggleTheme }: {
+export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
+  themePref?: 'auto' | 'light' | 'dark';
   onToggleTheme?: () => void;
+  onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
 }) {
   const ios = useMemo(() => isIOSDevice(), []);
   // Phone mics need a secure context — guests who joined over plain http://
@@ -3514,6 +3516,24 @@ export function StagePhone({ songs, onClose, theme, onToggleTheme }: {
                   </div>
                 </div>
               </>
+            )}
+
+            {onThemePref && (
+              <div className="field" style={{ marginTop: 14 }}>
+                <span><i className="bi bi-circle-half" /> Theme</span>
+                <div className="stage-format-toggle compact" role="group" aria-label="Theme">
+                  {(['auto', 'light', 'dark'] as const).map(p => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={(themePref ?? 'auto') === p ? 'active' : ''}
+                      onClick={() => onThemePref(p)}
+                    >
+                      {p === 'auto' ? <><i className="bi bi-circle-half" /> Auto</> : p === 'light' ? <><i className="bi bi-sun-fill" /> Light</> : <><i className="bi bi-moon-stars-fill" /> Dark</>}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </div>

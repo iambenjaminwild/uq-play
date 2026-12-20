@@ -30,11 +30,13 @@ function Wordmark() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
     const saved = localStorage.getItem('uqtheme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return saved === 'light' || saved === 'dark' ? saved : 'auto';
   });
+  const [osDark, setOsDark] = useState(() =>
+    matchMedia('(prefers-color-scheme: dark)').matches);
+  const theme = themePref === 'auto' ? (osDark ? 'dark' : 'light') : themePref;
   const [phase, setPhase] = useState<Phase>(() => {
     const c = codeFromPath();
     return { kind: 'join', prefill: c ?? undefined };
@@ -45,21 +47,21 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // no explicit choice yet → keep following the OS light/dark preference
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => {
-      if (!localStorage.getItem('uqtheme')) setTheme(e.matches ? 'dark' : 'light');
-    };
+    const onChange = (e: MediaQueryListEvent) => setOsDark(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const toggleTheme = useCallback(() => setTheme(t => {
-    const next = t === 'light' ? 'dark' : 'light';
-    localStorage.setItem('uqtheme', next);
-    return next;
-  }), []);
+  const setThemePref = useCallback((p: 'auto' | 'light' | 'dark') => {
+    if (p === 'auto') localStorage.removeItem('uqtheme');
+    else localStorage.setItem('uqtheme', p);
+    setThemePrefState(p);
+  }, []);
+
+  const toggleTheme = useCallback(() =>
+    setThemePref(theme === 'light' ? 'dark' : 'light'), [theme, setThemePref]);
 
   const join = useCallback((room: RoomInfo, name: string) => {
     // a stray previous socket would fight the new one for the same seat —
@@ -117,15 +119,17 @@ export default function App() {
 
   return (
     <>
-      <button
-        className="theme-toggle"
-        type="button"
-        aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-        aria-pressed={theme === 'dark'}
-        onClick={toggleTheme}
-      >
-        <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={22} />
-      </button>
+      {phase.kind !== 'stage' && (
+        <button
+          className="theme-toggle"
+          type="button"
+          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+          aria-pressed={theme === 'dark'}
+          onClick={toggleTheme}
+        >
+          <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={22} />
+        </button>
+      )}
 
       <div className="shell">
         <Wordmark />
@@ -144,7 +148,9 @@ export default function App() {
             socket={socketRef.current}
             onLeave={leave}
             theme={theme}
+            themePref={themePref}
             onToggleTheme={toggleTheme}
+            onThemePref={setThemePref}
           />
         )}
       </div>

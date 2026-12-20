@@ -1014,3 +1014,51 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
   background: rgba(245, 242, 255,.12);
   color: #fff;
 }
+
+/* .stage-phone-scoped light surfaces the skin block missed — song picker,
+   sheets, launch/player bars, setup + trivia cards all hardcode #fff. */
+[data-theme='dark'] .stage-phone .stage-sheet {
+  background: #1f1343;
+  color: #f5f2ff;
+}
+[data-theme='dark'] .stage-phone-search {
+  background: rgba(31, 19, 67, .82);
+}
+[data-theme='dark'] .stage-phone-song-row {
+  background: #1f1343;
+  color: #f5f2ff;
+}
+[data-theme='dark'] .stage-phone-launch-bar {
+  background: rgba(31, 19, 67, .88);
+}
+[data-theme='dark'] .stage-phone-playerbar {
+  background: rgba(31, 19, 67, .94);
+}
+[data-theme='dark'] .stage-phone-playerbar-me {
+  background: #2a1b5e;
+}
+[data-theme='dark'] .stage-phone .stage-av-btn {
+  background: #2a1b5e;
+}
+[data-theme='dark'] .stage-phone .stage-setup-action,
+[data-theme='dark'] .stage-phone .stage-setup-mic,
+[data-theme='dark'] .stage-phone .stage-setup-slot {
+  background: #1f1343;
+  color: #f5f2ff;
+}
+[data-theme='dark'] .stage-phone .stage-trivia-pchip,
+[data-theme='dark'] .stage-phone .stage-trivia-opt,
+[data-theme='dark'] .stage-phone .stage-trivia-ghost,
+[data-theme='dark'] .stage-phone .stage-trivia-timer,
+[data-theme='dark'] .stage-phone-trivia-btn {
+  background: #1f1343;
+  color: #f5f2ff;
+}
+[data-theme='dark'] .stage-phone .stage-tv-root .stage-micmodal .body {
+  background: #150b2c;
+  color: #f5f2ff;
+}
+[data-theme='dark'] .stage-phone .stage-sharp-btn.white {
+  background: #f5f2ff;
+  color: #150b2c;
+}
