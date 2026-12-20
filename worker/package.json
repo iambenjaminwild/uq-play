@@ -16,6 +16,6 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.9.13",
     "@cloudflare/workers-types": "^4.20251111.0",
-    "vitest": "~3.2.4"
+    "vitest": "~5.1.2"
   }
 }
