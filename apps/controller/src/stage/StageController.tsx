@@ -25,7 +25,9 @@ interface Props {
   socket: RelaySocket;
   onLeave: () => void;
   theme: 'light' | 'dark';
+  themePref: 'auto' | 'light' | 'dark';
   onToggleTheme: () => void;
+  onThemePref: (p: 'auto' | 'light' | 'dark') => void;
 }
 
 const PAGE = 50;
@@ -46,7 +48,7 @@ function fatalMessage(status: string, detail?: string): string | null {
   return null;
 }
 
-export default function StageController({ room, name, socket, onLeave, theme, onToggleTheme }: Props) {
+export default function StageController({ room, name, socket, onLeave, theme, themePref, onToggleTheme, onThemePref }: Props) {
   const [lib, setLib] = useState<LibraryState>({ kind: 'loading', got: 0 });
   const [connected, setConnected] = useState(socket.connected);
   const [hostOnline, setHostOnline] = useState(socket.hostOnline);
@@ -228,7 +230,7 @@ export default function StageController({ room, name, socket, onLeave, theme, on
           <Icon name="moon-fill" size={15} /> {room.hostName}’s Stage is offline — waiting for the host…
         </div>
       )}
-      <StagePhone songs={lib.songs} onClose={onLeave} theme={theme} onToggleTheme={onToggleTheme} />
+      <StagePhone songs={lib.songs} onClose={onLeave} theme={theme} themePref={themePref} onToggleTheme={onToggleTheme} onThemePref={onThemePref} />
     </div>
   );
 }

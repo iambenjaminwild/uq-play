@@ -129,11 +129,13 @@ applyPatch('consent-char', `                        try { localStorage.setItem('
 //    under the z-82 stage overlay, so the phone gets its own button wired
 //    through StageController (App owns the uqtheme choice).
 applyPatch('theme-props', `export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => void }) {`,
-`export function StagePhone({ songs, onClose, theme, onToggleTheme }: {
+`export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
+  themePref?: 'auto' | 'light' | 'dark';
   onToggleTheme?: () => void;
+  onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
 }) {`);
 applyPatch('theme-btn', `          <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">`,
 `          {onToggleTheme && (
@@ -147,6 +149,40 @@ applyPatch('theme-btn', `          <button type="button" className="icon-btn" on
             </button>
           )}
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">`);
+
+//    Theme preference inside the profile sheet — Auto follows the OS.
+applyPatch('theme-setting', `              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {modeOpts && stage && <ModeOptionsDrawer`,
+`              </>
+            )}
+
+            {onThemePref && (
+              <div className="field" style={{ marginTop: 14 }}>
+                <span><i className="bi bi-circle-half" /> Theme</span>
+                <div className="stage-format-toggle compact" role="group" aria-label="Theme">
+                  {(['auto', 'light', 'dark'] as const).map(p => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={(themePref ?? 'auto') === p ? 'active' : ''}
+                      onClick={() => onThemePref(p)}
+                    >
+                      {p === 'auto' ? <><i className="bi bi-circle-half" /> Auto</> : p === 'light' ? <><i className="bi bi-sun-fill" /> Light</> : <><i className="bi bi-moon-stars-fill" /> Dark</>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {modeOpts && stage && <ModeOptionsDrawer`);
 
 writeFileSync(sp, spSrc);
 
