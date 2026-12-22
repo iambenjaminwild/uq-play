@@ -127,8 +127,7 @@ export default function App() {
       {phase.kind !== 'stage' && (
         <SiteHeader
           theme={theme}
-          themePref={themePref}
-          onThemePref={setThemePref}
+          onToggleTheme={toggleTheme}
           onOpenPage={setInfoPage}
         />
       )}

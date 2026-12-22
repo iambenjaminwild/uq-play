@@ -120,13 +120,12 @@ body {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 900;
-  font-size: 22px;
+  font-size: 34px;
   letter-spacing: 0.01em;
   line-height: 1;
   display: inline-flex;
-  gap: 8px;
+  gap: 10px;
   user-select: none;
-  text-decoration: none;
 }
 .site-brand .wq {
   background: var(--accent);
@@ -135,7 +134,7 @@ body {
   color: transparent;
 }
 .site-brand .ws { color: var(--text); }
-.site-menu-btn {
+.site-hdr-btn {
   width: 44px;
   height: 44px;
   border: 1px solid var(--border);
@@ -146,65 +145,57 @@ body {
   display: grid;
   place-items: center;
 }
-.site-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 16px;
-  min-width: 240px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  clip-path: var(--sl-cut);
-  padding: 8px;
+
+/* full-screen menu — the bar carries no logo when closed; the brand lives
+   inside the opened menu instead */
+.site-menu-full {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
-  z-index: 60;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .28);
+  overscroll-behavior: contain;
 }
+.site-menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 26px;
+  border-bottom: 1px solid var(--border);
+}
+.site-menu-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 26px;
+}
+.site-menu-body .site-brand { margin-bottom: 30px; }
 .site-menu-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  background: none;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  border-radius: 8px;
+  clip-path: var(--sl-para-sm);
 }
-.site-menu-item:hover, .site-menu-item:focus-visible { background: var(--border); }
+.site-menu-item:hover, .site-menu-item:focus-visible { border-color: var(--accent); }
 .site-menu-item .icon { color: var(--text-muted); }
-.site-menu-theme {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 10px 14px 8px;
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
-}
-.site-menu-theme-opt {
-  flex: 1;
-  padding: 7px 0;
-  border: 1px solid var(--border);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  border-radius: 7px;
-}
-.site-menu-theme-opt.on {
-  color: var(--text);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
 
 /* ---------- header menu pages (about / help) ---------- */
 .info-page {
