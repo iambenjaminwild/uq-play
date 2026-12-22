@@ -42,30 +42,34 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
   return (
     <>
       <header className="site-header">
-        {themeBtn}
-        <button
-          type="button"
-          className="site-hdr-btn"
-          aria-label="Menu"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <Icon name="list" size={22} />
-        </button>
+        <div className="site-hdr-actions">
+          {themeBtn}
+          <button
+            type="button"
+            className="site-hdr-btn"
+            aria-label="Menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <Icon name="list" size={22} />
+          </button>
+        </div>
       </header>
 
       {open && (
         <nav className="site-menu-full" aria-label="Site menu">
           <div className="site-menu-top">
-            {themeBtn}
-            <button
-              type="button"
-              className="site-hdr-btn"
-              aria-label="Close menu"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="x-lg" size={20} />
-            </button>
+            <div className="site-hdr-actions">
+              {themeBtn}
+              <button
+                type="button"
+                className="site-hdr-btn"
+                aria-label="Close menu"
+                onClick={() => setOpen(false)}
+              >
+                <Icon name="x-lg" size={20} />
+              </button>
+            </div>
           </div>
           <div className="site-menu-body">
             <div className="site-brand" aria-label="UQ STAGE">

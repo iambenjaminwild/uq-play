@@ -18,10 +18,52 @@
   th { color: #fff; }
   a { color: #7cc4ff; }
   .back { display: inline-block; margin-bottom: 20px; text-decoration: none; }
+
+  /* same bar as the app's .site-header (16px/26px, blur, bottom border) */
+  .hdr { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: flex-end;
+    padding: 16px 26px; border-bottom: 1px solid #2b2840; background: rgba(15,13,26,.78);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .hdr-btn { width: 44px; height: 44px; border: 1px solid #2b2840; background: #1e1a33; color: #d7d3e8;
+    cursor: pointer; display: grid; place-items: center;
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  .menu { position: fixed; inset: 0; z-index: 80; background: #0f0d1a; display: flex; flex-direction: column; }
+  .menu[hidden] { display: none; }
+  .menu-top { display: flex; align-items: center; justify-content: flex-end; padding: 16px 26px; border-bottom: 1px solid #2b2840; }
+  .menu-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    max-width: 460px; width: 100%; margin: 0 auto; padding: 24px 26px; }
+  .brand { font: 900 italic 34px/1 -apple-system, 'Segoe UI', system-ui, sans-serif; display: inline-flex; gap: 10px;
+    user-select: none; margin-bottom: 30px; }
+  .brand .wq { background: linear-gradient(100deg, #7c3aed, #d61f7f); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+  .brand .ws { color: #fff; }
+  .mi { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid #2b2840;
+    background: #1e1a33; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none;
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  .mi:hover { border-color: #7c3aed; }
   .tag { display: inline-block; background: #1e1a33; border: 1px solid #2b2840; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #9a94b8; margin-bottom: 14px; }
 </style>
 </head>
 <body>
+<header class="hdr">
+  <button class="hdr-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">
+    <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
+  </button>
+</header>
+<nav class="menu" id="menu" hidden aria-label="Site menu">
+  <div class="menu-top">
+    <button class="hdr-btn" id="menuClose" aria-label="Close menu">
+      <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
+    </button>
+  </div>
+  <div class="menu-body">
+    <div class="brand"><span class="wq">UQ</span><span class="ws">STAGE</span></div>
+    <a class="mi" href="/#/about">About UQ Stage</a>
+    <a class="mi" href="/#/help">Help &amp; joining</a>
+    <a class="mi" href="/privacy.html">Privacy</a>
+    <a class="mi" href="/licensing.html">Licensing</a>
+  </div>
+</nav>
+<script src="/site-menu.js" defer></script>
 <main>
   <a class="back" href="/">← Back to UQ STAGE</a>
   <div class="tag">UQ STAGE · hosted join page</div>
