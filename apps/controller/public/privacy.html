@@ -60,7 +60,13 @@
     <tr><td>Your seat token</td><td>Stored in your phone's localStorage</td><td>Until the room expires; survives refreshes</td></tr>
     <tr><td>Share-card image (if you tap Copy link)</td><td>Stored on the relay so the link unfurls</td><td>30 days, then auto-deleted</td></tr>
     <tr><td>Connection metadata (IP, timestamps)</td><td>Cloudflare edge logs</td><td>Standard platform retention</td></tr>
+    <tr><td>Request logs</td><td>Cloudflare observability — 10% of requests sampled</td><td>Platform retention</td></tr>
   </table>
+  <p>Sampled request logs record your IP address, the request path (e.g.
+  joining a room code), timestamps and error traces — enough to debug the
+  relay, not what you sang. The relay also holds your IP in memory only,
+  for per-IP rate limits; that is lost when the worker instance recycles
+  (minutes to hours).</p>
 
   <h2>Share cards</h2>
   <p>The "Copy link" button on a night-recap card uploads the card PNG to the

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useT } from '../i18n';
 
-export type InfoPageId = 'about' | 'help';
+export type InfoPageId = 'about' | 'help' | 'whatsnew';
 
 type Props = {
   theme: 'light' | 'dark';
@@ -98,6 +98,9 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
             </button>
             <button type="button" className="site-menu-item" onClick={() => page('help')}>
               <Icon name="question-circle" size={20} /> {t('menu.help')}
+            </button>
+            <button type="button" className="site-menu-item" onClick={() => page('whatsnew')}>
+              <Icon name="star-fill" size={20} /> {t('menu.whatsnew')}
             </button>
             <a className="site-menu-item" href="/privacy.html">
               <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
