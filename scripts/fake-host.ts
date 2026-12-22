@@ -265,6 +265,18 @@ function connect(): void {
           try { ws.close(4000, 'test drop'); } catch { /* ignore */ }
           break;
         }
+        if (aName === 'test:lock' || aName === 'test:unlock') {
+          const locked = aName === 'test:lock' ? aData?.locked !== false : false;
+          console.log(`[fake-host] ${aName} → locked=${locked}`);
+          ws.send(JSON.stringify(envelope('settings', { locked })));
+          break;
+        }
+        if (aName === 'test:pin') {
+          const pin = (aData?.pin ?? aData?.name ?? null) as string | null; // 'off' clears
+          console.log(`[fake-host] test:pin → ${pin ?? 'clear'}`);
+          ws.send(JSON.stringify(envelope('settings', { pin: pin === 'off' ? null : pin })));
+          break;
+        }
         console.log(`[fake-host] action ${msg.payload.name} from ${msg.playerId}`);
         break;
       }

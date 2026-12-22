@@ -63,11 +63,11 @@ export default function App() {
   const toggleTheme = useCallback(() =>
     setThemePref(theme === 'light' ? 'dark' : 'light'), [theme, setThemePref]);
 
-  const join = useCallback((room: RoomInfo, name: string) => {
+  const join = useCallback((room: RoomInfo, name: string, pin?: string) => {
     // a stray previous socket would fight the new one for the same seat —
     // the relay closes the loser, whose close then triggers an endless retry
     socketRef.current?.disconnect();
-    const socket = new RelaySocket(room.code, name);
+    const socket = new RelaySocket(room.code, name, undefined, undefined, pin);
     socketRef.current = socket;
     socket.connect();
     setPhase({ kind: 'stage', room, name });

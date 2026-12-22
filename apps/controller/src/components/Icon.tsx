@@ -21,6 +21,7 @@ import emojiSunglassesFill from 'bootstrap-icons/icons/emoji-sunglasses-fill.svg
 import rocketTakeoffFill from 'bootstrap-icons/icons/rocket-takeoff-fill.svg?raw';
 import peopleFill from 'bootstrap-icons/icons/people-fill.svg?raw';
 import moonFill from 'bootstrap-icons/icons/moon-fill.svg?raw';
+import lockFill from 'bootstrap-icons/icons/lock-fill.svg?raw';
 import arrowRepeat from 'bootstrap-icons/icons/arrow-repeat.svg?raw';
 
 const ICONS = {
@@ -42,6 +43,7 @@ const ICONS = {
   'rocket-takeoff-fill': rocketTakeoffFill,
   'people-fill': peopleFill,
   'moon-fill': moonFill,
+  'lock-fill': lockFill,
   'arrow-repeat': arrowRepeat,
 } as const;
 

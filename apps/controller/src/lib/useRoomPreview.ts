@@ -5,9 +5,9 @@
  * GET /api/rooms/:code and reports the room state. In-flight requests are
  * aborted when the code changes so stale responses can't land.
  *
- * Polls every few seconds while the room exists but the host socket is
- * offline — the host may still be connecting, or back inside its 5-minute
- * reconnect grace; a single snapshot would leave JOIN disabled forever.
+ * Polls every few seconds while the room exists — the host may still be
+ * connecting or back inside its 5-minute grace, and the host can lock or
+ * fill the room at any moment; a single snapshot leaves JOIN wrong.
  * Deliberately does NOT poll a 404 ('missing') code: repeated 404s feed the
  * bad-code probe counter and would get a legit user IP-banned.
  */
@@ -21,6 +21,10 @@ export interface RoomInfo {
   hostOnline: boolean;
   phones: number;
   maxPhones: number;
+  /** host locked the room to new guests */
+  locked?: boolean;
+  /** host requires a PIN at join */
+  requiresPin?: boolean;
 }
 
 export type RoomPreview =
@@ -53,7 +57,7 @@ export function useRoomPreview(code: string): RoomPreview {
         const room = (await res.json()) as RoomInfo;
         const next: RoomPreview = room.phones >= room.maxPhones ? { kind: 'full', room } : { kind: 'found', room };
         setState(next);
-        if (next.kind === 'found' && !next.room.hostOnline) {
+        if (next.kind === 'found' || next.kind === 'full') {
           timer = window.setTimeout(tick, POLL_MS);
         }
       } catch (e: unknown) {

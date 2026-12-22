@@ -84,7 +84,7 @@ export class RelaySocket {
   private outbox: Message[] = [];
   private client: RelayLike;
 
-  constructor(code: string, name: string, avatar?: string, makeClient?: ClientFactory) {
+  constructor(code: string, name: string, avatar?: string, makeClient?: ClientFactory, pin?: string) {
     const handlers: ClientHandlers = {
       onStatus: (s, detail) => this.onStatus(s, detail),
       onJoined: j => {
@@ -100,7 +100,7 @@ export class RelaySocket {
     };
     this.client = makeClient
       ? makeClient(handlers)
-      : new RelayClient(code, name, avatar, handlers);
+      : new RelayClient(code, name, avatar, handlers, pin);
   }
 
   connect(): this { this.client.connect(); return this; }

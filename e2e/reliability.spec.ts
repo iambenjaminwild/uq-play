@@ -12,76 +12,20 @@
  * `test:kick` / `test:drop` actions sent by a protocol-level moderator phone
  * tell the fake-host to exercise those paths — see scripts/fake-host.ts.
  */
-import { expect, test, type Page } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import WebSocket from 'ws';
+import { expect, test } from '@playwright/test';
 import { envelope } from '@uq-play/protocol';
+import {
+  attachHostLogsOnFailure, joinPhone, killAllFakeHosts, openModerator, startFakeHost,
+} from './helpers';
 
-const hosts: ChildProcess[] = [];
-let hostLog = '';
-test.afterAll(() => { for (const h of hosts) h.kill(); });
-
+test.afterAll(killAllFakeHosts);
 test.use({ permissions: ['microphone'] });
-
-test.afterEach(async ({ }, testInfo) => {
-  if (testInfo.status !== 'passed') {
-    await testInfo.attach('fake-host log', { body: hostLog || '(empty)' });
-    console.log(`\n---- fake-host log ----\n${hostLog}\n-----------------------`);
-  }
-});
-
-async function startFakeHost(testInfo: import('@playwright/test').TestInfo): Promise<string> {
-  const dir = (testInfo.config.metadata as { roomCodeDir?: string }).roomCodeDir!;
-  const file = join(dir, `code-${testInfo.testId}`);
-  const host = spawn('npx', ['tsx', 'scripts/fake-host.ts'], {
-    env: { ...process.env, ROOM_CODE_FILE: file, BASE: 'http://localhost:8787' },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  hosts.push(host);
-  host.stdout!.on('data', d => { hostLog += String(d); });
-  for (let i = 0; i < 30; i++) {
-    try {
-      const c = readFileSync(file, 'utf8').trim();
-      if (c) return c;
-    } catch { /* not written yet */ }
-    await new Promise(r => setTimeout(r, 1000));
-  }
-  throw new Error('fake-host did not write a room code');
-}
-
-/** join through the real UI: code link → name → avatar skip → mic ready */
-async function joinPhone(page: Page, code: string, name: string, query = ''): Promise<void> {
-  await page.goto(`/${code}${query}`);
-  const nameInput = page.locator('input[autocomplete="nickname"]');
-  await expect(nameInput).toBeVisible();
-  await nameInput.fill(name);
-  await page.getByRole('button', { name: /join/i }).click();
-  await expect(page.getByText(/pick your look/i)).toBeVisible({ timeout: 25000 });
-  await page.getByRole('button', { name: /skip/i }).click();
-  await expect(page.getByText(/your microphone/i)).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: /ready/i }).click();
-  await expect(page.getByText(/you are ready/i)).toBeVisible({ timeout: 15000 });
-}
-
-/** a bare protocol phone — joins for real, then can send test actions */
-async function openModerator(code: string): Promise<WebSocket> {
-  const ws = new WebSocket(`ws://localhost:8787/ws/phone?code=${code}`);
-  await new Promise<void>((res, rej) => { ws.on('open', res); ws.on('error', rej); });
-  ws.send(JSON.stringify(envelope('join', { name: 'Moderator' })));
-  await new Promise<void>((res, rej) => {
-    const t = setTimeout(() => rej(new Error('moderator join timeout')), 8000);
-    ws.on('message', raw => {
-      if ((JSON.parse(String(raw)) as { type: string }).type === 'joined') { clearTimeout(t); res(); }
-    });
-  });
-  return ws;
-}
+test.afterEach(attachHostLogsOnFailure);
 
 test('six phones on one IP all get seats', async ({ browser }, testInfo) => {
   test.setTimeout(120_000); // six full join wizards take a while
-  const code = await startFakeHost(testInfo);
+  const host = await startFakeHost(testInfo);
+  const code = host.code;
   const names = ['Ana', 'Bo', 'Cy', 'Di', 'Ed', 'Fi'];
   const contexts: import('@playwright/test').BrowserContext[] = [];
   // each phone gets its OWN browser context — same device IP but separate
@@ -93,12 +37,13 @@ test('six phones on one IP all get seats', async ({ browser }, testInfo) => {
     await joinPhone(await context.newPage(), code, name);
   }
   // every phone is seated and ready — the host saw six seats
-  await expect.poll(() => (hostLog.match(/\+ seat /g) ?? []).length, { timeout: 15000 }).toBe(6);
+  await expect.poll(() => (host.log().match(/\+ seat /g) ?? []).length, { timeout: 15000 }).toBe(6);
   await Promise.all(contexts.map(c => c.close()));
 });
 
 test('kicked phone sees the removed screen and does not reconnect', async ({ page }, testInfo) => {
-  const code = await startFakeHost(testInfo);
+  const host = await startFakeHost(testInfo);
+  const code = host.code;
   await joinPhone(page, code, 'Rudy');
   const mod = await openModerator(code);
 
@@ -111,7 +56,8 @@ test('kicked phone sees the removed screen and does not reconnect', async ({ pag
 });
 
 test('host outage inside the grace keeps phones seated', async ({ page }, testInfo) => {
-  const code = await startFakeHost(testInfo);
+  const host = await startFakeHost(testInfo);
+  const code = host.code;
   await joinPhone(page, code, 'Grace');
   const mod = await openModerator(code);
 
@@ -122,14 +68,15 @@ test('host outage inside the grace keeps phones seated', async ({ page }, testIn
   await expect(page.getByText(/Stage is offline/i)).toBeVisible({ timeout: 15000 });
 
   // host returns → banner clears, the seat was never released (no rejoin flap)
-  await expect.poll(() => hostLog.includes('socket closed'), { timeout: 8000 }).toBe(true);
+  await expect.poll(() => host.log().includes('socket closed'), { timeout: 8000 }).toBe(true);
   await expect(page.getByText(/Stage is offline/i)).toBeHidden({ timeout: 25000 });
-  await expect.poll(() => (hostLog.match(/\+ seat Grace/g) ?? []).length, { timeout: 5000 }).toBe(1);
+  await expect.poll(() => (host.log().match(/\+ seat Grace/g) ?? []).length, { timeout: 5000 }).toBe(1);
   mod.close();
 });
 
 test('a phone that regains connectivity reconnects immediately', async ({ page }, testInfo) => {
-  const code = await startFakeHost(testInfo);
+  const host = await startFakeHost(testInfo);
+  const code = host.code;
   await page.addInitScript(() => { (window as unknown as { __UQ_E2E?: boolean }).__UQ_E2E = true; });
   await joinPhone(page, code, 'Flaky');
 

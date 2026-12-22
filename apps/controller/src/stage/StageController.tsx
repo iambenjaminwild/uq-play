@@ -47,6 +47,8 @@ const FATAL: Record<string, string> = {
   'room-full': 'That room is full — ask the host to free a seat.',
   'room-closed': 'This room has closed.',
   'room-expired': 'This room has closed.',
+  'room-locked': 'The host locked this room to new guests.',
+  'bad-pin': 'Wrong room PIN — go back and check it with the host.',
 };
 
 function fatalMessage(status: string, detail?: string): string | null {

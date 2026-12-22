@@ -7,7 +7,7 @@ import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
 
 interface Props {
   prefill?: string;
-  onJoin: (room: RoomInfo, name: string) => void;
+  onJoin: (room: RoomInfo, name: string, pin?: string) => void;
   onDemo?: (name?: string) => void;
 }
 
@@ -18,6 +18,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
     return Array.from({ length: CODE_LENGTH }, (_, i) => chars[i] ?? '');
   });
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '');
+  const [pin, setPin] = useState('');
   const [joining, setJoining] = useState(false);
   const [shake, setShake] = useState(false);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
@@ -67,14 +68,15 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
     onInput(i, e.clipboardData.getData('text'));
   };
 
-  const canJoin = preview.kind === 'found' && preview.room.hostOnline && nameOk(name);
+  const needsPin = preview.kind === 'found' && !!preview.room.requiresPin;
+  const canJoin = preview.kind === 'found' && preview.room.hostOnline && !preview.room.locked && nameOk(name) && (!needsPin || pin.trim().length > 0);
 
   const submit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!canJoin || preview.kind !== 'found') return;
     setJoining(true);
     localStorage.setItem(NAME_KEY, validName);
-    onJoin(preview.room, validName);
+    onJoin(preview.room, validName, needsPin ? pin.trim() : undefined);
   };
 
   return (
@@ -125,7 +127,12 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
             <Icon name="people-fill" size={15} /> {preview.room.hostName}’s Stage is full — ask them to free a seat.
           </span>
         )}
-        {preview.kind === 'found' && (
+        {preview.kind === 'found' && preview.room.locked && (
+          <span className="preview-line warn">
+            <Icon name="lock-fill" size={15} /> {preview.room.hostName}’s Stage is locked to new guests.
+          </span>
+        )}
+        {preview.kind === 'found' && !preview.room.locked && (
           <span className={`preview-line ${preview.room.hostOnline ? 'ok' : 'warn'}`}>
             <Icon name={preview.room.hostOnline ? 'check-circle-fill' : 'moon-fill'} size={15} />
             {preview.room.hostOnline
@@ -149,6 +156,22 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
       />
       {name.length > 0 && !nameOk(name) && (
         <p className="mic-error">Names are 1–{NAME_MAX} characters.</p>
+      )}
+
+      {needsPin && (
+        <>
+          <label className="eyebrow field-label" htmlFor="join-pin">Room PIN</label>
+          <input
+            id="join-pin"
+            className="field"
+            value={pin}
+            maxLength={32}
+            placeholder="Ask the host"
+            autoComplete="off"
+            inputMode="numeric"
+            onChange={e => setPin(e.target.value)}
+          />
+        </>
       )}
 
       <button className="btn" type="submit" disabled={!canJoin || joining} style={{ marginTop: 18 }}>

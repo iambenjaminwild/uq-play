@@ -112,3 +112,38 @@ describe('errorEnvelope', () => {
     if (res.ok && res.msg.type === 'error') expect(res.msg.payload.code).toBe('kicked');
   });
 });
+
+describe('admission policy messages', () => {
+  it('round-trips host settings {locked, pin?}', () => {
+    const res = parseMessage(JSON.stringify(envelope('settings', { locked: true, pin: '1234' })));
+    expect(res.ok).toBe(true);
+    if (res.ok && res.msg.type === 'settings') {
+      expect(res.msg.payload.locked).toBe(true);
+      expect(res.msg.payload.pin).toBe('1234');
+    }
+  });
+
+  it('rejects a settings message with neither field', () => {
+    const res = parseMessage(JSON.stringify(envelope('settings', {})));
+    expect(res.ok).toBe(false);
+  });
+
+  it('rejects a non-numeric pin', () => {
+    const res = parseMessage(JSON.stringify(envelope('settings', { pin: 'abcd' })));
+    expect(res.ok).toBe(false);
+  });
+
+  it('round-trips a phone join carrying a pin', () => {
+    const res = parseMessage(JSON.stringify(envelope('join', { name: 'Ben', pin: '4321' })));
+    expect(res.ok).toBe(true);
+    if (res.ok && res.msg.type === 'join') expect(res.msg.payload.pin).toBe('4321');
+  });
+
+  it('room-locked and bad-pin are valid error codes', () => {
+    for (const code of ['room-locked', 'bad-pin'] as const) {
+      const e = errorEnvelope(code, 'x');
+      const res = parseMessage(JSON.stringify(e));
+      expect(res.ok).toBe(true);
+    }
+  });
+});
