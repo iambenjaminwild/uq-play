@@ -4,7 +4,7 @@
  * frames (fake-device Chrome flags) → host counts them.
  */
 import { expect, test } from '@playwright/test';
-import { attachHostLogsOnFailure, killAllFakeHosts, startFakeHost } from './helpers';
+import { attachHostLogsOnFailure, dismissCookies, killAllFakeHosts, startFakeHost } from './helpers';
 
 test.afterAll(killAllFakeHosts);
 test.afterEach(attachHostLogsOnFailure);
@@ -14,6 +14,7 @@ test('join → wizard → lobby → add song → singing + pitch', async ({ page
   const host = await startFakeHost(testInfo);
   const code = host.code;
   console.log("ROOM CODE:", code);
+  await dismissCookies(page);
   await page.goto(`/${code}`);
   await page.waitForTimeout(1500);
   console.log("URL:", page.url(), "tiles:", await page.evaluate(() => [...document.querySelectorAll('input')].map(i => i.value).join('|')));
