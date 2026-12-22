@@ -23,6 +23,13 @@ import peopleFill from 'bootstrap-icons/icons/people-fill.svg?raw';
 import moonFill from 'bootstrap-icons/icons/moon-fill.svg?raw';
 import lockFill from 'bootstrap-icons/icons/lock-fill.svg?raw';
 import arrowRepeat from 'bootstrap-icons/icons/arrow-repeat.svg?raw';
+import list from 'bootstrap-icons/icons/list.svg?raw';
+import xLg from 'bootstrap-icons/icons/x-lg.svg?raw';
+import infoCircle from 'bootstrap-icons/icons/info-circle.svg?raw';
+import questionCircle from 'bootstrap-icons/icons/question-circle.svg?raw';
+import shieldLock from 'bootstrap-icons/icons/shield-lock.svg?raw';
+import fileText from 'bootstrap-icons/icons/file-text.svg?raw';
+import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw';
 
 const ICONS = {
   'moon-stars-fill': moonStarsFill,
@@ -45,6 +52,13 @@ const ICONS = {
   'moon-fill': moonFill,
   'lock-fill': lockFill,
   'arrow-repeat': arrowRepeat,
+  list,
+  'x-lg': xLg,
+  'info-circle': infoCircle,
+  'question-circle': questionCircle,
+  'shield-lock': shieldLock,
+  'file-text': fileText,
+  'arrow-left': arrowLeft,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,12 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_PATH_RE } from '@uq-play/protocol';
-import { Icon } from './components/Icon';
 import CookieConsent, { openCookieSettings } from './components/CookieConsent';
 // direct subpath — importing RelaySocket from the package index would pull
 // StagePhone into the entry chunk and defeat the lazy split below
 import { RelaySocket } from '@uq-stage/shared/relaySocket';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
+import InfoPage from './screens/InfoPage';
+import SiteHeader, { type InfoPageId } from './components/SiteHeader';
 
 // the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
 // cellular at a party the join page shouldn't pay for it. Lazy-loaded;
@@ -28,15 +29,6 @@ function codeFromPath(): string | null {
   return CODE_PATH_RE.exec(location.pathname)?.[1] ?? null;
 }
 
-function Wordmark() {
-  return (
-    <div className="wordmark" aria-label="UQ STAGE">
-      <span className="wq">UQ</span>
-      <span className="ws">STAGE</span>
-    </div>
-  );
-}
-
 export default function App() {
   const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
     const saved = localStorage.getItem('uqtheme');
@@ -50,6 +42,7 @@ export default function App() {
     return { kind: 'join', prefill: c ?? undefined };
   });
   const socketRef = useRef<RelaySocket | null>(null);
+  const [infoPage, setInfoPage] = useState<InfoPageId | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -78,6 +71,7 @@ export default function App() {
     const socket = new RelaySocket(room.code, name, undefined, undefined, pin);
     socketRef.current = socket;
     socket.connect();
+    setInfoPage(null);
     setPhase({ kind: 'stage', room, name });
     // seed the code the synced phone displays — stage.code in the snapshot is
     // the host's LAN code, which is meaningless to a remote guest; the relay
@@ -131,19 +125,15 @@ export default function App() {
   return (
     <>
       {phase.kind !== 'stage' && (
-        <button
-          className="theme-toggle"
-          type="button"
-          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-          aria-pressed={theme === 'dark'}
-          onClick={toggleTheme}
-        >
-          <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={22} />
-        </button>
+        <SiteHeader
+          theme={theme}
+          themePref={themePref}
+          onThemePref={setThemePref}
+          onOpenPage={setInfoPage}
+        />
       )}
 
       <div className="shell">
-        <Wordmark />
 
         {phase.kind === 'join' && (
           <JoinScreen
@@ -172,6 +162,7 @@ export default function App() {
           </Suspense>
         )}
       </div>
+      {infoPage && <InfoPage page={infoPage} onBack={() => setInfoPage(null)} />}
       <div className="foot">
         UQ STAGE — your phone is the mic
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
