@@ -356,7 +356,7 @@ function cardPage(id: string, origin: string, exists: boolean): string {
     ? `<img class="card" src="/api/cards/${id}.png" alt="UQ STAGE night recap card" width="512">
        <a class="cta" href="/">Join a stage yourself — play.benjaminwild.co.uk</a>`
     : `<h1>Card not found</h1>
-       <p class="muted">This share card has expired — cards are kept for 90 days.</p>
+       <p class="muted">This share card has expired — cards are kept for 30 days.</p>
        <a class="cta" href="/">UQ STAGE</a>`;
   return `<!doctype html>
 <html lang="en">

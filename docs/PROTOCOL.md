@@ -50,7 +50,11 @@ auth within 10s or send a bad token. Phones may send `hello` for information.
 ### `join` — `{name, avatar?, pin?, playerId?, playerToken?}` (phone→relay)
 Take a seat. `pin` is required when the host has set a room PIN (see
 `settings`); a wrong or missing PIN gets `error` `bad-pin` **without closing
-the socket**, so the guest can retry on the same connection. On reconnect,
+the socket**, so the guest can retry on the same connection. The relay stores
+only a salted digest of the PIN and compares in constant time; failed
+attempts count against per-IP and per-room counters with escalating lockouts
+(5 misses → 30s, 10 → 2m, 15 → 10m) — during a lockout any PIN attempt gets
+`error` `rate-limited`. On reconnect,
 include `playerId`+`playerToken` (from the previous `joined`) to reclaim the
 same seat — the relay verifies the token and the host never sees a leave/join
 flap. A verified seat-token rejoin bypasses both the lock and the PIN: the
@@ -107,7 +111,8 @@ seat-token rejoins are unaffected — lock is a door, not an eviction).
 field is required. The relay acks with `settings` echoing `{locked, pin}`
 where `pin` is reported as `'set' | null` — **the PIN is never echoed back**
 or included in `state`; it reaches phones only via `/api/rooms/:code`'s
-`requiresPin` boolean.
+`requiresPin` boolean. Setting or clearing `pin` also resets the brute-force
+failure counters, so a host rotating the PIN frees a locked-out room.
 
 ### `error` — `{code, message}` (relay→either)
 `bad-request` `bad-envelope` `bad-auth` `bad-code` `room-not-found`
