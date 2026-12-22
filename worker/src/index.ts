@@ -26,7 +26,13 @@ const RL_WS_PHONE = { max: 120, windowMs: 60 * 1000 };
 const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
 const RL_CARD_UPLOAD = { max: 20, windowMs: 60 * 60 * 1000 };
 const CARD_MAX_BYTES = 2 * 1024 * 1024;
-const CARD_TTL_SECONDS = 90 * 24 * 60 * 60;
+// the night-recap card is always rendered at this exact size — anything else
+// is someone else uploading, not our card
+const CARD_W = 1080;
+const CARD_H = 1920;
+// new objects per day, fleet-wide — keeps the free R2 write allowance safe.
+// Counted in CARD_COUNT KV; the 1k/day KV write limit is itself a hard ceiling.
+const CARD_DAILY_CAP = 800;
 const bannedUntil = new Map<string, number>();
 
 function ipOf(req: Request): string {
@@ -230,25 +236,40 @@ export default {
         return json({ error: 'rate-limited', message: 'too many cards uploaded from this network' }, 429, corsHeaders(req, env));
       }
       const buf = new Uint8Array(await req.arrayBuffer());
-      // PNG magic bytes — nothing else gets stored
-      const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-      if (buf.length < 100 || buf.length > CARD_MAX_BYTES || !isPng) {
-        return json({ error: 'bad-image', message: 'expected a PNG card under 2 MB' }, 400, corsHeaders(req, env));
+      // PNG signature + IHDR: only our exact card geometry gets stored —
+      // keeps this endpoint from becoming public image hosting
+      const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+        && buf[12] === 0x49 && buf[13] === 0x48 && buf[14] === 0x44 && buf[15] === 0x52;
+      const w = (buf[16]! << 24) | (buf[17]! << 16) | (buf[18]! << 8) | buf[19]!;
+      const h = (buf[20]! << 24) | (buf[21]! << 16) | (buf[22]! << 8) | buf[23]!;
+      if (buf.length < 100 || buf.length > CARD_MAX_BYTES || !isPng || w !== CARD_W || h !== CARD_H) {
+        return json({ error: 'bad-image', message: 'expected the UQ STAGE recap card PNG' }, 400, corsHeaders(req, env));
       }
       const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)))
         .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
       const key = `cards/${hash}.png`;
-      if (!(await env.CARDS.get(key))) {
-        await env.CARDS.put(key, buf, { expirationTtl: CARD_TTL_SECONDS });
+      if (!(await env.CARDS.head(key))) {
+        // global daily cap — a burst of uploads shouldn't eat the month's
+        // free R2 writes in a day. Counter lives in KV (self-expiring key).
+        if (env.CARD_COUNT) {
+          const day = new Date().toISOString().slice(0, 10);
+          const ckey = `cards/day/${day}`;
+          const used = parseInt((await env.CARD_COUNT.get(ckey)) ?? '0', 10);
+          if (used >= CARD_DAILY_CAP) {
+            return json({ error: 'cap-reached', message: 'daily card limit reached — share or save the image instead' }, 503, corsHeaders(req, env));
+          }
+          await env.CARD_COUNT.put(ckey, String(used + 1), { expirationTtl: 48 * 60 * 60 });
+        }
+        await env.CARDS.put(key, buf, { httpMetadata: { contentType: 'image/png' } });
       }
       return json({ id: hash, url: `${url.origin}/c/${hash}` }, 200, corsHeaders(req, env));
     }
 
     const cardImgMatch = /^\/api\/cards\/([a-f0-9]{10})\.png$/.exec(path);
     if (cardImgMatch && (req.method === 'GET' || req.method === 'HEAD')) {
-      const obj = env.CARDS ? await env.CARDS.get(`cards/${cardImgMatch[1]}.png`, 'arrayBuffer') : null;
+      const obj = env.CARDS ? await env.CARDS.get(`cards/${cardImgMatch[1]}.png`) : null;
       if (!obj) return new Response('not found', { status: 404, headers: SEC_HDRS });
-      return new Response(obj, {
+      return new Response(obj.body, {
         headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...SEC_HDRS },
       });
     }
@@ -256,7 +277,7 @@ export default {
     const cardPageMatch = /^\/c\/([a-f0-9]{10})$/.exec(path);
     if (cardPageMatch && (req.method === 'GET' || req.method === 'HEAD')) {
       const id = cardPageMatch[1]!;
-      const exists = !!env.CARDS && (await env.CARDS.get(`cards/${id}.png`)) !== null;
+      const exists = !!env.CARDS && (await env.CARDS.head(`cards/${id}.png`)) !== null;
       return new Response(cardPage(id, url.origin, exists), {
         status: exists ? 200 : 404,
         headers: { 'content-type': 'text/html; charset=utf-8', ...ASSET_HDRS, 'cache-control': 'public, max-age=3600' },

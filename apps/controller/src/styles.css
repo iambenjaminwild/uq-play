@@ -53,14 +53,7 @@
 * { box-sizing: border-box; }
 
 /* ---------- inline icons (Bootstrap, currentColor) ---------- */
-.icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: -0.15em;
-  flex: none;
-}
-.icon svg { width: 100%; height: 100%; display: block; }
+/* .icon lives in public/site-menu.css — shared with the static pages */
 
 /* ---------- visible focus ring ---------- */
 :focus-visible {
@@ -99,51 +92,10 @@ body {
   width: 100%;
 }
 
-/* ---------- site header + nav menu ---------- */
-/* same vertical rhythm as the stage's .stage-tv-header (16px pad, blur,
-   bottom border) so the join screen and the stage share one header height */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 16px 26px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.site-brand {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 34px;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  display: inline-flex;
-  gap: 10px;
-  user-select: none;
-}
-.site-brand .wq {
-  background: var(--accent);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.site-brand .ws { color: var(--text); }
-.site-hdr-btn {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  clip-path: var(--sl-para-sm);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
+/* ---------- site header + nav menu ----------
+   Styles live in public/site-menu.css — shared verbatim with the static
+   pages so the chrome can't drift. Markup: SiteHeader.tsx (app) and
+   site-menu.js (static pages) — keep the two in sync. */
 
 /* ---------- page / overlay transitions ---------- */
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -162,80 +114,6 @@ body {
 }
 /* so a mid-drag release can't leave the sheet half-translated */
 .invite-sheet { touch-action: pan-x pan-y; }
-
-/* full-screen menu — the bar carries no logo when closed; the brand lives
-   inside the opened menu instead */
-.site-menu-full {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
-  overscroll-behavior: contain;
-  animation: page-in .22s ease-out both;
-}
-.site-menu-full.closing { animation: menu-out .17s ease-in both; }
-.site-menu-body > * { animation: page-in .3s ease-out both; }
-.site-menu-body > *:nth-child(2) { animation-delay: .05s; }
-.site-menu-body > *:nth-child(3) { animation-delay: .1s; }
-.site-menu-body > *:nth-child(4) { animation-delay: .15s; }
-.site-menu-body > *:nth-child(5) { animation-delay: .2s; }
-.site-menu-body > *:nth-child(6) { animation-delay: .25s; }
-.site-brand-row { display: flex; align-items: center; gap: 12px; }
-.site-alpha {
-  font-size: .62rem; font-weight: 900; letter-spacing: .14em;
-  color: var(--accent-end); border: 1px solid var(--accent-end);
-  border-radius: 4px; padding: 3px 6px;
-}
-.site-menu-foot {
-  margin-top: 30px; text-align: center;
-  font-size: .72rem; font-weight: 600; color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.site-menu-top {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 16px 26px;
-  border-bottom: 1px solid var(--border);
-}
-.site-hdr-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.site-menu-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  max-width: 460px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 24px 26px;
-}
-.site-menu-body .site-brand-row { margin-bottom: 30px; }
-.site-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  clip-path: var(--sl-para-sm);
-}
-.site-menu-item:hover, .site-menu-item:focus-visible { border-color: var(--accent); }
-.site-menu-item .icon { color: var(--text-muted); }
 
 /* ---------- header menu pages (about / help) ---------- */
 .info-page {

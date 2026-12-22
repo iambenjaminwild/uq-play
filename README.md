@@ -1,8 +1,29 @@
-# UQ STAGE
+<p align="center">
+  <img src="docs/logo.svg" alt="UQ STAGE" width="320">
+</p>
 
-Hosted join page + WebSocket relay for **UQ STAGE**, the self-hosted karaoke
-game at [iambenjaminwild/uq](https://github.com/iambenjaminwild/uq).
-(repo/package: `uq-play`; product: **UQ STAGE**)
+<p align="center">
+  <b>Hosted join page + WebSocket relay for
+  <a href="https://github.com/iambenjaminwild/uq">UQ STAGE</a>, the self-hosted karaoke game.</b><br>
+  (repo/package: <code>uq-play</code>; product: <b>UQ STAGE</b>)
+</p>
+
+<p align="center">
+  <a href="https://play.benjaminwild.co.uk"><b>Play</b></a> ·
+  <a href="docs/PROTOCOL.md"><b>Protocol</b></a> ·
+  <a href="docs/DEPLOY.md"><b>Deploy guide</b></a>
+</p>
+
+<p align="center">
+  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/iambenjaminwild/uq-play"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
+</p>
+
+To run your own relay on Cloudflare's free tier: remove the
+`play.benjaminwild.co.uk` route + `ALLOWED_ORIGINS` entry from
+`wrangler.jsonc`, create an R2 bucket + KV namespace for share cards (or
+delete those bindings), `wrangler secret put HOST_TOKEN_SECRET`, then
+`wrangler deploy` — the `workers.dev` URL is already HTTPS so phone mics
+work. Full walkthrough: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Guests open an HTTPS page, punch in a 4-letter room code (or scan a QR that
 links to `/<CODE>`), and control the Stage from their phones — **no app, no

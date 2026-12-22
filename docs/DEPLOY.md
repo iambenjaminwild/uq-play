@@ -13,6 +13,26 @@ wrangler deploy
 The `workers.dev` URL is already HTTPS → phones get a secure context →
 `getUserMedia` works. Done.
 
+**If you're deploying someone else's fork** (not this account): first remove
+the `routes` block and the `ALLOWED_ORIGINS`/`PUBLIC_ORIGIN` values for
+`play.benjaminwild.co.uk` from `wrangler.jsonc` — custom-domain routes only
+provision on a zone you control.
+
+**Share cards (`/c/<id>` links) need two resources** — create them once and
+paste the ids into `wrangler.jsonc`, or delete the `r2_buckets` +
+`kv_namespaces` blocks entirely (the Copy-link button then just reports
+"Could not create link"; Share/Save still works):
+
+```bash
+wrangler r2 bucket create uq-play-cards
+wrangler r2 bucket lifecycle add uq-play-cards expire-cards --expire-days 30
+wrangler kv namespace create CARD_COUNT        # put id + preview_id in wrangler.jsonc
+```
+
+The worker hardens this endpoint: PNG magic + exact 1080×1920 card geometry,
+2 MB cap, 20 uploads/hour per IP, ~800 new cards/day fleet-wide, content-hash
+dedupe, 30-day auto-expiry via the lifecycle rule.
+
 ## Custom domain — play.benjaminwild.co.uk
 
 **Prerequisite: the `benjaminwild.co.uk` zone must be active on Cloudflare

@@ -3,88 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f0d1a">
+<meta name="theme-color" content="#150b2c">
 <title>Privacy — UQ STAGE</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site-menu.css">
 <style>
+  /* palette matches the app's theme tokens (styles.css) — dark shown first */
   :root { color-scheme: dark; }
-  body { margin: 0; font: 15px/1.65 -apple-system, 'Segoe UI', system-ui, sans-serif; background: #0f0d1a; color: #d7d3e8; }
+  body { margin: 0; font: 15px/1.65 -apple-system, 'Segoe UI', system-ui, sans-serif; background: #150b2c; color: #f5f2ff; }
   main { max-width: 640px; margin: 0 auto; padding: 40px 20px 64px; }
-  h1 { font-size: 24px; color: #fff; letter-spacing: .02em; }
-  h2 { font-size: 16px; color: #fff; margin: 28px 0 6px; }
-  p, li { color: #b8b3cc; }
+  h1 { font-size: 24px; color: #f5f2ff; letter-spacing: .02em; }
+  h2 { font-size: 16px; color: #f5f2ff; margin: 28px 0 6px; }
+  p, li { color: #c3b8ec; }
   table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0 4px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #2b2840; vertical-align: top; }
-  th { color: #fff; }
-  a { color: #7cc4ff; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #42317f; vertical-align: top; }
+  th { color: #f5f2ff; }
+  a { color: #a78bfa; }
   .back { display: inline-block; margin-bottom: 20px; text-decoration: none; }
-
-  /* same bar as the app's .site-header (16px/26px, blur, bottom border) */
-  .hdr { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: flex-end;
-    padding: 16px 26px; border-bottom: 1px solid #2b2840; background: rgba(15,13,26,.78);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-  .hdr-btn { width: 44px; height: 44px; border: 1px solid #2b2840; background: #1e1a33; color: #d7d3e8;
-    cursor: pointer; display: grid; place-items: center;
-    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-  .menu { position: fixed; inset: 0; z-index: 80; background: #0f0d1a; display: flex; flex-direction: column; }
-  .menu[hidden] { display: none; }
-  .menu-top { display: flex; align-items: center; justify-content: flex-end; padding: 16px 26px; border-bottom: 1px solid #2b2840; }
-  .menu-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-    max-width: 460px; width: 100%; margin: 0 auto; padding: 24px 26px; }
-  .brand { font: 900 italic 34px/1 -apple-system, 'Segoe UI', system-ui, sans-serif; display: inline-flex; gap: 10px;
-    user-select: none; margin-bottom: 30px; }
-  .brand .wq { background: linear-gradient(100deg, #7c3aed, #d61f7f); -webkit-background-clip: text;
-    background-clip: text; color: transparent; }
-  .brand .ws { color: #fff; }
-  .mi { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid #2b2840;
-    background: #1e1a33; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none;
-    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-  .mi:hover { border-color: #7c3aed; }
+  .tag { display: inline-block; background: #1f1343; border: 1px solid #42317f; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #9a8bd4; margin-bottom: 14px; }
 
   /* light theme — applied when data-theme="light" (site-menu.js keeps it in
      sync with the app's uqtheme + system preference) */
   html[data-theme='light'] { color-scheme: light; }
-  html[data-theme='light'] body { background: #f6f3fe; color: #2c2640; }
-  html[data-theme='light'] h1, html[data-theme='light'] h2, html[data-theme='light'] th { color: #1a1430; }
-  html[data-theme='light'] p, html[data-theme='light'] li, html[data-theme='light'] td { color: #4d4668; }
+  html[data-theme='light'] body { background: #ffffff; color: #160d2e; }
+  html[data-theme='light'] h1, html[data-theme='light'] h2, html[data-theme='light'] th { color: #160d2e; }
+  html[data-theme='light'] p, html[data-theme='light'] li, html[data-theme='light'] td { color: #4d4079; }
   html[data-theme='light'] a { color: #6d28d9; }
   html[data-theme='light'] th, html[data-theme='light'] td { border-bottom-color: #ded6f4; }
-  html[data-theme='light'] .tag { background: #efe9fd; border-color: #ded6f4; color: #6d6390; }
-  html[data-theme='light'] .hdr { background: rgba(255,255,255,.78); border-bottom-color: #ded6f4; }
-  html[data-theme='light'] .hdr-btn { background: #fff; border-color: #ded6f4; color: #2c2640; }
-  html[data-theme='light'] .menu { background: #f6f3fe; }
-  html[data-theme='light'] .menu-top { border-bottom-color: #ded6f4; }
-  html[data-theme='light'] .brand .ws { color: #1a1430; }
-  html[data-theme='light'] .mi { background: #fff; border-color: #ded6f4; color: #1a1430; }
-  html[data-theme='light'] .mi:hover { border-color: #7c3aed; }
-  .tag { display: inline-block; background: #1e1a33; border: 1px solid #2b2840; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #9a94b8; margin-bottom: 14px; }
+  html[data-theme='light'] .tag { background: #f3effc; border-color: #ded6f4; color: #4d4079; }
 </style>
+<script src="/site-menu.js" defer></script>
 </head>
 <body>
-<header class="hdr">
-  <button class="hdr-btn theme-btn" type="button" aria-label="Switch theme">
-    <svg class="ic-moon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.267 2.341 1.079 5.813.197a.85.85 0 0 1 .187.081"/></svg>
-    <svg class="ic-sun" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="display:none"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>
-  </button>
-<button class="hdr-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">
-    <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
-  </button>
-</header>
-<nav class="menu" id="menu" hidden aria-label="Site menu">
-  <div class="menu-top">
-    <button class="hdr-btn" id="menuClose" aria-label="Close menu">
-      <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
-    </button>
-  </div>
-  <div class="menu-body">
-    <div class="brand"><span class="wq">UQ</span><span class="ws">STAGE</span></div>
-    <a class="mi" href="/#/about">About UQ Stage</a>
-    <a class="mi" href="/#/help">Help &amp; joining</a>
-    <a class="mi" href="/privacy.html">Privacy</a>
-    <a class="mi" href="/licensing.html">Licensing</a>
-  </div>
-</nav>
-<script src="/site-menu.js" defer></script>
 <main>
   <a class="back" href="/">← Back to UQ STAGE</a>
   <span class="tag">Privacy</span>
@@ -108,8 +58,19 @@
     <tr><td>Game actions (queue adds, votes)</td><td>Relay → the host</td><td>Until the room closes</td></tr>
     <tr><td>Pitch frames while you sing</td><td>Relay → the host for scoring</td><td>Transient — used to score, then gone</td></tr>
     <tr><td>Your seat token</td><td>Stored in your phone's localStorage</td><td>Until the room expires; survives refreshes</td></tr>
+    <tr><td>Share-card image (if you tap Copy link)</td><td>Stored on the relay so the link unfurls</td><td>30 days, then auto-deleted</td></tr>
     <tr><td>Connection metadata (IP, timestamps)</td><td>Cloudflare edge logs</td><td>Standard platform retention</td></tr>
   </table>
+
+  <h2>Share cards</h2>
+  <p>The "Copy link" button on a night-recap card uploads the card PNG to the
+  relay so the short <code>/c/…</code> link can show a preview in chats. The
+  image contains the display names and scores from that room — treat the
+  link as public to anyone who has it. Cards expire automatically after 30
+  days and are never linked to an account.</p>
+  <p>Sharing the image itself (Share / Save) keeps it on your phone — nothing
+  is uploaded. To get a shared card taken down early, see the takedown path
+  in <a href="https://github.com/iambenjaminwild/uq-play/blob/main/CONTACT.md">CONTACT.md</a>.</p>
 
   <h2>What we don't do</h2>
   <ul>
