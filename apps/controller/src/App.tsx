@@ -152,6 +152,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenPage={setInfoPage}
+          onBack={infoPage ? closeInfoPage : undefined}
         />
       )}
 
@@ -183,10 +184,10 @@ export default function App() {
           </Suspense>
         )}
       </div>
-      {infoPage && <InfoPage page={infoPage} onBack={closeInfoPage} onCopyDiagnostics={copyDiagnostics} />}
+      {infoPage && <InfoPage page={infoPage} onCopyDiagnostics={copyDiagnostics} />}
       <div className="foot">
         {t('foot.tag')}
-        <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
+        {phase.kind !== 'stage' && <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>}
         <button type="button" className="foot-link" onClick={openCookieSettings}>{t('foot.cookies')}</button>
         <a className="foot-link" href="/privacy.html">{t('foot.privacy')}</a>
         <a className="foot-link" href="/licensing.html">{t('foot.licensing')}</a>

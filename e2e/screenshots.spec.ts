@@ -6,39 +6,22 @@
  *   npm run build && npx playwright test e2e/screenshots.spec.ts
  */
 import { test } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dismissCookies, killAllFakeHosts, startFakeHost } from './helpers';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screenshots');
-let fakeHost: ChildProcess | undefined;
-test.afterAll(() => { fakeHost?.kill(); });
+test.afterAll(() => { killAllFakeHosts(); });
 test.use({ permissions: ['microphone'] });
-
-async function startFakeHost(testInfo: import('@playwright/test').TestInfo): Promise<string> {
-  const file = (testInfo.config.metadata as { roomCodeFile?: string }).roomCodeFile!;
-  fakeHost = spawn('npx', ['tsx', 'scripts/fake-host.ts'], {
-    env: { ...process.env, ROOM_CODE_FILE: file, BASE: 'http://localhost:8787' },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  fakeHost.stdout!.on('data', () => {});
-  for (let i = 0; i < 30; i++) {
-    try {
-      const c = readFileSync(file, 'utf8').trim();
-      if (c) return c;
-    } catch { /* not written yet */ }
-    await new Promise(r => setTimeout(r, 1000));
-  }
-  throw new Error('fake-host did not write a room code');
-}
 
 test('capture README screens', async ({ page }, testInfo) => {
   mkdirSync(OUT, { recursive: true });
-  const code = await startFakeHost(testInfo);
+  const { code } = await startFakeHost(testInfo);
   const snap = (name: string) => page.screenshot({ path: join(OUT, `${name}.png`) });
 
   // join screen
+  await dismissCookies(page);
   await page.goto(`/${code}`);
   await page.waitForTimeout(1200);
   await snap('stage-join');

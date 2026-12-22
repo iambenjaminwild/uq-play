@@ -8,13 +8,16 @@ type Props = {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onOpenPage: (p: InfoPageId) => void;
+  /** shows the same back button the static pages get — pinned left while a
+   *  sub-page (info overlay) is open */
+  onBack?: () => void;
 };
 
 /** Top bar for the pre-stage screens — same vertical rhythm as the stage's
  *  `.stage-tv-header` so join and stage share one header height. Closed: just
  *  the theme icon and the hamburger. Open: a full-screen menu carrying the
  *  brand and the site links. */
-export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) {
+export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -50,7 +53,17 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
 
   return (
     <>
-      <header className="site-header">
+      <header className={`site-header${onBack ? ' has-back' : ''}`}>
+        {onBack && (
+          <button
+            type="button"
+            className="site-hdr-btn site-back-btn"
+            aria-label={t('page.back')}
+            onClick={onBack}
+          >
+            <Icon name="arrow-left" size={20} />
+          </button>
+        )}
         <div className="site-hdr-actions">
           {themeBtn}
           <button

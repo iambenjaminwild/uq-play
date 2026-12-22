@@ -5,14 +5,14 @@ import type { InfoPageId } from '../components/SiteHeader';
 
 type Props = {
   page: InfoPageId;
-  onBack: () => void;
   /** copies the diagnostics bundle — wired on the Help page only */
   onCopyDiagnostics?: () => void;
 };
 
 /** Static about/help content — opened from the header menu as a scrollable
- *  overlay so the join form underneath keeps its state. */
-export default function InfoPage({ page, onBack, onCopyDiagnostics }: Props) {
+ *  overlay so the join form underneath keeps its state. The back button
+ *  lives in the site header (same one the static pages show). */
+export default function InfoPage({ page, onCopyDiagnostics }: Props) {
   const t = useT();
   return (
     <div
@@ -22,9 +22,6 @@ export default function InfoPage({ page, onBack, onCopyDiagnostics }: Props) {
       aria-label={page === 'about' ? t('page.about.h') : page === 'help' ? t('page.help.h') : t('page.whatsnew.h')}
     >
       <div className="info-page-inner">
-        <button type="button" className="btn secondary info-back" onClick={onBack}>
-          <Icon name="arrow-left" size={15} /> {t('page.back')}
-        </button>
 
         {page === 'whatsnew' ? (
           <>

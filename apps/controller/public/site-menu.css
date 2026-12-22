@@ -36,6 +36,10 @@
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
+/* with a back button the header splits left/right */
+.site-header.has-back {
+  justify-content: space-between;
+}
 .site-brand {
   font-family: var(--font-display, 'Arial Black', 'Segoe UI', system-ui, -apple-system, sans-serif);
   font-style: italic;
