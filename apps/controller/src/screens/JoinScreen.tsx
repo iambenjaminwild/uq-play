@@ -35,12 +35,13 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
   }, []);
 
   // shake the tiles whenever a lookup comes back "no such room"
+  const invalid = preview.kind === 'missing';
   useEffect(() => {
-    if (preview.kind !== 'missing') return;
+    if (!invalid) return;
     setShake(true);
     const t = setTimeout(() => setShake(false), 480);
     return () => clearTimeout(t);
-  }, [preview.kind, code]);
+  }, [invalid, code]);
 
   const setTile = (i: number, ch: string) => {
     setTiles(prev => prev.map((t, j) => (j === i ? ch : t)));
@@ -103,6 +104,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
             maxLength={CODE_LENGTH}
             placeholder="·"
             aria-label={`Letter ${i + 1}`}
+            aria-invalid={invalid || undefined}
           />
         ))}
       </div>
@@ -177,6 +179,14 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
       <button className="btn" type="submit" disabled={!canJoin || joining} style={{ marginTop: 18 }}>
         <Icon name="mic-fill" size={17} /> {joining ? 'Joining…' : 'Join stage'}
       </button>
+
+      {/* mic priming — said BEFORE the browser permission prompt, so the ask
+          isn't a surprise; matches SECURITY.md's pitch-only promise */}
+      <p className="mic-note">
+        Your voice never leaves this phone — only pitch notes cross the
+        network. Headphones help the mic hear you.{' '}
+        <a href="/privacy.html" className="foot-link">Privacy</a>
+      </p>
 
       {onDemo && (
         <button

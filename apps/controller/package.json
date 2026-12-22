@@ -10,12 +10,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@paulmillr/qr": "^0.3.0",
     "@uq-play/protocol": "*",
+    "@uq-stage/shared": "*",
     "bootstrap-icons": "^1.13.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "zod": "^4.1.12",
-    "@uq-stage/shared": "*"
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/react": "^19.2.2",

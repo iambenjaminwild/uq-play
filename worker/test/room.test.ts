@@ -428,3 +428,28 @@ describe('/api/stats', () => {
     expect(stats).toHaveProperty('expiries');
   });
 });
+
+describe('duplicate display names', () => {
+  it('suffixes the newcomer ("Ben" → "Ben 2") and reports it in joined', async () => {
+    const room = await createRoom();
+    const host = await openWs(`/ws/host?code=${room.code}`);
+    const hj = nextMessage(host);
+    host.send(JSON.stringify(envelope('hello', { role: 'host', token: room.hostToken })));
+    await hj;
+
+    const p1 = await openWs(`/ws/phone?code=${room.code}`);
+    const j1 = nextMessage(p1);
+    p1.send(JSON.stringify(envelope('join', { name: 'Ben' })));
+    expect(((await j1) as { payload: { name?: string } }).payload.name).toBe('Ben');
+
+    const p2 = await openWs(`/ws/phone?code=${room.code}`);
+    const j2 = nextMessage(p2);
+    const notice = nextMessage(host);
+    p2.send(JSON.stringify(envelope('join', { name: 'ben' }))); // case-insensitive clash
+    expect(((await j2) as { payload: { name?: string } }).payload.name).toBe('ben 2');
+    // the host hears the resolved name — its roster is unambiguous
+    expect(((await notice) as { payload: { name: string } }).payload.name).toBe('ben 2');
+
+    host.close(); p1.close(); p2.close();
+  });
+});

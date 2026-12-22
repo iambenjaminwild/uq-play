@@ -8,7 +8,7 @@
  *   GET  /ws/phone?code=X     phone WebSocket
  *   everything else           static controller app (Workers Static Assets)
  */
-import { CODE_API_RE, CODE_RE, makeCode } from '@uq-play/protocol';
+import { CODE_API_RE, CODE_PATH_RE, CODE_RE, makeCode } from '@uq-play/protocol';
 import { Room, type Env } from './room';
 import { signHostToken } from './auth';
 import { APP_COMMIT, APP_VERSION } from './version';
@@ -220,12 +220,57 @@ export default {
       return json({ ok: true, service: 'uq-play', version: APP_VERSION, commit: APP_COMMIT, ts: Date.now() });
     }
 
-    // static assets handle everything else (SPA fallback for /<CODE>) —
-    // assets get the security headers too, plus a CSP sized to what the
-    // controller actually loads (self + data/blob images, blob media, wss)
+    /* ---------- join deep-link head rewrite (/<CODE>) ----------
+     * WhatsApp/iMessage unfurl the invite URL before anyone loads the app —
+     * a generic "UQ STAGE" card tells them nothing. Serve the SPA index with
+     * room-specific <title>/OG tags: "Join Ben's Stage". Rooms that 404 fall
+     * through to the generic card. */
+    const joinMatch = CODE_PATH_RE.exec(path);
+    if (joinMatch && req.method === 'GET') {
+      const code = joinMatch[1]!;
+      let hostName: string | null = null;
+      const r = await roomStub(env, code).fetch('https://do.internal/internal/info');
+      if (r.ok) hostName = ((await r.json().catch(() => ({}))) as { hostName?: string }).hostName ?? null;
+      const assetRes = await env.ASSETS.fetch(req);
+      const res = new Response(assetRes.body, assetRes);
+      for (const [k, v] of Object.entries(ASSET_HDRS)) res.headers.set(k, v);
+      return rewriteJoinHead(res, code, hostName, url.origin);
+    }
+
+    // static assets handle everything else — they get the security headers
+    // too, plus a CSP sized to what the controller actually loads (self +
+    // data/blob images, blob media, wss)
     const assetRes = await env.ASSETS.fetch(req);
     const res = new Response(assetRes.body, assetRes);
     for (const [k, v] of Object.entries(ASSET_HDRS)) res.headers.set(k, v);
     return res;
   },
 } satisfies ExportedHandler<Env>;
+
+function escAttr(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Swap the generic join-page head for room-specific title + OG/Twitter meta. */
+function rewriteJoinHead(res: Response, code: string, hostName: string | null, origin: string): Response {
+  const title = hostName ? `Join ${hostName}’s Stage` : 'Join the Stage — UQ STAGE';
+  const desc = hostName
+    ? `${hostName} is hosting karaoke — grab the mic from your phone, no app needed. Room code ${code}.`
+    : 'Join a UQ STAGE karaoke room from your phone — no app, no install.';
+  const meta =
+    `<meta property="og:type" content="website">` +
+    `<meta property="og:title" content="${escAttr(title)}">` +
+    `<meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:url" content="${escAttr(`${origin}/${code}`)}">` +
+    `<meta name="twitter:card" content="summary">` +
+    `<meta name="twitter:title" content="${escAttr(title)}">` +
+    `<meta name="twitter:description" content="${escAttr(desc)}">`;
+  return new HTMLRewriter()
+    .on('title', {
+      element(e) { e.setInnerContent(title); },
+    })
+    .on('head', {
+      element(e) { e.append(meta, { html: true }); },
+    })
+    .transform(res);
+}

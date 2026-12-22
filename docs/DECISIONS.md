@@ -28,3 +28,5 @@
 | 24 | **Lock + PIN live in the Room DO, set via `settings`** | admission is a relay concern (it gates joins anyway); the host toggles over its existing socket — no extra HTTP surface, and policy survives a host reconnect inside the grace |
 | 25 | **PIN errors don't close the socket** | a typo'd PIN mustn't cost a reconnect cycle; `bad-pin` is the only admission error left open for retry — `room-locked` closes 4403 because there's nothing to retry |
 | 26 | **`/api/stats` = aggregate counters in a `__stats__` DO, bearer-gated** | usage signal (rooms/day, join-failure causes) without per-room data worth protecting; fire-and-forget `report()` keeps stats off the hot path; no token → 503 not 200-with-nothing |
+| 27 | **All paths run_worker_first** | `/<CODE>` needs the OG head rewrite for link unfurls — and it surfaced that `ASSET_HDRS` never applied to static files at all (they bypassed the worker); one `/*` rule closes both |
+| 28 | **Name dedupe lives in the DO, suffixes on write** | the relay owns seat state — suffixing there means `player-joined`, `joined`, and every roster downstream agree without host involvement |

@@ -10,9 +10,11 @@
  *   clear full-screen messages on fatal close codes (room closed /
  *   room full / removed). The seat + screen are preserved otherwise.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import '@uq-stage/shared/stage.css';
+import { encodeQR } from '@paulmillr/qr';
 import { Icon } from '../components/Icon';
+import { roomUrl } from '../config';
 import { ask } from '@uq-stage/shared';
 import type { RelaySocket } from '@uq-stage/shared';
 import type { RoomInfo } from '../lib/useRoomPreview';
@@ -69,6 +71,9 @@ export default function StageController({ room, name, socket, onLeave, theme, th
   const [fatal, setFatal] = useState<string | null>(() => fatalMessage(socket.status, socket.statusDetail));
   const [discAt, setDiscAt] = useState<number | null>(socket.connected ? null : Date.now());
   const [now, setNow] = useState(Date.now());
+  const [rtt, setRtt] = useState<number | null>(null);
+  const [amSinging, setAmSinging] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const songsRef = useRef<Song[]>([]);
 
   // inject the socket into the ported code's getSocket()/api transport
@@ -114,8 +119,11 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     };
     // host closed the stage on the TV — active:false is the only close
     // signal; the socket itself may stay up briefly for the reconnect grace
-    const onState = (st: { active?: boolean }) => {
+    const onState = (st: { active?: boolean; phase?: string; activeSingers?: { playerId?: string }[] }) => {
       if (st && st.active === false) setFatal('The host closed the stage.');
+      const pid = socket.id;
+      setAmSinging(!!pid && (st?.phase === 'singing' || st?.phase === 'countdown')
+        && !!st?.activeSingers?.some(s => s.playerId === pid));
     };
     socket.on('connect', onConn);
     socket.on('disconnect', onDisc);
@@ -132,6 +140,21 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       socket.off('stage:state', onState);
     };
   }, [socket]);
+
+  // round-trip time for the signal chip — relay:pong fires with ms
+  useEffect(() => {
+    const onPong = (ms: number) => setRtt(ms);
+    socket.on('relay:pong', onPong);
+    return () => { socket.off('relay:pong', onPong); };
+  }, [socket]);
+
+  // pull-to-refresh / stray back-nav would cut a live mic — guard it
+  useEffect(() => {
+    if (!amSinging) return;
+    const guard = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [amSinging]);
 
   // ticking clock while disconnected — drives the escalate-to-overlay timer
   useEffect(() => {
@@ -304,6 +327,64 @@ export default function StageController({ room, name, socket, onLeave, theme, th
         </div>
       )}
       <StagePhone songs={lib.songs} onClose={onLeave} theme={theme} themePref={themePref} onToggleTheme={onToggleTheme} onThemePref={onThemePref} />
+
+      <SignalChip rtt={rtt} connected={connected} />
+      <button
+        type="button"
+        className="invite-fab"
+        aria-label="Invite friends to this room"
+        onClick={() => setInviteOpen(true)}
+      >
+        <Icon name="people-fill" size={20} />
+      </button>
+      {inviteOpen && <InviteSheet room={room} onClose={() => setInviteOpen(false)} />}
+    </div>
+  );
+}
+
+/** Tiny RTT gauge — three bars drop as latency climbs (good <80, ok <200). */
+function SignalChip({ rtt, connected }: { rtt: number | null; connected: boolean }) {
+  const bars = !connected || rtt == null ? 0 : rtt < 80 ? 3 : rtt < 200 ? 2 : 1;
+  return (
+    <span
+      className={`sig-chip bars-${bars}`}
+      role="status"
+      aria-label={rtt == null ? 'Measuring connection…' : `${rtt} ms to the stage`}
+      title={rtt == null ? 'Measuring…' : `${rtt} ms to the stage`}
+    >
+      <span /><span /><span />
+    </span>
+  );
+}
+
+/** QR + native share sheet — bring friends in without walking to the TV. */
+function InviteSheet({ room, onClose }: { room: RoomInfo; onClose: () => void }) {
+  const url = roomUrl(room.code);
+  const qr = useMemo(() => encodeQR(url, 'svg'), [url]);
+  const [copied, setCopied] = useState(false);
+  const share = () =>
+    void navigator.share?.({ title: `${room.hostName}’s Stage`, text: `Join ${room.hostName}’s Stage`, url })
+      .catch(() => {});
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* clipboard denied */ }
+  };
+  return (
+    <div className="invite-backdrop" role="presentation" onClick={onClose}>
+      <div className="invite-sheet card" role="dialog" aria-label="Invite friends" onClick={e => e.stopPropagation()}>
+        <p className="eyebrow">Invite friends</p>
+        <h2 className="center" style={{ marginTop: 8 }}>Scan or share the code</h2>
+        <div className="invite-qr" dangerouslySetInnerHTML={{ __html: qr }} />
+        <p className="invite-code">{room.code}</p>
+        {typeof navigator.share === 'function' && (
+          <button type="button" className="btn" onClick={share}>
+            <Icon name="box-arrow-right" size={16} /> Share link…
+          </button>
+        )}
+        <button type="button" className="btn secondary" onClick={copy}>
+          <Icon name="clipboard" size={16} /> {copied ? 'Copied!' : 'Copy link'}
+        </button>
+        <button type="button" className="foot-link" onClick={onClose}>Close</button>
+      </div>
     </div>
   );
 }

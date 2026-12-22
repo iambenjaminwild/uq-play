@@ -24,8 +24,9 @@
     "binding": "ASSETS",
     // join deep links (/<CODE>) must serve index.html
     "not_found_handling": "single-page-application",
-    // /api/* and /ws/* always hit the Worker first, never assets
-    "run_worker_first": ["/api/*", "/ws/*"]
+    // every request hits the Worker first — /api + /ws are routed there, and
+    // /<CODE> join links get an OG-tag rewrite before the SPA asset is served
+    "run_worker_first": ["/*"]
   },
 
   "durable_objects": {
