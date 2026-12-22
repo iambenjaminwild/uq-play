@@ -1,3 +1,3 @@
 /** Regenerated at deploy time by scripts/gen-version.mjs — 'dev' in trees. */
 export const APP_VERSION = '0.3.5';
-export const APP_COMMIT = 'd94369b';
+export const APP_COMMIT = '918c0a8';
