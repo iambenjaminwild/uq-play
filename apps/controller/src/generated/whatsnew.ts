@@ -3,7 +3,11 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.5",
     "commits": [
+      "Stop killing the host socket on oversized messages",
+      "Header back button on sub-pages + hide version during gameplay",
+      "Sync: cheerEnabled field parity in stage-shared api.ts",
       "Sync uq ce5ad28: smart playlists + shake-to-cheer",
+      "PIN brute-force hardening + card copy fix",
       "Release notes automation: CHANGELOG.md generator + tag-push workflow",
       "Per-seat DO storage + serialized joins + load/chaos harness",
       "README logo: current UQ STAGE wordmark + light variant",
@@ -13,11 +17,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Join card logo spacing; diagnostics moved into the Help page",
       "Menu ALPHA tag + build info, invite-sheet swipe-down, page transitions",
       "SEO discovery files: robots.txt, sitemap.xml, llms.txt",
-      "Stage chrome: share + mode-options in header, theme-safe static pages",
-      "i18n scaffolding: typed en dictionary + t()/useT() + key-coverage test (#35)",
-      "Header on every menu page: info overlays sit below the bar, static pages get the same bar+menu (external site-menu.js for CSP); join logo restored, theme button next to hamburger (#34)",
-      "Header: icon-only bar (theme + hamburger); menu opens as a full-screen brand page (#33)",
-      "Header bar + hamburger nav: About/Help pages, theme control, privacy links (#32)"
+      "Stage chrome: share + mode-options in header, theme-safe static pages"
     ]
   },
   {
