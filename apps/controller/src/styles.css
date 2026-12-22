@@ -145,6 +145,24 @@ body {
   place-items: center;
 }
 
+/* ---------- page / overlay transitions ---------- */
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menu-out { to { opacity: 0; transform: translateY(10px); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+
+.card { animation: page-in .3s ease-out both; }
+.info-page { animation: page-in .24s ease-out both; }
+.stage-phone { animation: fade-in .28s ease-out both; }
+.invite-backdrop { animation: fade-in .2s ease-out both; }
+.invite-sheet { animation: sheet-in .24s cubic-bezier(.2, .9, .3, 1) both; }
+.invite-grabber {
+  width: 38px; height: 4px; border-radius: 2px;
+  background: var(--border); margin: -2px auto 10px;
+}
+/* so a mid-drag release can't leave the sheet half-translated */
+.invite-sheet { touch-action: pan-x pan-y; }
+
 /* full-screen menu — the bar carries no logo when closed; the brand lives
    inside the opened menu instead */
 .site-menu-full {
@@ -155,6 +173,25 @@ body {
   display: flex;
   flex-direction: column;
   overscroll-behavior: contain;
+  animation: page-in .22s ease-out both;
+}
+.site-menu-full.closing { animation: menu-out .17s ease-in both; }
+.site-menu-body > * { animation: page-in .3s ease-out both; }
+.site-menu-body > *:nth-child(2) { animation-delay: .05s; }
+.site-menu-body > *:nth-child(3) { animation-delay: .1s; }
+.site-menu-body > *:nth-child(4) { animation-delay: .15s; }
+.site-menu-body > *:nth-child(5) { animation-delay: .2s; }
+.site-menu-body > *:nth-child(6) { animation-delay: .25s; }
+.site-brand-row { display: flex; align-items: center; gap: 12px; }
+.site-alpha {
+  font-size: .62rem; font-weight: 900; letter-spacing: .14em;
+  color: var(--accent-end); border: 1px solid var(--accent-end);
+  border-radius: 4px; padding: 3px 6px;
+}
+.site-menu-foot {
+  margin-top: 30px; text-align: center;
+  font-size: .72rem; font-weight: 600; color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .site-menu-top {
   display: flex;
@@ -179,7 +216,7 @@ body {
   margin: 0 auto;
   padding: 24px 26px;
 }
-.site-menu-body .site-brand { margin-bottom: 30px; }
+.site-menu-body .site-brand-row { margin-bottom: 30px; }
 .site-menu-item {
   display: flex;
   align-items: center;

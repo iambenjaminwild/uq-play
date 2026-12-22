@@ -17,15 +17,22 @@ type Props = {
 export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const firstItem = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
+
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(() => { setOpen(false); setClosing(false); }, 170);
+  };
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
     firstItem.current?.focus();
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const page = (p: InfoPageId) => { setOpen(false); onOpenPage(p); };
 
@@ -59,7 +66,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
       </header>
 
       {open && (
-        <nav className="site-menu-full" aria-label="Site menu">
+        <nav className={`site-menu-full${closing ? ' closing' : ''}`} aria-label="Site menu">
           <div className="site-menu-top">
             <div className="site-hdr-actions">
               {themeBtn}
@@ -67,16 +74,19 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
                 type="button"
                 className="site-hdr-btn"
                 aria-label={t('menu.close')}
-                onClick={() => setOpen(false)}
+                onClick={close}
               >
                 <Icon name="x-lg" size={20} />
               </button>
             </div>
           </div>
           <div className="site-menu-body">
-            <div className="site-brand" aria-label="UQ STAGE">
-              <span className="wq">UQ</span>
-              <span className="ws">STAGE</span>
+            <div className="site-brand-row">
+              <div className="site-brand" aria-label="UQ STAGE">
+                <span className="wq">UQ</span>
+                <span className="ws">STAGE</span>
+              </div>
+              <span className="site-alpha">ALPHA</span>
             </div>
             <button
               type="button"
@@ -95,6 +105,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
             <a className="site-menu-item" href="/licensing.html">
               <Icon name="file-text" size={20} /> {t('menu.licensing')}
             </a>
+            <div className="site-menu-foot">v{__APP_VERSION__} · {__APP_COMMIT__}</div>
           </div>
         </nav>
       )}

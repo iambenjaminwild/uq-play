@@ -376,21 +376,48 @@ function SignalChip({ rtt, connected }: { rtt: number | null; connected: boolean
   );
 }
 
-/** QR + native share sheet — bring friends in without walking to the TV. */
+/** QR + native share sheet — bring friends in without walking to the TV.
+ *  Swipe down (or tap the backdrop) to dismiss. */
 function InviteSheet({ room, onClose }: { room: RoomInfo; onClose: () => void }) {
   const t = useT();
   const url = roomUrl(room.code);
   const qr = useMemo(() => encodeQR(url, 'svg'), [url]);
   const [copied, setCopied] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const dragStart = useRef<number | null>(null);
   const share = () =>
     void navigator.share?.({ title: `${room.hostName}’s Stage`, text: t('stage.invite.shareTitle', { name: room.hostName }), url })
       .catch(() => {});
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* clipboard denied */ }
   };
+  const onTouchStart = (e: React.TouchEvent) => { dragStart.current = e.touches[0].clientY; };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (dragStart.current == null) return;
+    setDragY(Math.max(0, e.touches[0].clientY - dragStart.current));
+  };
+  const onTouchEnd = () => {
+    if (dragY > 90) { onClose(); return; }
+    setDragY(0);
+    dragStart.current = null;
+  };
   return (
     <div className="invite-backdrop" role="presentation" onClick={onClose}>
-      <div className="invite-sheet card" role="dialog" aria-label={t('stage.invite.h')} onClick={e => e.stopPropagation()}>
+      <div
+        className="invite-sheet card"
+        role="dialog"
+        aria-label={t('stage.invite.h')}
+        onClick={e => e.stopPropagation()}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        style={{
+          transform: dragY ? `translateY(${dragY}px)` : undefined,
+          opacity: dragY ? Math.max(0.4, 1 - dragY / 300) : undefined,
+          transition: dragStart.current == null ? 'transform .18s ease-out, opacity .18s ease-out' : 'none',
+        }}
+      >
+        <div className="invite-grabber" />
         <p className="eyebrow">{t('stage.invite.h')}</p>
         <h2 className="center" style={{ marginTop: 8 }}>{t('stage.invite.sub')}</h2>
         <div className="invite-qr" dangerouslySetInnerHTML={{ __html: qr }} />
