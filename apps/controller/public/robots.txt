@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# room codes (/ABCD) are join links — the join page is the indexable surface
+Disallow: /ws/
+Disallow: /api/
+
+Sitemap: https://play.benjaminwild.co.uk/sitemap.xml

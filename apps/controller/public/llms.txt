@@ -1,0 +1,23 @@
+# UQ PLAY
+
+> UQ PLAY is the hosted phone client for UQ STAGE karaoke rooms — singers join
+> from a phone browser with a 4-letter room code, no app install. Audio is
+> analysed on-device into pitch notes; the voice never leaves the phone.
+
+## Pages
+
+- [/](https://play.benjaminwild.co.uk/) — join screen: enter a room code + name.
+- [/demo](https://play.benjaminwild.co.uk/demo) — scripted 90-second demo of
+  the stage controller UI against a fake host.
+- [/privacy.html](https://play.benjaminwild.co.uk/privacy.html) — plain-language
+  privacy notes (mic handling, what the relay sees).
+- [/licensing.html](https://play.benjaminwild.co.uk/licensing.html) — licensing
+  notes for the hosted service.
+
+## Product
+
+- UQ PLAY is the internet-relayed sibling of UltraQueue
+  (https://ultraqueue.benjaminwild.co.uk) — a local-network karaoke stage app.
+- Source: https://github.com/iambenjaminwild/uq-play
+- The phone speaks a documented WebSocket relay protocol to a host running the
+  UQ app; protocol details are in the repo docs.
