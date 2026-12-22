@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f0d1a">
+<title>Privacy — UQ STAGE</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.65 -apple-system, 'Segoe UI', system-ui, sans-serif; background: #0f0d1a; color: #d7d3e8; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 24px; color: #fff; letter-spacing: .02em; }
+  h2 { font-size: 16px; color: #fff; margin: 28px 0 6px; }
+  p, li { color: #b8b3cc; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0 4px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #2b2840; vertical-align: top; }
+  th { color: #fff; }
+  a { color: #7cc4ff; }
+  .back { display: inline-block; margin-bottom: 20px; text-decoration: none; }
+  .tag { display: inline-block; background: #1e1a33; border: 1px solid #2b2840; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #9a94b8; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Back to UQ STAGE</a>
+  <span class="tag">Privacy</span>
+  <h1>What your phone shares</h1>
+  <p>UQ STAGE turns a phone into the karaoke mic for a friend's living-room
+  session. It asks for the microphone and a display name, so here is the
+  plain version of what happens to both.</p>
+
+  <h2>The microphone</h2>
+  <p><strong>Your voice never leaves your phone.</strong> The mic is analysed
+  on-device into pitch notes — a note value and a confidence score, a few
+  times per second. Those tiny frames are the only microphone-derived data
+  that crosses the network, and they go to the host's session so the game
+  can score your singing. No audio is recorded, streamed, or stored by the
+  relay.</p>
+
+  <h2>What we do see</h2>
+  <table>
+    <tr><th>Thing</th><th>Where it goes</th><th>How long</th></tr>
+    <tr><td>Display name + avatar pick</td><td>Relay → the host's screen</td><td>Until the room closes (max 12h)</td></tr>
+    <tr><td>Game actions (queue adds, votes)</td><td>Relay → the host</td><td>Until the room closes</td></tr>
+    <tr><td>Pitch frames while you sing</td><td>Relay → the host for scoring</td><td>Transient — used to score, then gone</td></tr>
+    <tr><td>Your seat token</td><td>Stored in your phone's localStorage</td><td>Until the room expires; survives refreshes</td></tr>
+    <tr><td>Connection metadata (IP, timestamps)</td><td>Cloudflare edge logs</td><td>Standard platform retention</td></tr>
+  </table>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>No accounts, no email, no tracking pixels.</li>
+    <li>No sale or sharing of personal data — there isn't much to sell.</li>
+    <li>No permanent identifiers — rooms, seats and tokens all expire.</li>
+  </ul>
+
+  <h2>Cookies</h2>
+  <p>Only essential storage is used — theme preference, your seat token, and
+  your consent choice (managed from the Cookies link in the footer). Nothing
+  tracks you across sites.</p>
+
+  <h2>Questions</h2>
+  <p>This is a personal project by Benjamin Wild. Spot something off?
+  <a href="https://github.com/iambenjaminwild/uq-play/issues">Open an issue</a>.</p>
+</main>
+</body>
+</html>

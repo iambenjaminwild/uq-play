@@ -35,12 +35,13 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
   }, []);
 
   // shake the tiles whenever a lookup comes back "no such room"
+  const invalid = preview.kind === 'missing';
   useEffect(() => {
-    if (preview.kind !== 'missing') return;
+    if (!invalid) return;
     setShake(true);
     const t = setTimeout(() => setShake(false), 480);
     return () => clearTimeout(t);
-  }, [preview.kind, code]);
+  }, [invalid, code]);
 
   const setTile = (i: number, ch: string) => {
     setTiles(prev => prev.map((t, j) => (j === i ? ch : t)));
@@ -103,6 +104,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
             maxLength={CODE_LENGTH}
             placeholder="·"
             aria-label={`Letter ${i + 1}`}
+            aria-invalid={invalid || undefined}
           />
         ))}
       </div>

@@ -72,6 +72,9 @@ export type JoinPayload = z.infer<typeof JoinPayload>;
 export const JoinedPayload = z.object({
   playerId: zPlayerId,
   playerToken: z.string(),
+  /** the resolved seat name — may differ from the requested `join.name`
+   *  (the relay suffixes duplicates: "Ben" → "Ben 2") */
+  name: z.string().optional(),
   /** whether the host socket is currently authed (phones) */
   hostOnline: z.boolean().optional(),
   room: z.object({

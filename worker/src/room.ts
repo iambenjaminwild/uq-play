@@ -75,6 +75,18 @@ interface SeatInfo {
   lastSeen: number;
 }
 
+/** Two guests may pick the same display name — suffix the newcomer
+ *  ("Ben" → "Ben 2") so the host's roster and scoring stay unambiguous.
+ *  Case-insensitive comparison against live seats only. */
+function dedupeName(name: string, seats: Map<string, SeatInfo>): string {
+  const taken = new Set([...seats.values()].map(s => s.name.trim().toLowerCase()));
+  if (!taken.has(name.trim().toLowerCase())) return name;
+  for (let i = 2; ; i++) {
+    const candidate = `${name} ${i}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
 /** host-outage grace: phones see host-status online:false and seats stay,
  *  the room only dies if the host stays silent this long */
 const HOST_GRACE_MS = 5 * 60_000;
@@ -471,6 +483,7 @@ export class Room extends DurableObject<Env> {
           } else {
             sendJson(ws, errorEnvelope('bad-auth', 'seat token invalid — joining as new player'));
             playerId = this.newPlayerId(seats);
+            name = dedupeName(name, seats);
             seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
           }
         } else {
@@ -508,6 +521,7 @@ export class Room extends DurableObject<Env> {
             return;
           }
           playerId = this.newPlayerId(seats);
+          name = dedupeName(name, seats);
           seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
           this.report('phone.seated');
         }
@@ -521,6 +535,7 @@ export class Room extends DurableObject<Env> {
         sendJson(ws, envelope('joined', {
           playerId,
           playerToken,
+          name,
           hostOnline: !!host,
           room: { code: info.code, hostName: info.hostName, maxPlayers: info.maxPhones },
         }));

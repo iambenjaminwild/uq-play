@@ -160,6 +160,7 @@ export default function App() {
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
         <button type="button" className="foot-link" onClick={copyDiagnostics}>Diagnostics</button>
         <button type="button" className="foot-link" onClick={openCookieSettings}>Cookies</button>
+        <a className="foot-link" href="/privacy.html">Privacy</a>
         <a className="foot-link" href="/licensing.html">Licensing</a>
       </div>
 

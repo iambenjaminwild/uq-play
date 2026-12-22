@@ -2275,6 +2275,10 @@ display: flex;
 }
 
 @media (max-width: 760px) {
+.stage-phone .fab-row {
+z-index: 46;
+}
+
 .stage-phone .mini-player {
 left: 0;
     right: 0;
