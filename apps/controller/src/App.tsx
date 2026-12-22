@@ -29,6 +29,15 @@ function codeFromPath(): string | null {
   return CODE_PATH_RE.exec(location.pathname)?.[1] ?? null;
 }
 
+function Wordmark() {
+  return (
+    <div className="wordmark" aria-label="UQ STAGE">
+      <span className="wq">UQ</span>
+      <span className="ws">STAGE</span>
+    </div>
+  );
+}
+
 export default function App() {
   const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
     const saved = localStorage.getItem('uqtheme');
@@ -43,6 +52,25 @@ export default function App() {
   });
   const socketRef = useRef<RelaySocket | null>(null);
   const [infoPage, setInfoPage] = useState<InfoPageId | null>(null);
+
+  // menu pages are hash-routable (#/about, #/help) so the static pages
+  // (privacy/licensing) can deep-link into them
+  useEffect(() => {
+    const onHash = () => {
+      const h = location.hash;
+      setInfoPage(h === '#/about' ? 'about' : h === '#/help' ? 'help' : null);
+    };
+    onHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const closeInfoPage = useCallback(() => {
+    if (location.hash === '#/about' || location.hash === '#/help') {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    setInfoPage(null);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -133,7 +161,7 @@ export default function App() {
       )}
 
       <div className="shell">
-
+        {phase.kind === 'join' && <Wordmark />}
         {phase.kind === 'join' && (
           <JoinScreen
             prefill={phase.prefill}
@@ -161,7 +189,7 @@ export default function App() {
           </Suspense>
         )}
       </div>
-      {infoPage && <InfoPage page={infoPage} onBack={() => setInfoPage(null)} />}
+      {infoPage && <InfoPage page={infoPage} onBack={closeInfoPage} />}
       <div className="foot">
         UQ STAGE — your phone is the mic
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
