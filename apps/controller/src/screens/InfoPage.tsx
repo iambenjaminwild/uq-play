@@ -5,11 +5,13 @@ import type { InfoPageId } from '../components/SiteHeader';
 type Props = {
   page: InfoPageId;
   onBack: () => void;
+  /** copies the diagnostics bundle — wired on the Help page only */
+  onCopyDiagnostics?: () => void;
 };
 
 /** Static about/help content — opened from the header menu as a scrollable
  *  overlay so the join form underneath keeps its state. */
-export default function InfoPage({ page, onBack }: Props) {
+export default function InfoPage({ page, onBack, onCopyDiagnostics }: Props) {
   const t = useT();
   return (
     <div className="info-page" role="dialog" aria-modal="true" aria-label={page === 'about' ? t('page.about.h') : t('page.help.h')}>
@@ -39,6 +41,18 @@ export default function InfoPage({ page, onBack }: Props) {
             <p>{t('page.help.p2')}</p>
             <h3>{t('page.help.h3')}</h3>
             <p>{t('page.help.p3')}</p>
+            <h3>{t('page.help.h4')}</h3>
+            <p>{t('page.help.p4')}</p>
+            <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+              {onCopyDiagnostics && (
+                <button type="button" className="btn secondary" onClick={onCopyDiagnostics}>
+                  <Icon name="clipboard" size={15} /> {t('page.help.diag')}
+                </button>
+              )}
+              <a className="btn secondary" href="https://github.com/iambenjaminwild/uq-play/issues">
+                <Icon name="bug" size={15} /> {t('page.help.report')}
+              </a>
+            </p>
           </>
         )}
       </div>
