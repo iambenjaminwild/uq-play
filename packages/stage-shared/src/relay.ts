@@ -13,6 +13,7 @@
  * - emits parsed protocol messages to subscribers
  */
 import {
+  MAX_INBOUND_MESSAGE_BYTES,
   envelope,
   parseMessage,
   type Envelope,
@@ -171,7 +172,9 @@ export class RelayClient {
       // deadline armed by the last heartbeat ping
       window.clearTimeout(this.pongTimer);
       this.pongTimer = 0;
-      const parsed = parseMessage(typeof ev.data === 'string' ? ev.data : '');
+      // inbound bound is generous: state/res fan-out can legitimately carry
+      // photo avatars and proxied REST bodies past the phone send cap
+      const parsed = parseMessage(typeof ev.data === 'string' ? ev.data : '', MAX_INBOUND_MESSAGE_BYTES);
       if (!parsed.ok) return;
       const msg = parsed.msg;
       if (msg.type === 'joined') {
