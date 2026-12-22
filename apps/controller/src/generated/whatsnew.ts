@@ -3,6 +3,10 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.5",
     "commits": [
+      "Release notes automation: CHANGELOG.md generator + tag-push workflow",
+      "Per-seat DO storage + serialized joins + load/chaos harness",
+      "README logo: current UQ STAGE wordmark + light variant",
+      "What's new menu page (build-time changelog) + privacy data map",
       "Chrome sharing + request-budget hardening",
       "Share-card short links: KV store + /c/<id> unfurl page + Copy link button",
       "Join card logo spacing; diagnostics moved into the Help page",
@@ -13,11 +17,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Header on every menu page: info overlays sit below the bar, static pages get the same bar+menu (external site-menu.js for CSP); join logo restored, theme button next to hamburger (#34)",
       "Header: icon-only bar (theme + hamburger); menu opens as a full-screen brand page (#33)",
       "Header bar + hamburger nav: About/Help pages, theme control, privacy links (#32)",
-      "Page speed: lazy StageController + demo, join prefetch, CI size budget (#31)",
-      "UX quick wins: a11y, invite share, privacy, OG join cards, name dedupe (#29)",
-      "ci: move pinned uq ref out of ci.yml into ./UQ_REF (#27)",
-      "Room admission policy: host lock + join PIN, plus /api/stats (#28)",
-      "Relay + DO reliability pass for party conditions (#26)"
+      "Page speed: lazy StageController + demo, join prefetch, CI size budget (#31)"
     ]
   },
   {
