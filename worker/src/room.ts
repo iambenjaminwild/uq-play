@@ -67,7 +67,10 @@ interface RoomInfo {
   roomId?: string;
   /** host-set admission policy — see the `settings` message */
   locked?: boolean;
+  /** legacy plaintext PIN — migrated to pinHash on first read */
   pin?: string;
+  /** SHA-256(`${code}:${pin}`) hex — never the raw PIN */
+  pinHash?: string;
 }
 
 interface SeatInfo {
@@ -108,6 +111,36 @@ const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
 /** per-IP seat cap scales with the room — parties on one Wi-Fi are the norm —
  *  floor of 8, else half the room's maxPhones */
 const MIN_SEATS_PER_IP = 8;
+
+/* ---------- PIN admission hardening ---------- */
+
+/** PINs are never stored or compared in plaintext — a wrong guess shouldn't
+ *  hand the relay a copy of the real code. Salted with the room code so a
+ *  precomputed digest is useless across rooms. */
+async function pinDigest(code: string, pin: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${code}:${pin}`));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** constant-time string compare — the early-exit of !== would leak how much
+ *  of the digest matched */
+function digestMatches(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+interface PinFailTrack { n: number; until: number }
+
+/** escalating lockout — a 4-digit PIN has 10k values; without this the
+ *  per-socket token bucket alone brute-forces one in ~7 minutes */
+function pinLockMs(failures: number): number {
+  if (failures >= 15) return 10 * 60_000;
+  if (failures >= 10) return 2 * 60_000;
+  if (failures >= 5) return 30_000;
+  return 0;
+}
 const DEFAULT_MAX_PHONES = 32;
 /** name of the one DO instance that aggregates /api/stats counters */
 const STATS_DO_NAME = '__stats__';
@@ -147,6 +180,10 @@ export class Room extends DurableObject<Env> {
   private lastHostMsgAt = 0;
   /** serializes join handling — see the 'join' case in onPhoneMessage */
   private joinChain: Promise<unknown> = Promise.resolve();
+  /** PIN brute-force counters — per source IP plus a room-wide total, both
+   *  fed into escalating lockouts (see pinLockMs) */
+  private pinFailsByIp = new Map<string, PinFailTrack>();
+  private roomPinFails: PinFailTrack = { n: 0, until: 0 };
   private lastHostMsgFlushed = 0;
 
   /* ---------- storage helpers ---------- */
@@ -163,7 +200,14 @@ export class Room extends DurableObject<Env> {
   }
 
   private async info(): Promise<RoomInfo | null> {
-    return (await this.ctx.storage.get<RoomInfo>('info')) ?? null;
+    const info = (await this.ctx.storage.get<RoomInfo>('info')) ?? null;
+    // migrate legacy plaintext PINs — hash and persist once
+    if (info?.pin !== undefined) {
+      if (info.pin) info.pinHash = await pinDigest(info.code, info.pin);
+      delete info.pin;
+      await this.ctx.storage.put('info', info);
+    }
+    return info;
   }
 
   private async seats(): Promise<Map<string, SeatInfo>> {
@@ -243,7 +287,7 @@ export class Room extends DurableObject<Env> {
         phones: livePhones,
         maxPhones: info.maxPhones,
         locked: !!info.locked,
-        requiresPin: !!info.pin,
+        requiresPin: !!info.pinHash,
       });
     }
 
@@ -449,9 +493,15 @@ export class Room extends DurableObject<Env> {
         const info = await this.info();
         if (!info) return;
         if (msg.payload.locked !== undefined) info.locked = msg.payload.locked;
-        if (msg.payload.pin !== undefined) info.pin = msg.payload.pin ?? undefined;
+        if (msg.payload.pin !== undefined) {
+          // store the digest, never the PIN — and reset failure counters so a
+          // host rotating the PIN isn't trapped by an attacker's lockout
+          info.pinHash = msg.payload.pin ? await pinDigest(info.code, msg.payload.pin) : undefined;
+          this.pinFailsByIp.clear();
+          this.roomPinFails = { n: 0, until: 0 };
+        }
         await this.ctx.storage.put('info', info);
-        sendJson(ws, envelope('settings', { locked: !!info.locked, pin: info.pin ? 'set' : null }));
+        sendJson(ws, envelope('settings', { locked: !!info.locked, pin: info.pinHash ? 'set' : null }));
         return;
       }
       default:
@@ -578,11 +628,33 @@ export class Room extends DurableObject<Env> {
         ws.close(4403, 'room locked');
         return;
       }
-      if (info.pin && msg.payload.pin !== info.pin) {
-        this.report('join.failed', 'bad-pin');
-        // no close — the phone may retry with the right PIN on this socket
-        sendJson(ws, errorEnvelope('bad-pin', 'wrong room PIN'));
-        return;
+      if (info.pinHash) {
+        // brute-force brakes: per-IP + per-room failure counters with
+        // escalating lockouts (5 misses → 30s, 10 → 2m, 15 → 10m). Without
+        // this the ~24 msg/s bucket walks all 10k PINs in ~7 minutes.
+        const now = Date.now();
+        const ipTrack = this.pinFailsByIp.get(meta.ip ?? 'unknown') ?? { n: 0, until: 0 };
+        if (now < ipTrack.until || now < this.roomPinFails.until) {
+          this.report('join.failed', 'pin-lockout');
+          sendJson(ws, errorEnvelope('rate-limited', 'too many PIN attempts — try again in a moment'));
+          return;
+        }
+        const digest = await pinDigest(info.code, String(msg.payload.pin ?? ''));
+        if (!digestMatches(digest, info.pinHash)) {
+          this.report('join.failed', 'bad-pin');
+          const ipNext = { n: ipTrack.n + 1, until: 0 };
+          ipNext.until = now + pinLockMs(ipNext.n);
+          this.pinFailsByIp.set(meta.ip ?? 'unknown', ipNext);
+          this.roomPinFails.n += 1;
+          const roomLock = pinLockMs(this.roomPinFails.n);
+          if (roomLock) this.roomPinFails.until = now + roomLock;
+          // no close — the phone may retry with the right PIN on this socket
+          sendJson(ws, errorEnvelope('bad-pin', 'wrong room PIN'));
+          return;
+        }
+        // right PIN — this guest is trusted again; the room counter stays
+        // (a successful guess shouldn't unwind an ongoing attack)
+        this.pinFailsByIp.delete(meta.ip ?? 'unknown');
       }
       // caps: room total + per-IP. Count SEATS, not connected sockets —
       // a full room of maxPhones phones must still be able to join;

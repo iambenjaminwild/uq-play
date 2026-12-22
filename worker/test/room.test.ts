@@ -401,6 +401,42 @@ describe('room admission policy (lock + PIN)', () => {
 
     host.close(); p2.close();
   });
+
+  it('PIN brute-force: 5 misses lock the IP (rate-limited) — even the right PIN; host re-setting the PIN resets', async () => {
+    const room = await createRoom();
+    const host = await hostFor(room);
+    const ack = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { pin: '4321' })));
+    await ack;
+
+    const ip = '9.9.9.9';
+    // 5 wrong tries (separate sockets, like a real attacker)
+    for (let i = 0; i < 5; i++) {
+      const p = await openWs(`/ws/phone?code=${room.code}`, ip);
+      const e = nextMessage(p);
+      p.send(JSON.stringify(envelope('join', { name: 'Guesser', pin: '0000' })));
+      expect(((await e) as { payload: { code: string } }).payload.code).toBe('bad-pin');
+      p.close();
+    }
+
+    // locked: even the RIGHT pin from that IP now gets rate-limited
+    const p6 = await openWs(`/ws/phone?code=${room.code}`, ip);
+    const e6 = nextMessage(p6);
+    p6.send(JSON.stringify(envelope('join', { name: 'Guesser', pin: '4321' })));
+    expect(((await e6) as { payload: { code: string } }).payload.code).toBe('rate-limited');
+    p6.close();
+
+    // host re-setting the PIN resets the counters → the guest joins
+    const ack2 = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { pin: '4321' })));
+    await ack2;
+    const p7 = await openWs(`/ws/phone?code=${room.code}`, ip);
+    const j = nextMessage(p7);
+    p7.send(JSON.stringify(envelope('join', { name: 'Guesser', pin: '4321' })));
+    expect(((await j) as { type: string }).type).toBe('joined');
+
+    host.close(); p7.close();
+  });
 });
 
 describe('/api/stats', () => {
