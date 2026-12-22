@@ -1,0 +1,50 @@
+name: release
+
+# On a v* tag: regenerate CHANGELOG.md and open a PR with it, then post the
+# new release notes as a comment on any open "Sync uq …" UQ_REF-bump PR so
+# reviewers see what shipped in that window.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate CHANGELOG.md
+        run: node scripts/changelog.mjs
+      - name: Open changelog PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "changelog/$TAG"
+          git add CHANGELOG.md
+          git commit -m "CHANGELOG for $TAG" || { echo "no changelog diff"; exit 0; }
+          git push -u origin "changelog/$TAG"
+          gh pr create --repo iambenjaminwild/uq-play --base main \
+            --title "CHANGELOG for $TAG" \
+            --body "Regenerated from commit history by \`release.yml\` for **$TAG**." || true
+      - name: Post notes on open UQ_REF sync PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          SECTION=$(awk '/^## '"$TAG"' /{f=1;next} f&&/^## /{exit} f' CHANGELOG.md)
+          [ -z "$SECTION" ] && SECTION="(no kept commits — see git log $TAG)"
+          for PR in $(gh pr list --repo iambenjaminwild/uq-play --state open --search "Sync uq in:title" --json number -q '.[].number'); do
+            gh pr comment "$PR" --repo iambenjaminwild/uq-play \
+              --body "Release **$TAG** tagged. Notes for the tag section:"$'\n\n'"$SECTION"
+          done

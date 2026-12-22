@@ -1,0 +1,71 @@
+# Changelog
+
+Generated from commit history by `scripts/changelog.mjs` (release workflow).
+
+## Unreleased
+
+- README logo: current UQ STAGE wordmark + light variant
+- What's new menu page (build-time changelog) + privacy data map
+- Chrome sharing + request-budget hardening
+- Share-card short links: KV store + /c/<id> unfurl page + Copy link button
+- Join card logo spacing; diagnostics moved into the Help page
+- Menu ALPHA tag + build info, invite-sheet swipe-down, page transitions
+- SEO discovery files: robots.txt, sitemap.xml, llms.txt
+- Stage chrome: share + mode-options in header, theme-safe static pages
+- i18n scaffolding: typed en dictionary + t()/useT() + key-coverage test (#35)
+- Header on every menu page: info overlays sit below the bar, static pages get the same bar+menu (external site-menu.js for CSP); join logo restored, theme button next to hamburger (#34)
+- Header: icon-only bar (theme + hamburger); menu opens as a full-screen brand page (#33)
+- Header bar + hamburger nav: About/Help pages, theme control, privacy links (#32)
+- Page speed: lazy StageController + demo, join prefetch, CI size budget (#31)
+
+## v0.3.5 — 2026-12-22
+
+- UX quick wins: a11y, invite share, privacy, OG join cards, name dedupe (#29)
+- ci: move pinned uq ref out of ci.yml into ./UQ_REF (#27)
+- Room admission policy: host lock + join PIN, plus /api/stats (#28)
+- Relay + DO reliability pass for party conditions (#26)
+- Sync uq v0.4.63 (UQ_REF bump) (#25)
+
+## v0.3.4 — 2026-12-20
+
+- Stage theme settings + remaining dark-mode leaks (#22)
+- Fix sync-uq.yml YAML: dedented multi-line strings broke the workflow (#21)
+
+## v0.3.3 — 2026-12-20
+
+- Stage controller light/dark theme + v0.3.3 (#20)
+- Tournament overhaul: bracket tree, hero card, wizard, phone status line
+- Pin uq drift check to v0.4.58 (code-display fix)
+- Kick controller back to join screen when the host closes the stage
+- Build controller before DO tests — miniflare needs assets.directory to exist
+- Fix drift check + linux CI: stable CSS header path, regenerated lockfile
+- Run CI on all branch pushes so release branches produce required checks
+- Fix name sanitization order; pin uq drift check to v0.4.57; v0.3.1
+- Stage practice mode + voice-range + worst-lines strip (synced from uq)
+- nameRules: strip invisible chars client-side; api type: safeMode
+- docs: licensing page + CONTACT.md; sync docs for stage-shared layout
+- Extract stage client into @uq-stage/shared workspace package
+- feat: demo mode (?demo=1) + synced stage phone improvements
+- CSP via _headers asset file — workers static assets serve before the worker sees the request
+- hardening: CSP on assets, positive-path rate limits, version on /api/health, drift-guard + deploy CI, CSS pruning, dependabot
+- PWA install + 'you're up' queue alerts
+- sync: carry cookie-consent avatar gating as StagePhone patches
+- cookie banner: use surface-2 so it's visible in light mode
+- controller: cookie consent banner + settings, footer version, drop old UQ logo
+- Bug sweep: host rate bucket, req-id rejection, auto-kick + fatal guards
+- stage.css: bigger add-to-queue + icon (synced from uq styles)
+- Phone parity fixes: icon font, carousel sync, auto-kick, keyframes scoping
+- protocol: allow 'host-offline' error code (sent when host socket is temporarily down)
+- fix: phones dying on host blips + relay socket flap guards
+- join + relay polish: code shake, reconnect overlay, faster load
+- fix: room-code entry blocked on the last letter
+- PR4: unit tests, Playwright smoke, stage-emulator fake host
+- PR3: port the real StagePhone controller onto the relay
+- PR2: RelaySocket shim + typed req paths + REQ-PATHS.md
+- PR1: join screen + name field with live room preview
+- Replace emoji with Bootstrap Icons; 4-char codes; room-bound tokens
+- Rebrand to UQ STAGE + light-first visual refresh + custom domain
+- Add controller app shell (join page + mic test)
+- Add docs and CI
+- Add Room Durable Object relay, host auth, and tests
+- Scaffold + versioned wire protocol
