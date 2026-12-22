@@ -504,6 +504,8 @@ export interface StageSettings {
   queueEngine?: 'auto' | 'stage' | 'usdx';
   crowdGamesEnabled?: boolean;
   maxPlayers: number;
+  /** Shake-to-cheer — motion/clap cheers feed the crowd energy meter */
+  cheerEnabled?: boolean;
 }
 
 export interface StageModeVote {
