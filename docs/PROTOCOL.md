@@ -121,7 +121,10 @@ failure counters, so a host rotating the PIN frees a locked-out room.
 
 ## Limits enforced by the Room DO
 
-- **Message size**: 64 KiB max per envelope
+- **Message size**: 64 KiB per envelope for phones, 512 KiB for the host (state
+  broadcasts and `res` payloads can legitimately carry photo avatars). Oversize
+  messages are dropped with a `too-large` error — never a socket close; phones
+  still accrue a strike per oversize message.
 - **Rate**: token bucket ~24 msgs/s per connection; 5 strikes → close 4003
 - **Pitch**: ≤66 msgs/s per phone (over-limit frames dropped silently)
 - **Seats**: `maxPhones` seated players per room (default 32),

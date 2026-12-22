@@ -16,6 +16,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
   CODE_RE,
+  MAX_INBOUND_MESSAGE_BYTES,
   MAX_MESSAGE_BYTES,
   errorEnvelope,
   envelope,
@@ -106,6 +107,12 @@ const BUCKET = { size: 240, refillMs: 10_000 };
  *  ~10Hz stage:live telemetry, and per-phone pitch re-fanout (~70Hz × seats) —
  *  a phone-sized bucket would strike the host mid-song */
 const HOST_BUCKET = { size: 10_000, refillMs: 10_000 };
+/** Hosts are authenticated and legitimately emit fat payloads — a `state`
+ *  broadcast carrying photo avatars, or a `res` proxying a big REST response,
+ *  easily passes the 64 KiB phone cap. Killing the host socket for it took
+ *  the whole night down (every phone saw "stage offline"), so hosts get a
+ *  much bigger budget that only guards DO memory. */
+const HOST_MAX_MESSAGE_BYTES = MAX_INBOUND_MESSAGE_BYTES;
 const MAX_STRIKES = 5;
 const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
 /** per-IP seat cap scales with the room — parties on one Wi-Fi are the norm —
@@ -345,15 +352,29 @@ export class Room extends DurableObject<Env> {
     const meta = (ws.deserializeAttachment() ?? null) as SocketMeta | null;
     if (!meta) { ws.close(1011, 'no meta'); return; }
 
-    if (typeof raw !== 'string' || raw.length > MAX_MESSAGE_BYTES) {
-      return this.strike(ws, meta, errorEnvelope('too-large', `max ${MAX_MESSAGE_BYTES} bytes`), true);
+    const maxBytes = meta.role === 'host' ? HOST_MAX_MESSAGE_BYTES : MAX_MESSAGE_BYTES;
+    if (typeof raw !== 'string' || raw.length > maxBytes) {
+      // Oversize is dropped, never fatal — a legit payload shouldn't end the
+      // night. Phones still burn a strike so a spammer dies at MAX_STRIKES.
+      if (meta.role === 'host') {
+        sendJson(ws, errorEnvelope('too-large', `max ${maxBytes} bytes`));
+        return;
+      }
+      return this.strike(ws, meta, errorEnvelope('too-large', `max ${maxBytes} bytes`), false);
     }
     if (!this.bucketTake(meta)) {
       return this.strike(ws, meta, errorEnvelope('rate-limited', 'slow down'), false);
     }
 
-    const parsed = parseMessage(raw);
+    const parsed = parseMessage(raw, maxBytes);
     if (!parsed.ok) {
+      // A malformed message from the authenticated host drops with an error
+      // echo rather than closing the socket — a host bug shouldn't end the
+      // night. Phone parse failures stay fatal (abuse guard).
+      if (meta.role === 'host') {
+        sendJson(ws, errorEnvelope(parsed.code, parsed.error));
+        return;
+      }
       return this.strike(ws, meta, errorEnvelope(parsed.code, parsed.error), true);
     }
     const msg = parsed.msg;

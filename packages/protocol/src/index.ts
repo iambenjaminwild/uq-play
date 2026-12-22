@@ -37,6 +37,10 @@ export const CODE_API_RE = new RegExp(`^/api/rooms/([${CODE_ALPHABET}]{${CODE_LE
 
 /** Max bytes for a single envelope on the wire. */
 export const MAX_MESSAGE_BYTES = 64 * 1024;
+/** Generous bound for trusted inbound: host→relay (state broadcasts and `res`
+ * payloads legitimately carry photo avatars and proxied REST bodies) and
+ * relay→phone fan-out of the same. Phone→relay stays at MAX_MESSAGE_BYTES. */
+export const MAX_INBOUND_MESSAGE_BYTES = 512 * 1024;
 /** Pitch frame caps — see PitchPayload. */
 export const PITCH_MAX_FPS = 60;
 export const PITCH_BATCH_MS = { min: 50, max: 100 };
@@ -280,15 +284,15 @@ export type ParseResult =
   | { ok: false; code: ErrorPayload['code']; error: string };
 
 /** Validate an envelope + its payload. Never throws. */
-export function parseMessage(raw: string | ArrayBufferLike): ParseResult {
+export function parseMessage(raw: string | ArrayBufferLike, maxBytes = MAX_MESSAGE_BYTES): ParseResult {
   let text: string;
   try {
     text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw);
   } catch {
     return { ok: false, code: 'bad-envelope', error: 'not decodable' };
   }
-  if (text.length > MAX_MESSAGE_BYTES) {
-    return { ok: false, code: 'too-large', error: `message exceeds ${MAX_MESSAGE_BYTES} bytes` };
+  if (text.length > maxBytes) {
+    return { ok: false, code: 'too-large', error: `message exceeds ${maxBytes} bytes` };
   }
   let json: unknown;
   try {
