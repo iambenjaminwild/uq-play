@@ -308,3 +308,123 @@ describe('Room DO', () => {
     expect((await info()).status).toBe(404);
   });
 });
+
+describe('room admission policy (lock + PIN)', () => {
+  async function hostFor(room: { code: string; hostToken: string }) {
+    const host = await openWs(`/ws/host?code=${room.code}`);
+    const hj = nextMessage(host);
+    host.send(JSON.stringify(envelope('hello', { role: 'host', token: room.hostToken })));
+    await hj;
+    return host;
+  }
+
+  it('locked room rejects new joins with room-locked + 4403, unlock restores them', async () => {
+    const room = await createRoom();
+    const host = await hostFor(room);
+
+    // lock the room
+    const ack = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { locked: true })));
+    const a = (await ack) as { type: string; payload: { locked: boolean } };
+    expect(a.type).toBe('settings');
+    expect(a.payload.locked).toBe(true);
+
+    // preview reports locked
+    const stub = env.ROOM.get(env.ROOM.idFromName(room.code));
+    const info = (await (await stub.fetch('https://do.internal/internal/info')).json()) as { locked: boolean };
+    expect(info.locked).toBe(true);
+
+    const phone = await openWs(`/ws/phone?code=${room.code}`);
+    const err = nextMessage(phone);
+    const closed = nextClose(phone);
+    phone.send(JSON.stringify(envelope('join', { name: 'Latecomer' })));
+    expect(((await err) as { payload: { code: string } }).payload.code).toBe('room-locked');
+    expect((await closed).code).toBe(4403);
+
+    // unlock → joins work again
+    const ack2 = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { locked: false })));
+    await ack2;
+    const p2 = await openWs(`/ws/phone?code=${room.code}`);
+    const j = nextMessage(p2);
+    p2.send(JSON.stringify(envelope('join', { name: 'Latecomer' })));
+    expect(((await j) as { type: string }).type).toBe('joined');
+
+    host.close(); p2.close();
+  });
+
+  it('PIN gate: no pin → bad-pin (socket stays open for a retry); right pin → joined', async () => {
+    const room = await createRoom();
+    const host = await hostFor(room);
+    const ack = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { pin: '4321' })));
+    const a = (await ack) as { payload: { pin: string | null } };
+    expect(a.payload.pin).toBe('set'); // the ack never echoes the PIN
+
+    const phone = await openWs(`/ws/phone?code=${room.code}`);
+    const err = nextMessage(phone);
+    phone.send(JSON.stringify(envelope('join', { name: 'Guesser' })));
+    expect(((await err) as { payload: { code: string } }).payload.code).toBe('bad-pin');
+
+    // same socket, corrected PIN → join succeeds
+    const j = nextMessage(phone);
+    phone.send(JSON.stringify(envelope('join', { name: 'Guesser', pin: '4321' })));
+    expect(((await j) as { type: string }).type).toBe('joined');
+
+    host.close(); phone.close();
+  });
+
+  it('lock does not evict a verified seat-token rejoin', async () => {
+    const room = await createRoom();
+    const host = await hostFor(room);
+
+    const p1 = await openWs(`/ws/phone?code=${room.code}`);
+    const j1 = nextMessage(p1);
+    p1.send(JSON.stringify(envelope('join', { name: 'Regular' })));
+    const joined = (await j1) as { payload: { playerId: string; playerToken: string } };
+    p1.close();
+    await new Promise(r => setTimeout(r, 100));
+
+    const ack = nextMessage(host);
+    host.send(JSON.stringify(envelope('settings', { locked: true, pin: '9999' })));
+    await ack;
+
+    // rejoin with seat credentials — bypasses lock AND pin (already a guest)
+    const p2 = await openWs(`/ws/phone?code=${room.code}`);
+    const j2 = nextMessage(p2);
+    p2.send(JSON.stringify(envelope('join', {
+      name: 'Regular',
+      playerId: joined.payload.playerId,
+      playerToken: joined.payload.playerToken,
+    })));
+    expect(((await j2) as { type: string }).type).toBe('joined');
+
+    host.close(); p2.close();
+  });
+});
+
+describe('/api/stats', () => {
+  it('is bearer-gated and reports aggregate counters', async () => {
+    const noAuth = await SELF.fetch('https://x.test/api/stats');
+    expect(noAuth.status).toBe(401);
+    const badAuth = await SELF.fetch('https://x.test/api/stats', { headers: { authorization: 'Bearer nope' } });
+    expect(badAuth.status).toBe(401);
+
+    // drive one event through: a room registration reports room.created
+    await createRoom();
+    // give the fire-and-forget report a beat to land in the stats DO
+    await new Promise(r => setTimeout(r, 300));
+
+    const okRes = await SELF.fetch('https://x.test/api/stats', {
+      headers: { authorization: `Bearer ${env.STATS_TOKEN}` },
+    });
+    expect(okRes.status).toBe(200);
+    const stats = (await okRes.json()) as {
+      roomsCreated: number; phonesSeated: number;
+      joinFailures: Record<string, number>; expiries: Record<string, number>;
+    };
+    expect(stats.roomsCreated).toBeGreaterThanOrEqual(1);
+    expect(stats).toHaveProperty('joinFailures');
+    expect(stats).toHaveProperty('expiries');
+  });
+});

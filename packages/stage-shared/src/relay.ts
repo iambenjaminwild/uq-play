@@ -42,6 +42,7 @@ const FATAL_CLOSE: Record<number, string> = {
   4408: 'room-expired',
   4429: 'room-full',
   4001: 'kicked',
+  4403: 'room-locked',
 };
 const PING_INTERVAL_MS = 15_000;
 const PONG_DEADLINE_MS = 5_000;
@@ -77,13 +78,17 @@ export class RelayClient {
   readonly name: string;
   readonly avatar?: string;
 
-  constructor(code: string, name: string, avatar: string | undefined, handlers: Handlers) {
+  constructor(code: string, name: string, avatar: string | undefined, handlers: Handlers, pin?: string) {
     this.code = code.toUpperCase();
     this.name = name;
     this.avatar = avatar;
     this.handlers = handlers;
+    this.pin = pin;
     this.seat = loadSeat(this.code);
   }
+
+  /** room PIN supplied at join when the room requires one */
+  private pin?: string;
 
   get playerId(): string | null {
     return this.seat?.playerId ?? null;
@@ -155,6 +160,7 @@ export class RelayClient {
       ws.send(JSON.stringify(envelope('join', {
         name: this.name,
         ...(this.avatar ? { avatar: this.avatar } : {}),
+        ...(this.pin ? { pin: this.pin } : {}),
         ...(seat ? { playerId: seat.playerId, playerToken: seat.playerToken } : {}),
       })));
     };
@@ -178,7 +184,7 @@ export class RelayClient {
         this.handlers.onHostOnline?.(msg.payload.online);
       } else if (msg.type === 'error') {
         const c = msg.payload.code;
-        if (c === 'room-full' || c === 'room-expired' || c === 'kicked') {
+        if (c === 'room-full' || c === 'room-expired' || c === 'kicked' || c === 'room-locked' || c === 'bad-pin') {
           if (c === 'kicked') { clearSeat(this.code); this.seat = null; }
           this.handlers.onStatus?.('error', c);
           this.close();

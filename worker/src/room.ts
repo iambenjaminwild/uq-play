@@ -38,6 +38,8 @@ export interface Env {
   HOST_SECRET?: string; // dev fallback when HOST_TOKEN_SECRET unset
   /** 'dev' enables the insecure secret fallback; anything else fails closed */
   ENVIRONMENT?: string;
+  /** bearer token for GET /api/stats — unset = endpoint disabled */
+  STATS_TOKEN?: string;
 }
 
 interface SocketMeta {
@@ -61,6 +63,9 @@ interface RoomInfo {
   /** per-registration nonce — tokens bind to this room instance, so
    *  credentials die when a code expires and is re-registered. */
   roomId?: string;
+  /** host-set admission policy — see the `settings` message */
+  locked?: boolean;
+  pin?: string;
 }
 
 interface SeatInfo {
@@ -90,6 +95,35 @@ const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
  *  floor of 8, else half the room's maxPhones */
 const MIN_SEATS_PER_IP = 8;
 const DEFAULT_MAX_PHONES = 32;
+/** name of the one DO instance that aggregates /api/stats counters */
+const STATS_DO_NAME = '__stats__';
+
+/** aggregate counters kept by the stats DO — see /api/stats */
+interface StatsCounters {
+  roomsCreated: number;
+  roomsExpired: number;
+  phonesSeated: number;
+  phonesLeft: number;
+  joinFailures: Record<string, number>;
+  expiries: Record<string, number>;
+}
+function emptyStats(): StatsCounters {
+  return { roomsCreated: 0, roomsExpired: 0, phonesSeated: 0, phonesLeft: 0, joinFailures: {}, expiries: {} };
+}
+function bump(stats: StatsCounters, kind: string, reason?: string): void {
+  switch (kind) {
+    case 'room.created': stats.roomsCreated++; break;
+    case 'room.expired':
+      stats.roomsExpired++;
+      stats.expiries[reason ?? 'unknown'] = (stats.expiries[reason ?? 'unknown'] ?? 0) + 1;
+      break;
+    case 'phone.seated': stats.phonesSeated++; break;
+    case 'phone.left': stats.phonesLeft++; break;
+    case 'join.failed':
+      stats.joinFailures[reason ?? 'unknown'] = (stats.joinFailures[reason ?? 'unknown'] ?? 0) + 1;
+      break;
+  }
+}
 
 export class Room extends DurableObject<Env> {
   private hostAt = 0; // when the current (unauthed) host socket connected
@@ -100,6 +134,17 @@ export class Room extends DurableObject<Env> {
   private lastHostMsgFlushed = 0;
 
   /* ---------- storage helpers ---------- */
+
+  /** best-effort event → the '__stats__' DO — never breaks a join over it */
+  private report(kind: string, reason?: string): void {
+    const stub = this.env.ROOM.get(this.env.ROOM.idFromName(STATS_DO_NAME));
+    this.ctx.waitUntil(
+      stub.fetch('https://do.internal/internal/stats-event', {
+        method: 'POST',
+        body: JSON.stringify({ kind, reason }),
+      }).then(() => undefined).catch(() => undefined),
+    );
+  }
 
   private async info(): Promise<RoomInfo | null> {
     return (await this.ctx.storage.get<RoomInfo>('info')) ?? null;
@@ -167,6 +212,26 @@ export class Room extends DurableObject<Env> {
         hostOnline: !!(await this.ctx.storage.get<boolean>('hostConnected')),
         phones: livePhones,
         maxPhones: info.maxPhones,
+        locked: !!info.locked,
+        requiresPin: !!info.pin,
+      });
+    }
+
+    /* stats collector — a dedicated stub ('__stats__') aggregates events every
+     * room DO reports. Served by this same class; index.ts only ever routes
+     * these paths to the stats stub. */
+    if (url.pathname === '/internal/stats-event' && req.method === 'POST') {
+      const ev = await req.json<{ kind?: string; reason?: string }>().catch(() => null);
+      if (!ev?.kind) return Response.json({ error: 'bad-request' }, { status: 400 });
+      const stats = (await this.ctx.storage.get<StatsCounters>('stats')) ?? emptyStats();
+      bump(stats, ev.kind, ev.reason);
+      await this.ctx.storage.put('stats', stats);
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === '/internal/stats' && req.method === 'GET') {
+      return Response.json({
+        ts: Date.now(),
+        ...((await this.ctx.storage.get<StatsCounters>('stats')) ?? emptyStats()),
       });
     }
 
@@ -334,8 +399,10 @@ export class Room extends DurableObject<Env> {
       case 'kick': {
         const { playerId } = msg.payload;
         const seats = await this.seats();
-        seats.delete(playerId);
-        await this.ctx.storage.put('seats', seats);
+        if (seats.delete(playerId)) {
+          await this.ctx.storage.put('seats', seats);
+          this.report('phone.left', 'kicked');
+        }
         const kicked = await this.kicked();
         kicked.push(playerId);
         await this.ctx.storage.put('kicked', kicked);
@@ -343,6 +410,18 @@ export class Room extends DurableObject<Env> {
           sendJson(sock, errorEnvelope('kicked', 'removed by host'));
           try { sock.close(4001, 'kicked'); } catch { /* ignore */ }
         }
+        return;
+      }
+      case 'settings': {
+        // host-side admission policy — lock the room to new guests and/or
+        // require a PIN at join. Stored on info so it survives restarts.
+        // Ack echoes a sanitised view — never the PIN itself.
+        const info = await this.info();
+        if (!info) return;
+        if (msg.payload.locked !== undefined) info.locked = msg.payload.locked;
+        if (msg.payload.pin !== undefined) info.pin = msg.payload.pin ?? undefined;
+        await this.ctx.storage.put('info', info);
+        sendJson(ws, envelope('settings', { locked: !!info.locked, pin: info.pin ? 'set' : null }));
         return;
       }
       default:
@@ -371,6 +450,7 @@ export class Room extends DurableObject<Env> {
 
         // a kicked seat is dead — a stored token must not resurrect it
         if (msg.payload.playerId && (await this.kicked()).includes(msg.payload.playerId)) {
+          this.report('join.failed', 'kicked');
           sendJson(ws, errorEnvelope('kicked', 'removed by host'));
           ws.close(4001, 'kicked');
           return;
@@ -394,9 +474,25 @@ export class Room extends DurableObject<Env> {
             seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
           }
         } else {
+          // admission policy — applies to fresh joins only; a verified
+          // seat-token rejoin is already a guest and the lock must not
+          // evict them mid-party
+          if (info.locked) {
+            this.report('join.failed', 'locked');
+            sendJson(ws, errorEnvelope('room-locked', 'the host locked this room'));
+            ws.close(4403, 'room locked');
+            return;
+          }
+          if (info.pin && msg.payload.pin !== info.pin) {
+            this.report('join.failed', 'bad-pin');
+            // no close — the phone may retry with the right PIN on this socket
+            sendJson(ws, errorEnvelope('bad-pin', 'wrong room PIN'));
+            return;
+          }
           // caps: room total + per-IP
           const livePhones = this.ctx.getWebSockets().filter(s => (s.deserializeAttachment() as SocketMeta | null)?.role === 'phone');
           if (livePhones.length >= info.maxPhones) {
+            this.report('join.failed', 'room-full');
             sendJson(ws, errorEnvelope('room-full', 'this stage is full'));
             ws.close(4429, 'room full');
             return;
@@ -406,12 +502,14 @@ export class Room extends DurableObject<Env> {
           const ipSeats = livePhones.filter(s => s !== ws && (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
           const ipCap = Math.max(MIN_SEATS_PER_IP, Math.ceil(info.maxPhones / 2));
           if (meta.ip && meta.ip !== 'unknown' && ipSeats >= ipCap) {
+            this.report('join.failed', 'ip-cap');
             sendJson(ws, errorEnvelope('rate-limited', 'too many connections from your network'));
             ws.close(4429, 'too many seats from one ip');
             return;
           }
           playerId = this.newPlayerId(seats);
           seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
+          this.report('phone.seated');
         }
 
         await this.ctx.storage.put('seats', seats);
@@ -434,6 +532,7 @@ export class Room extends DurableObject<Env> {
           const seats = await this.seats();
           seats.delete(meta.playerId);
           await this.ctx.storage.put('seats', seats);
+          this.report('phone.left', 'left');
           if (host) sendJson(host, envelope('left', { playerId: meta.playerId, name: meta.name, reason: 'left' }));
         }
         ws.close(1000, 'left');
@@ -544,6 +643,7 @@ export class Room extends DurableObject<Env> {
     const hbOut = info && lastMsg > 0 && now - lastMsg > HOST_GRACE_MS;
     const emptyTooLong = !info && now - this.hostAt > EMPTY_ROOM_EXPIRY_MS && !host;
     if (ageOut || hbOut || emptyTooLong) {
+      this.report('room.expired', ageOut ? 'max-age' : hbOut ? 'host-silent' : 'never-registered');
       for (const ws of this.ctx.getWebSockets()) {
         sendJson(ws, errorEnvelope('room-expired', 'room expired'));
         try { ws.close(4408, 'room expired'); } catch { /* ignore */ }
@@ -582,6 +682,7 @@ export class Room extends DurableObject<Env> {
     this.lastHostMsgFlushed = this.lastHostMsgAt;
     await this.ctx.storage.put('lastHostMsg', this.lastHostMsgAt);
     await this.ctx.storage.put('hostConnected', false);
+    this.report('room.created');
     await this.ensureAlarm();
   }
 }

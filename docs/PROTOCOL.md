@@ -37,6 +37,7 @@ forwarded phone traffic, and otherwise does not interpret game logic.
 | `pong`          |            |           | ✓         | ✓          |
 | `host-status`   |            |           |           | ✓          |
 | `kick`          |            |           | ✓         |            |
+| `settings`      |            |           | ✓         | ✓ (ack)    |
 | `error`         |            | ✓         |           | ✓          |
 
 ## Message catalogue
@@ -46,10 +47,14 @@ First message from either side. **Hosts must** include `token` (the HMAC
 `hostToken` from `POST /api/rooms`). The relay closes host sockets that fail
 auth within 10s or send a bad token. Phones may send `hello` for information.
 
-### `join` — `{name, avatar?, playerId?, playerToken?}` (phone→relay)
-Take a seat. On reconnect, include `playerId`+`playerToken` (from the previous
-`joined`) to reclaim the same seat — the relay verifies the token and the host
-never sees a leave/join flap.
+### `join` — `{name, avatar?, pin?, playerId?, playerToken?}` (phone→relay)
+Take a seat. `pin` is required when the host has set a room PIN (see
+`settings`); a wrong or missing PIN gets `error` `bad-pin` **without closing
+the socket**, so the guest can retry on the same connection. On reconnect,
+include `playerId`+`playerToken` (from the previous `joined`) to reclaim the
+same seat — the relay verifies the token and the host never sees a leave/join
+flap. A verified seat-token rejoin bypasses both the lock and the PIN: the
+guest is already inside the room.
 
 ### `joined` — `{playerId, playerToken, hostOnline?, room:{code, hostName, maxPlayers}}`
 Relay → phone (and host, with a fixed `p_host0000` id). `playerToken` is an
@@ -94,10 +99,20 @@ list (a stored `playerToken` cannot resurrect it), and the phone is sent an
 `error` with code `kicked` then closed with code **4001**. A `join` carrying a
 kicked playerId is rejected the same way.
 
+### `settings` — `{locked?, pin?}` (host→relay)
+Update the room admission policy at any time. `locked: true` rejects **new**
+joins with `error` `room-locked` + close **4403** (seated players and
+seat-token rejoins are unaffected — lock is a door, not an eviction).
+`pin: "1234"` sets a 4-digit join PIN, `pin: null` clears it. At least one
+field is required. The relay acks with `settings` echoing `{locked, pin}`
+where `pin` is reported as `'set' | null` — **the PIN is never echoed back**
+or included in `state`; it reaches phones only via `/api/rooms/:code`'s
+`requiresPin` boolean.
+
 ### `error` — `{code, message}` (relay→either)
 `bad-request` `bad-envelope` `bad-auth` `bad-code` `room-not-found`
-`room-full` `room-expired` `kicked` `host-offline` `rate-limited` `too-large`
-`not-host` `not-joined` `version` `internal`
+`room-full` `room-expired` `room-locked` `bad-pin` `kicked` `host-offline`
+`rate-limited` `too-large` `not-host` `not-joined` `version` `internal`
 
 ## Limits enforced by the Room DO
 
@@ -118,9 +133,13 @@ kicked playerId is rejected the same way.
 | 4001 | kicked — do not retry, drop the stored seat |
 | 4003 | protocol strikes exhausted     |
 | 4401 | host auth required / failed    |
+| 4403 | room locked (with `room-locked` error) |
 | 4404 | room not found / closed        |
 | 4408 | room expired                   |
 | 4429 | room full / IP seat cap        |
 
-Fatal codes (4001/4404/4408/4429) mean the session is over — the phone client
-must not auto-retry. 4001 additionally means the stored seat is dead.
+Fatal codes (4001/4403/4404/4408/4429) mean the session is over — the phone
+client must not auto-retry. 4001 additionally means the stored seat is dead.
+A `room-locked` close may be retried later at the user's discretion (the host
+may unlock), but never automatically. `bad-pin` is the only admission error
+that leaves the socket open for an immediate retry.

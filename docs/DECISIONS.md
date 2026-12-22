@@ -25,3 +25,6 @@
 | 21 | **Fail closed without `HOST_TOKEN_SECRET`** (503, dev-only fallback) | a missing secret would silently sign tokens with a public value — anyone could forge host seats; `ENVIRONMENT=dev` is opt-in via wrangler `dev.vars` |
 | 22 | **Phone-side liveness = 15s app ping, 5s deadline** | mobile browsers keep dead sockets half-open — `onclose` may never fire; any inbound message clears the deadline, a miss closes + retries |
 | 23 | **Library: first-page render + IndexedDB cache by revision** | "Getting set…" blocked on every page through the relay; rev = `total:hash(last page)` validates a cached list in 2 requests |
+| 24 | **Lock + PIN live in the Room DO, set via `settings`** | admission is a relay concern (it gates joins anyway); the host toggles over its existing socket — no extra HTTP surface, and policy survives a host reconnect inside the grace |
+| 25 | **PIN errors don't close the socket** | a typo'd PIN mustn't cost a reconnect cycle; `bad-pin` is the only admission error left open for retry — `room-locked` closes 4403 because there's nothing to retry |
+| 26 | **`/api/stats` = aggregate counters in a `__stats__` DO, bearer-gated** | usage signal (rooms/day, join-failure causes) without per-room data worth protecting; fire-and-forget `report()` keeps stats off the hot path; no token → 503 not 200-with-nothing |

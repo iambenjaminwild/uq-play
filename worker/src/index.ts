@@ -175,6 +175,23 @@ export default {
       return json(body, r.status, corsHeaders(req, env));
     }
 
+    /* ---------- observability (bearer-gated) ----------
+     * Aggregate counters reported by every room DO to the '__stats__' stub:
+     * rooms created/expired (+causes), phones seated/left, join failures
+     * by reason. Disabled unless STATS_TOKEN is configured — same
+     * fail-closed posture as the host secret. */
+    if (path === '/api/stats' && req.method === 'GET') {
+      if (!env.STATS_TOKEN) {
+        return json({ error: 'unavailable', message: 'stats not configured' }, 503, corsHeaders(req, env));
+      }
+      if (req.headers.get('authorization') !== `Bearer ${env.STATS_TOKEN}`) {
+        return json({ error: 'unauthorized' }, 401, corsHeaders(req, env));
+      }
+      const stub = env.ROOM.get(env.ROOM.idFromName('__stats__'));
+      const r = await stub.fetch('https://do.internal/internal/stats');
+      return json(await r.json().catch(() => ({ error: 'internal' })), r.status, corsHeaders(req, env));
+    }
+
     /* ---------- websockets ---------- */
     if ((path === '/ws/host' || path === '/ws/phone') && req.method === 'GET') {
       if (path === '/ws/host') {

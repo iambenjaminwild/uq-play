@@ -6,7 +6,7 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: '../wrangler.jsonc' },
       miniflare: {
-        bindings: { HOST_TOKEN_SECRET: 'test-secret', ALLOWED_ORIGINS: 'https://play.test', ENVIRONMENT: 'test' },
+        bindings: { HOST_TOKEN_SECRET: 'test-secret', ALLOWED_ORIGINS: 'https://play.test', ENVIRONMENT: 'test', STATS_TOKEN: 'test-stats' },
       },
     }),
   ],

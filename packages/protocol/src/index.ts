@@ -13,7 +13,7 @@
  *
  * Directions (from the relay's point of view):
  *   phone → relay: hello, join, leave, action, pitch, req, ping, pong
- *   host  → relay: hello, state, send, res, kick, ping, pong
+ *   host  → relay: hello, state, send, res, kick, settings, ping, pong
  *   relay → phone: joined, state, send, res, pong, host-status, error
  *   relay → host : joined, left, action, pitch, req, pong, error
  *
@@ -60,6 +60,8 @@ export type HelloPayload = z.infer<typeof HelloPayload>;
 export const JoinPayload = z.object({
   name: z.string().min(1).max(40),
   avatar: z.string().max(64).optional(),
+  /** room PIN when the host has set one (see `settings`) */
+  pin: z.string().max(32).optional(),
   /** present on reconnect — relay re-seats the same playerId if token verifies */
   playerId: zPlayerId.optional(),
   playerToken: z.string().max(256).optional(),
@@ -164,6 +166,15 @@ export const KickPayload = z.object({
 });
 export type KickPayload = z.infer<typeof KickPayload>;
 
+/** settings: host updates room admission policy. `pin: null` clears the PIN,
+ *  `pin: "…"` (4 digits) sets/rotates it. Omitted fields are left unchanged.
+ *  At least one field is required — an empty object is a no-op bug. */
+export const SettingsPayload = z.object({
+  locked: z.boolean().optional(),
+  pin: z.string().regex(/^\d{4}$/).nullable().optional(),
+}).refine(p => p.locked !== undefined || p.pin !== undefined, 'at least one field required');
+export type SettingsPayload = z.infer<typeof SettingsPayload>;
+
 export const ErrorPayload = z.object({
   code: z.enum([
     'bad-request',
@@ -173,6 +184,8 @@ export const ErrorPayload = z.object({
     'room-not-found',
     'room-full',
     'room-expired',
+    'room-locked',
+    'bad-pin',
     'kicked',
     'host-offline',
     'rate-limited',
@@ -205,6 +218,7 @@ export const MESSAGE_TYPES = [
   'pong',
   'host-status',
   'kick',
+  'settings',
   'error',
 ] as const;
 export type MessageType = (typeof MESSAGE_TYPES)[number];
@@ -237,6 +251,7 @@ export type Message =
   | { v: 1; type: 'ping'; id: string; ts: number; playerId?: string; payload: PingPayload }
   | { v: 1; type: 'host-status'; id: string; ts: number; playerId?: string; payload: HostStatusPayload }
   | { v: 1; type: 'kick'; id: string; ts: number; playerId?: string; payload: KickPayload }
+  | { v: 1; type: 'settings'; id: string; ts: number; playerId?: string; payload: SettingsPayload }
   | { v: 1; type: 'error'; id: string; ts: number; playerId?: string; payload: ErrorPayload };
 
 const PAYLOAD_SCHEMAS: Partial<Record<MessageType, z.ZodType<unknown>>> = {
@@ -253,6 +268,7 @@ const PAYLOAD_SCHEMAS: Partial<Record<MessageType, z.ZodType<unknown>>> = {
   ping: PingPayload,
   'host-status': HostStatusPayload,
   kick: KickPayload,
+  settings: SettingsPayload,
   error: ErrorPayload,
 };
 

@@ -48,6 +48,17 @@ request-level metadata only.
   `host-status online:false`, seats stay) / 12h absolute.
 - **Kicked seats are final**: `kick` deletes the seat, persists the playerId
   on a kicked list, closes 4001; a stored playerToken cannot rejoin it.
+- **Admission policy**: hosts may `lock` a room (new joins → `room-locked` +
+  4403; seats + rejoins unaffected) or set a 4-digit `pin` (joins without a
+  matching `pin` → `bad-pin`, socket stays open for one retry). The PIN is
+  stored only inside the Room DO, never echoed in messages or `/api` payloads
+  — `/api/rooms/:code` exposes only a `requiresPin` boolean. A PIN slows
+  casual party-crashing; it is not strong authentication (4 digits, no
+  per-attempt delay) — the lock is the real gate.
+- **`/api/stats` is bearer-gated and fail-closed**: no `STATS_TOKEN` → 503;
+  wrong/absent `Authorization: Bearer` → 401. Counters are aggregate-only
+  (rooms created, seats, join-failure/expiry causes) — no room codes or
+  player data.
 - **CORS**: `ALLOWED_ORIGINS` allowlist on `/api` (browsers only; the ws
   handshake has no CORS but requires a live room + valid shape).
 - **Headers**: `nosniff`, `x-frame-options: DENY`, `referrer-policy: no-referrer`,
