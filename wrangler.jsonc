@@ -34,6 +34,16 @@
       { "name": "ROOM", "class_name": "Room" }
     ]
   },
+
+  // share-card PNGs — short links at /c/<id>. Free-tier namespace; writes
+  // are capped by the per-IP upload rate limit in the worker.
+  "kv_namespaces": [
+    {
+      "binding": "CARDS",
+      "id": "da845d43e9ef4b49b3dbfe283b52cff1",
+      "preview_id": "608e814f0598477da89b09192915aedc"
+    }
+  ],
   "migrations": [
     // SQLite-backed DO storage — works on the free plan
     { "tag": "v1", "new_sqlite_classes": ["Room"] }

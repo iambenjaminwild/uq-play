@@ -29,6 +29,7 @@ import { signPlayerToken, verifyHostToken, verifyPlayerToken } from './auth';
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
   ASSETS: Fetcher;
+  CARDS?: KVNamespace;
   HOST_TOKEN_SECRET: string;
   /** comma-separated origins allowed to call /api (strict CORS) */
   ALLOWED_ORIGINS?: string;

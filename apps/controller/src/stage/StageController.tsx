@@ -265,6 +265,17 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     );
   }
 
+  // night-recap card → short link: the worker stores the PNG in KV under a
+  // content hash and returns a /c/<id> page whose OG tags unfurl the image.
+  const shareCardLink = async (blob: Blob): Promise<string | null> => {
+    try {
+      const r = await fetch('/api/cards', { method: 'POST', headers: { 'content-type': 'image/png' }, body: blob });
+      if (!r.ok) return null;
+      const { url } = await r.json() as { url?: string };
+      return url ?? null;
+    } catch { return null; }
+  };
+
   const retryLib = () => {
     setLib(s => ({ kind: 'loading', songs: s.songs, total: s.songs.length }));
     setLibRetry(t => t + 1);
@@ -341,6 +352,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
         themePref={themePref}
         onToggleTheme={onToggleTheme}
         onThemePref={onThemePref}
+        onShareLink={shareCardLink}
         headerActions={
           <button
             type="button"

@@ -128,8 +128,14 @@ applyPatch('consent-char', `                        try { localStorage.setItem('
 // 4. Theme switch inside the stage header — the app-level toggle sits
 //    under the z-82 stage overlay, so the phone gets its own button wired
 //    through StageController (App owns the uqtheme choice).
-applyPatch('theme-props', `export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => void }) {`,
-`export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions }: {
+applyPatch('theme-props', `export function StagePhone({ songs, onClose, onShareLink }: {
+  songs: Song[];
+  onClose: () => void;
+  /** host-provided: upload the night-recap PNG and return a shareable link;
+   *  when present the recap modal gains a "Copy link" button (uq-play) */
+  onShareLink?: (blob: Blob) => Promise<string | null>;
+}) {`,
+`export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions, onShareLink }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
@@ -137,6 +143,7 @@ applyPatch('theme-props', `export function StagePhone({ songs, onClose }: { song
   onToggleTheme?: () => void;
   onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
   headerActions?: React.ReactNode;
+  onShareLink?: (blob: Blob) => Promise<string | null>;
 }) {`);
 
 //    Extra header buttons injected by the host app (uq-play's share/invite

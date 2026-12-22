@@ -145,7 +145,7 @@ function buildShareCardBlob(opts: {
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
-export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions }: {
+export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions, onShareLink }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
@@ -153,6 +153,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   onToggleTheme?: () => void;
   onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
   headerActions?: React.ReactNode;
+  onShareLink?: (blob: Blob) => Promise<string | null>;
 }) {
   const ios = useMemo(() => isIOSDevice(), []);
   // Phone mics need a secure context — guests who joined over plain http://
@@ -1131,6 +1132,25 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
               >
                 <i className="bi bi-share-fill" /> Share / Save
               </button>
+              {onShareLink && (
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    void onShareLink(shareCard.blob).then(url => {
+                      if (url) {
+                        void navigator.clipboard.writeText(url).catch(() => {});
+                        setQueuedNotice('Link copied!');
+                      } else {
+                        setQueuedNotice('Could not create link');
+                      }
+                      window.setTimeout(() => setQueuedNotice(''), 2500);
+                    });
+                  }}
+                >
+                  <i className="bi bi-link-45deg" /> Copy link
+                </button>
+              )}
               <button type="button" className="btn small" onClick={() => setShareCard(null)}>Close</button>
             </div>
           </div>
