@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,12 +40,33 @@
     background: #1e1a33; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none;
     clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
   .mi:hover { border-color: #7c3aed; }
+
+  /* light theme — applied when data-theme="light" (site-menu.js keeps it in
+     sync with the app's uqtheme + system preference) */
+  html[data-theme='light'] { color-scheme: light; }
+  html[data-theme='light'] body { background: #f6f3fe; color: #2c2640; }
+  html[data-theme='light'] h1, html[data-theme='light'] h2, html[data-theme='light'] th { color: #1a1430; }
+  html[data-theme='light'] p, html[data-theme='light'] li, html[data-theme='light'] td { color: #4d4668; }
+  html[data-theme='light'] a { color: #6d28d9; }
+  html[data-theme='light'] th, html[data-theme='light'] td { border-bottom-color: #ded6f4; }
+  html[data-theme='light'] .tag { background: #efe9fd; border-color: #ded6f4; color: #6d6390; }
+  html[data-theme='light'] .hdr { background: rgba(255,255,255,.78); border-bottom-color: #ded6f4; }
+  html[data-theme='light'] .hdr-btn { background: #fff; border-color: #ded6f4; color: #2c2640; }
+  html[data-theme='light'] .menu { background: #f6f3fe; }
+  html[data-theme='light'] .menu-top { border-bottom-color: #ded6f4; }
+  html[data-theme='light'] .brand .ws { color: #1a1430; }
+  html[data-theme='light'] .mi { background: #fff; border-color: #ded6f4; color: #1a1430; }
+  html[data-theme='light'] .mi:hover { border-color: #7c3aed; }
   .tag { display: inline-block; background: #1e1a33; border: 1px solid #2b2840; border-radius: 999px; padding: 3px 12px; font-size: 12px; color: #9a94b8; margin-bottom: 14px; }
 </style>
 </head>
 <body>
 <header class="hdr">
-  <button class="hdr-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">
+  <button class="hdr-btn theme-btn" type="button" aria-label="Switch theme">
+    <svg class="ic-moon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.267 2.341 1.079 5.813.197a.85.85 0 0 1 .187.081"/></svg>
+    <svg class="ic-sun" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="display:none"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>
+  </button>
+<button class="hdr-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">
     <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>
   </button>
 </header>

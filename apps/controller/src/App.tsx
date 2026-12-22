@@ -30,15 +30,6 @@ function codeFromPath(): string | null {
   return CODE_PATH_RE.exec(location.pathname)?.[1] ?? null;
 }
 
-function Wordmark() {
-  return (
-    <div className="wordmark" aria-label="UQ STAGE">
-      <span className="wq">UQ</span>
-      <span className="ws">STAGE</span>
-    </div>
-  );
-}
-
 export default function App() {
   const t = useT();
   const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
@@ -163,7 +154,6 @@ export default function App() {
       )}
 
       <div className="shell">
-        {phase.kind === 'join' && <Wordmark />}
         {phase.kind === 'join' && (
           <JoinScreen
             prefill={phase.prefill}

@@ -91,6 +91,10 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
 
   return (
     <form className="card" onSubmit={submit}>
+      <div className="wordmark card-brand" aria-label="UQ STAGE">
+        <span className="wq">UQ</span>
+        <span className="ws">STAGE</span>
+      </div>
       <p className="eyebrow">{t('join.eyebrow')}</p>
       <h2 className="center" style={{ marginTop: 10 }}>{t('join.title')}</h2>
       <p className="submsg">{t('join.sub', { n: CODE_LENGTH })}</p>

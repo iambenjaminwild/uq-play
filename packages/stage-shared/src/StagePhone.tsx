@@ -145,13 +145,14 @@ function buildShareCardBlob(opts: {
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 
-export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref }: {
+export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
   themePref?: 'auto' | 'light' | 'dark';
   onToggleTheme?: () => void;
   onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
+  headerActions?: React.ReactNode;
 }) {
   const ios = useMemo(() => isIOSDevice(), []);
   // Phone mics need a secure context — guests who joined over plain http://
@@ -1054,6 +1055,18 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {stage && joined && <span className="stage-chip active">{code || stage.code}</span>}
+          {headerActions}
+          {stage && joined && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setModeOpts(stage.mode === 'battle' ? 'battle' : 'singing')}
+              aria-label="Mode options"
+              title="Mode options"
+            >
+              <i className="bi bi-gear-fill" />
+            </button>
+          )}
           {onToggleTheme && (
             <button
               type="button"
