@@ -2275,10 +2275,6 @@ display: flex;
 }
 
 @media (max-width: 760px) {
-.stage-phone .fab-row {
-z-index: 46;
-}
-
 .stage-phone .mini-player {
 left: 0;
     right: 0;
@@ -2767,7 +2763,7 @@ position: fixed; inset: 0; z-index: 9000; background: rgba(5,3,16,.72); backdrop
 }
 
 .stage-phone .stage-mo-drawer {
-width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; border-radius: 22px; background: linear-gradient(160deg,#1b1038,#120a2a); border: 1px solid rgba(236,72,153,.35); box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden;
+width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; border-radius: 22px; background: linear-gradient(160deg,#1b1038,#120a2a); color: #f3eeff; border: 1px solid rgba(236,72,153,.35); box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden;
 }
 
 .stage-phone .stage-mo-head {

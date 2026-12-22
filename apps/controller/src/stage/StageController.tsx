@@ -334,17 +334,27 @@ export default function StageController({ room, name, socket, onLeave, theme, th
           <Icon name="moon-fill" size={15} /> {t('stage.offline', { name: room.hostName })}
         </div>
       )}
-      <StagePhone songs={lib.songs} onClose={onLeave} theme={theme} themePref={themePref} onToggleTheme={onToggleTheme} onThemePref={onThemePref} />
+      <StagePhone
+        songs={lib.songs}
+        onClose={onLeave}
+        theme={theme}
+        themePref={themePref}
+        onToggleTheme={onToggleTheme}
+        onThemePref={onThemePref}
+        headerActions={
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setInviteOpen(true)}
+            aria-label={t('stage.invite.aria')}
+            title={t('stage.invite.aria')}
+          >
+            <i className="bi bi-share-fill" />
+          </button>
+        }
+      />
 
       <SignalChip rtt={rtt} connected={connected} />
-      <button
-        type="button"
-        className="invite-fab"
-        aria-label={t('stage.invite.aria')}
-        onClick={() => setInviteOpen(true)}
-      >
-        <Icon name="people-fill" size={20} />
-      </button>
       {inviteOpen && <InviteSheet room={room} onClose={() => setInviteOpen(false)} />}
     </div>
   );

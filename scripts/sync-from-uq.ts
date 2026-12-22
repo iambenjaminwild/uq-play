@@ -129,14 +129,21 @@ applyPatch('consent-char', `                        try { localStorage.setItem('
 //    under the z-82 stage overlay, so the phone gets its own button wired
 //    through StageController (App owns the uqtheme choice).
 applyPatch('theme-props', `export function StagePhone({ songs, onClose }: { songs: Song[]; onClose: () => void }) {`,
-`export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref }: {
+`export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, onThemePref, headerActions }: {
   songs: Song[];
   onClose: () => void;
   theme?: 'light' | 'dark';
   themePref?: 'auto' | 'light' | 'dark';
   onToggleTheme?: () => void;
   onThemePref?: (p: 'auto' | 'light' | 'dark') => void;
+  headerActions?: React.ReactNode;
 }) {`);
+
+//    Extra header buttons injected by the host app (uq-play's share/invite
+//    button) — render right after the room chip, before the theme toggle.
+applyPatch('header-actions', `          {stage && joined && <span className="stage-chip active">{code || stage.code}</span>}`,
+`          {stage && joined && <span className="stage-chip active">{code || stage.code}</span>}
+          {headerActions}`);
 applyPatch('theme-btn', `          <button type="button" className="icon-btn" onClick={onClose} aria-label="Back to UltraQueue">`,
 `          {onToggleTheme && (
             <button

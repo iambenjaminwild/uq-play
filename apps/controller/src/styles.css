@@ -241,6 +241,7 @@ body {
   color: transparent;
 }
 .wordmark .ws { color: var(--text); }
+.card-brand { justify-content: center; display: flex; margin-bottom: 14px; }
 
 .eyebrow {
   font-size: 12px;
@@ -1172,7 +1173,8 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
 
 /* ---- signal chip + invite (stage chrome) ---- */
 .sig-chip {
-  position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  /* sits just above the stage player bar (~62px tall + safe-area) */
+  position: fixed; left: 10px; bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   z-index: 90; display: inline-flex; align-items: flex-end; gap: 2px;
   padding: 6px 8px; border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 78%, transparent);
@@ -1191,16 +1193,6 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
 .sig-chip.bars-1 span { background: var(--err); }
 .sig-chip.bars-2 span:nth-child(-n+2) { background: var(--warn); }
 
-.invite-fab {
-  position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index: 90; width: 48px; height: 48px; border-radius: 50%;
-  border: 1px solid var(--border); cursor: pointer;
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  color: var(--text);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  display: grid; place-items: center;
-}
-.invite-fab:active { transform: scale(.94); }
 .invite-backdrop {
   position: fixed; inset: 0; z-index: 97;
   display: flex; align-items: flex-end; justify-content: center;

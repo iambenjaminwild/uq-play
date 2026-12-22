@@ -8,9 +8,10 @@
 import { test } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const OUT = join(__dirname, '..', 'docs', 'screenshots');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screenshots');
 let fakeHost: ChildProcess | undefined;
 test.afterAll(() => { fakeHost?.kill(); });
 test.use({ permissions: ['microphone'] });
