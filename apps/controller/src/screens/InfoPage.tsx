@@ -1,5 +1,6 @@
 import { Icon } from '../components/Icon';
 import { useT } from '../i18n';
+import { WHATS_NEW } from '../generated/whatsnew';
 import type { InfoPageId } from '../components/SiteHeader';
 
 type Props = {
@@ -14,13 +15,33 @@ type Props = {
 export default function InfoPage({ page, onBack, onCopyDiagnostics }: Props) {
   const t = useT();
   return (
-    <div className="info-page" role="dialog" aria-modal="true" aria-label={page === 'about' ? t('page.about.h') : t('page.help.h')}>
+    <div
+      className="info-page"
+      role="dialog"
+      aria-modal="true"
+      aria-label={page === 'about' ? t('page.about.h') : page === 'help' ? t('page.help.h') : t('page.whatsnew.h')}
+    >
       <div className="info-page-inner">
         <button type="button" className="btn secondary info-back" onClick={onBack}>
           <Icon name="arrow-left" size={15} /> {t('page.back')}
         </button>
 
-        {page === 'about' ? (
+        {page === 'whatsnew' ? (
+          <>
+            <h2>{t('page.whatsnew.h')}</h2>
+            {WHATS_NEW.map(rel => (
+              <div key={rel.version}>
+                <h3>{rel.version}</h3>
+                <ul className="whatsnew-list">
+                  {rel.commits.map((c, i) => <li key={i}>{c.replace(/ \(#\d+\)$/, '')}</li>)}
+                </ul>
+              </div>
+            ))}
+            <p className="faint" style={{ marginTop: 18 }}>
+              v{__APP_VERSION__} · {__APP_COMMIT__}
+            </p>
+          </>
+        ) : page === 'about' ? (
           <>
             <h2>{t('page.about.h')}</h2>
             <p className="submsg" style={{ textAlign: 'left' }}>{t('page.about.p1')}</p>

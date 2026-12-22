@@ -51,7 +51,9 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = location.hash;
-      setInfoPage(h === '#/about' ? 'about' : h === '#/help' ? 'help' : null);
+      setInfoPage(
+        h === '#/about' ? 'about' : h === '#/help' ? 'help' : h === '#/whatsnew' ? 'whatsnew' : null,
+      );
     };
     onHash();
     window.addEventListener('hashchange', onHash);
@@ -59,7 +61,7 @@ export default function App() {
   }, []);
 
   const closeInfoPage = useCallback(() => {
-    if (location.hash === '#/about' || location.hash === '#/help') {
+    if (location.hash === '#/about' || location.hash === '#/help' || location.hash === '#/whatsnew') {
       history.replaceState(null, '', location.pathname + location.search);
     }
     setInfoPage(null);

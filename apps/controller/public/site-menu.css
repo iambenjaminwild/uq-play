@@ -86,6 +86,7 @@
 .site-menu-body > *:nth-child(4) { animation-delay: .15s; }
 .site-menu-body > *:nth-child(5) { animation-delay: .2s; }
 .site-menu-body > *:nth-child(6) { animation-delay: .25s; }
+.site-menu-body > *:nth-child(7) { animation-delay: .3s; }
 .site-brand-row { display: flex; align-items: center; gap: 12px; }
 .site-alpha {
   font-size: .62rem; font-weight: 900; letter-spacing: .14em;

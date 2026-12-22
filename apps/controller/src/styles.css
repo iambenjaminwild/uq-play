@@ -136,6 +136,8 @@ body {
 .info-page h2 { margin-bottom: 12px; }
 .info-page h3 { margin: 22px 0 6px; }
 .info-page p { color: var(--text-muted); font-size: 15px; line-height: 1.55; margin: 0; }
+.whatsnew-list { margin: 6px 0 0; padding-left: 20px; }
+.whatsnew-list li { color: var(--text-muted); font-size: 14.5px; line-height: 1.6; }
 
 /* ---------- brand wordmark ---------- */
 .wordmark {

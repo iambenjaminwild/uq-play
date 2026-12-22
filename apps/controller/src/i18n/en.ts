@@ -35,6 +35,7 @@ export const en = {
   'menu.theme.dark': 'Switch to dark theme',
   'menu.about': 'About UQ Stage',
   'menu.help': 'Help & joining',
+  'menu.whatsnew': "What's new",
   'menu.privacy': 'Privacy',
   'menu.licensing': 'Licensing',
 
@@ -57,6 +58,7 @@ export const en = {
   'page.help.p4': 'Copy diagnostics grabs the version, room and connection state into your clipboard — paste it into a bug report so we can see what the app saw.',
   'page.help.diag': 'Copy diagnostics',
   'page.help.report': 'Report a bug',
+  'page.whatsnew.h': "What's new",
 
   /* ---------- cookie banner ---------- */
   'cookie.lead': 'Cookies & storage.',
