@@ -68,7 +68,11 @@ export default function StageController({ room, name, socket, onLeave, theme, th
   const [connected, setConnected] = useState(socket.connected);
   const [hostOnline, setHostOnline] = useState(socket.hostOnline);
   const [statusDetail, setStatusDetail] = useState(socket.statusDetail);
-  const [fatal, setFatal] = useState<string | null>(() => fatalMessage(socket.status, socket.statusDetail));
+  // a lazy mount can miss an admission error that already fired (e.g. the
+  // relay's bad-pin lands before this screen's listeners attach) — replay it
+  const fatalSnapshot = () => fatalMessage(socket.status, socket.statusDetail)
+    ?? (socket.lastError ? FATAL[socket.lastError.code] ?? `Connection problem — ${socket.lastError.message}` : null);
+  const [fatal, setFatal] = useState<string | null>(fatalSnapshot);
   const [discAt, setDiscAt] = useState<number | null>(socket.connected ? null : Date.now());
   const [now, setNow] = useState(Date.now());
   const [rtt, setRtt] = useState<number | null>(null);
@@ -131,6 +135,14 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     socket.on('relay:host-status', onHost);
     socket.on('relay:error', onErr);
     socket.on('stage:state', onState);
+    // replay anything that landed between first render and listener attach
+    // (lazy mount: the socket may have joined/host-dropped already)
+    const replay = fatalSnapshot();
+    if (replay) setFatal(replay);
+    setConnected(socket.connected);
+    setHostOnline(socket.hostOnline);
+    setStatusDetail(socket.statusDetail);
+    if (!socket.connected) setDiscAt(prev => prev ?? Date.now());
     return () => {
       socket.off('connect', onConn);
       socket.off('disconnect', onDisc);

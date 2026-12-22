@@ -88,9 +88,10 @@ test('a phone that regains connectivity reconnects immediately', async ({ page }
     const s = (window as unknown as { __uqSocket?: { client?: { ws?: WebSocket } } }).__uqSocket;
     s?.client?.ws?.close(4000, 'e2e drop');
   });
-  await expect(page.getByText(/Reconnecting/i)).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({ timeout: 10000 });
 
-  // 'online' fires → the client skips the remaining backoff and reopens
+  // 'online' fires → the client skips the remaining backoff and reopens —
+  // both the banner and the full overlay (two matches) must clear
   await page.context().setOffline(false);
-  await expect(page.getByText(/Reconnecting/i)).toBeHidden({ timeout: 10000 });
+  await expect(page.getByText(/Reconnecting/i)).toHaveCount(0, { timeout: 15000 });
 });

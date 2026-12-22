@@ -4,34 +4,15 @@
  * frames (fake-device Chrome flags) → host counts them.
  */
 import { expect, test } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { attachHostLogsOnFailure, killAllFakeHosts, startFakeHost } from './helpers';
 
-let fakeHost: ChildProcess | undefined;
-let hostLog = '';
-test.afterAll(() => { fakeHost?.kill(); });
-
+test.afterAll(killAllFakeHosts);
+test.afterEach(attachHostLogsOnFailure);
 test.use({ permissions: ['microphone'] });
 
-async function startFakeHost(testInfo: import('@playwright/test').TestInfo): Promise<string> {
-  const file = (testInfo.config.metadata as { roomCodeFile?: string }).roomCodeFile!;
-  fakeHost = spawn('npx', ['tsx', 'scripts/fake-host.ts'], {
-    env: { ...process.env, ROOM_CODE_FILE: file, BASE: 'http://localhost:8787' },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  fakeHost.stdout!.on('data', d => { hostLog += String(d); });
-  for (let i = 0; i < 30; i++) {
-    try {
-      const c = readFileSync(file, 'utf8').trim();
-      if (c) return c;
-    } catch { /* not written yet */ }
-    await new Promise(r => setTimeout(r, 1000));
-  }
-  throw new Error('fake-host did not write a room code');
-}
-
 test('join → wizard → lobby → add song → singing + pitch', async ({ page }, testInfo) => {
-  const code = await startFakeHost(testInfo);
+  const host = await startFakeHost(testInfo);
+  const code = host.code;
   console.log("ROOM CODE:", code);
   await page.goto(`/${code}`);
   await page.waitForTimeout(1500);
@@ -62,5 +43,5 @@ test('join → wizard → lobby → add song → singing + pitch', async ({ page
 
   // singing phase: vox hero mounts and the emulator sees pitch frames
   await expect(page.locator('.stage-vox-hero')).toBeVisible({ timeout: 15000 });
-  await expect.poll(() => hostLog.includes('first pitch frames'), { timeout: 20000 }).toBe(true);
+  await expect.poll(() => host.log().includes('first pitch frames'), { timeout: 20000 }).toBe(true);
 });
