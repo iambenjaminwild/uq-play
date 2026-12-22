@@ -54,8 +54,15 @@ export async function attachHostLogsOnFailure({ }: object, testInfo: TestInfo): 
   }
 }
 
+/** pose as a returning guest — the consent banner otherwise sits over the
+ *  bottom of the join card and can intercept the JOIN button click */
+export async function dismissCookies(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('uq-play-consent', 'essential'));
+}
+
 /** join through the real UI: code link → name → avatar skip → mic ready */
 export async function joinPhone(page: Page, code: string, name: string, query = ''): Promise<void> {
+  await dismissCookies(page);
   await page.goto(`/${code}${query}`);
   const nameInput = page.locator('input[autocomplete="nickname"]');
   await expect(nameInput).toBeVisible();

@@ -1,4 +1,5 @@
 import { Icon } from '../components/Icon';
+import { useT } from '../i18n';
 import type { InfoPageId } from '../components/SiteHeader';
 
 type Props = {
@@ -9,59 +10,35 @@ type Props = {
 /** Static about/help content — opened from the header menu as a scrollable
  *  overlay so the join form underneath keeps its state. */
 export default function InfoPage({ page, onBack }: Props) {
+  const t = useT();
   return (
-    <div className="info-page" role="dialog" aria-modal="true" aria-label={page === 'about' ? 'About UQ Stage' : 'Help and joining'}>
+    <div className="info-page" role="dialog" aria-modal="true" aria-label={page === 'about' ? t('page.about.h') : t('page.help.h')}>
       <div className="info-page-inner">
         <button type="button" className="btn secondary info-back" onClick={onBack}>
-          <Icon name="arrow-left" size={15} /> Back
+          <Icon name="arrow-left" size={15} /> {t('page.back')}
         </button>
 
         {page === 'about' ? (
           <>
-            <h2>About UQ Stage</h2>
-            <p className="submsg" style={{ textAlign: 'left' }}>
-              UQ Stage turns your phone into a karaoke microphone — join a host's
-              room, pick a song, sing, and get scored. No app to install; it all
-              runs in the browser.
-            </p>
-            <h3>Your voice stays on your phone</h3>
-            <p>
-              The microphone is only read on this device. Your voice never leaves
-              it — only pitch notes cross the network so the host can score you.
-              Nothing is recorded or uploaded.
-            </p>
-            <h3>Tips</h3>
-            <p>
-              Headphones help the mic hear you without the TV's own music
-              bleeding in. Grant the mic permission when the browser asks, and
-              keep this screen open while you sing.
-            </p>
+            <h2>{t('page.about.h')}</h2>
+            <p className="submsg" style={{ textAlign: 'left' }}>{t('page.about.p1')}</p>
+            <h3>{t('page.about.h2a')}</h3>
+            <p>{t('page.about.p2')}</p>
+            <h3>{t('page.about.h2b')}</h3>
+            <p>{t('page.about.p3')}</p>
             <p className="faint" style={{ marginTop: 18 }}>
-              v{__APP_VERSION__} · {__APP_COMMIT__} · <a className="foot-link" href="/privacy.html">Privacy</a>
+              v{__APP_VERSION__} · {__APP_COMMIT__} · <a className="foot-link" href="/privacy.html">{t('menu.privacy')}</a>
             </p>
           </>
         ) : (
           <>
-            <h2>Help &amp; joining</h2>
-            <h3>Can't join a room?</h3>
-            <p>
-              Check the four-letter code exactly as shown on the host's screen —
-              letters only, no spaces. The host must be online (the preview under
-              the code shows whether they are). If the room is locked or asks for
-              a PIN, get the four digits from the host.
-            </p>
-            <h3>Microphone</h3>
-            <p>
-              Your voice never leaves this phone — only pitch notes cross the
-              network. Allow the mic permission when prompted; headphones help
-              the mic hear you clearly.
-            </p>
-            <h3>Connection problems?</h3>
-            <p>
-              If you see "Reconnecting", keep the screen open — it retries on its
-              own and your seat is saved. A dropped host comes back online within
-              a few minutes without ending the party.
-            </p>
+            <h2>{t('page.help.h')}</h2>
+            <h3>{t('page.help.h1')}</h3>
+            <p>{t('page.help.p1')}</p>
+            <h3>{t('page.help.h2')}</h3>
+            <p>{t('page.help.p2')}</p>
+            <h3>{t('page.help.h3')}</h3>
+            <p>{t('page.help.p3')}</p>
           </>
         )}
       </div>

@@ -5,7 +5,7 @@
  */
 import { expect, test } from '@playwright/test';
 import {
-  attachHostLogsOnFailure, killAllFakeHosts, openModerator, sendAction, startFakeHost,
+  attachHostLogsOnFailure, dismissCookies, killAllFakeHosts, openModerator, sendAction, startFakeHost,
 } from './helpers';
 
 test.afterAll(killAllFakeHosts);
@@ -19,6 +19,7 @@ test('locked room blocks new joins; live unlock re-enables the button', async ({
   // host locks the room through the test-mod action channel
   sendAction(mod, 'test:lock', { locked: true });
 
+  await dismissCookies(page);
   await page.goto(`/${host.code}`);
   await expect(page.getByText(/locked/i)).toBeVisible({ timeout: 10_000 });
   await page.locator('input[autocomplete="nickname"]').fill('Latecomer');
@@ -37,6 +38,7 @@ test('PIN room asks for a PIN; a wrong PIN is rejected, the right one joins', as
   const mod = await openModerator(host.code);
   sendAction(mod, 'test:pin', { pin: '4321' });
 
+  await dismissCookies(page);
   await page.goto(`/${host.code}`);
   const pinField = page.locator('#join-pin');
   await expect(pinField).toBeVisible({ timeout: 10_000 });

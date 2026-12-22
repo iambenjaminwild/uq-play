@@ -21,6 +21,7 @@ import type { RoomInfo } from '../lib/useRoomPreview';
 import { setStageSocket, type Song, type SongSummary } from '@uq-stage/shared';
 import { StagePhone } from '@uq-stage/shared';
 import { libraryRev, loadLibraryCache, saveLibraryCache } from './libraryCache';
+import { useT, t as tr } from '../i18n';
 
 interface Props {
   room: RoomInfo;
@@ -44,25 +45,20 @@ type LibraryState =
   | { kind: 'error'; songs: Song[] };
 
 /** Fatal session ends keyed on relay codes, not message text. */
-const FATAL: Record<string, string> = {
-  'kicked': 'You were removed from this room.',
-  'room-full': 'That room is full — ask the host to free a seat.',
-  'room-closed': 'This room has closed.',
-  'room-expired': 'This room has closed.',
-  'room-locked': 'The host locked this room to new guests.',
-  'bad-pin': 'Wrong room PIN — go back and check it with the host.',
-};
+/** relay codes that have their own dictionary entries */
+const FATAL_CODES = new Set(['kicked', 'room-full', 'room-closed', 'room-expired', 'room-locked', 'bad-pin']);
 
 function fatalMessage(status: string, detail?: string): string | null {
   // relay:error fires (code, text) — the code is status's first arg for fatals
-  if (FATAL[status]) return FATAL[status];
-  if (detail && FATAL[detail]) return FATAL[detail];
+  if (FATAL_CODES.has(status)) return tr(`fatal.${status}` as Parameters<typeof tr>[0]);
+  if (detail && FATAL_CODES.has(detail)) return tr(`fatal.${detail}` as Parameters<typeof tr>[0]);
   if (status !== 'error' && status !== 'closed') return null;
-  if (status === 'error') return detail ? `Connection problem — ${detail}` : 'Connection problem.';
+  if (status === 'error') return detail ? tr('fatal.conn', { detail }) : tr('fatal.connBare');
   return null;
 }
 
 export default function StageController({ room, name, socket, onLeave, theme, themePref, onToggleTheme, onThemePref }: Props) {
+  const t = useT();
   const [lib, setLib] = useState<LibraryState>({ kind: 'loading', songs: [] });
   const [libRetry, setLibRetry] = useState(0);
   const [connected, setConnected] = useState(socket.connected);
@@ -71,7 +67,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
   // a lazy mount can miss an admission error that already fired (e.g. the
   // relay's bad-pin lands before this screen's listeners attach) — replay it
   const fatalSnapshot = () => fatalMessage(socket.status, socket.statusDetail)
-    ?? (socket.lastError ? FATAL[socket.lastError.code] ?? `Connection problem — ${socket.lastError.message}` : null);
+    ?? (socket.lastError ? fatalMessage(socket.lastError.code, socket.lastError.message) ?? tr('fatal.conn', { detail: socket.lastError.message }) : null);
   const [fatal, setFatal] = useState<string | null>(fatalSnapshot);
   const [discAt, setDiscAt] = useState<number | null>(socket.connected ? null : Date.now());
   const [now, setNow] = useState(Date.now());
@@ -124,7 +120,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     // host closed the stage on the TV — active:false is the only close
     // signal; the socket itself may stay up briefly for the reconnect grace
     const onState = (st: { active?: boolean; phase?: string; activeSingers?: { playerId?: string }[] }) => {
-      if (st && st.active === false) setFatal('The host closed the stage.');
+      if (st && st.active === false) setFatal(tr('fatal.closed'));
       const pid = socket.id;
       setAmSinging(!!pid && (st?.phase === 'singing' || st?.phase === 'countdown')
         && !!st?.activeSingers?.some(s => s.playerId === pid));
@@ -263,7 +259,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
         <p className="eyebrow">UQ Stage</p>
         <h2 className="center" style={{ marginTop: 10 }}>{fatal}</h2>
         <button className="btn" type="button" onClick={onLeave} style={{ marginTop: 18 }}>
-          <Icon name="box-arrow-right" size={17} /> Back to join{fatalLeaveIn > 0 ? ` (${fatalLeaveIn})` : ''}
+          <Icon name="box-arrow-right" size={17} /> {t('stage.backToJoin')}{fatalLeaveIn > 0 ? ` (${fatalLeaveIn})` : ''}
         </button>
       </div>
     );
@@ -278,13 +274,13 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     return (
       <div className="card stage-overlay-card">
         <p className="eyebrow">UQ Stage</p>
-        <h2 className="center" style={{ marginTop: 10 }}>Couldn’t load the song list</h2>
-        <p className="submsg">The stage is reachable but the library request failed.</p>
+        <h2 className="center" style={{ marginTop: 10 }}>{t('stage.libErr.h')}</h2>
+        <p className="submsg">{t('stage.libErr.p')}</p>
         <button className="btn" type="button" onClick={retryLib} style={{ marginTop: 18 }}>
-          <Icon name="arrow-repeat" size={17} /> Retry
+          <Icon name="arrow-repeat" size={17} /> {t('stage.retry')}
         </button>
         <button className="btn secondary" type="button" onClick={onLeave} style={{ marginTop: 10 }}>
-          <Icon name="box-arrow-right" size={17} /> Back to join
+          <Icon name="box-arrow-right" size={17} /> {t('stage.backToJoin')}
         </button>
       </div>
     );
@@ -294,8 +290,8 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     return (
       <div className="card stage-overlay-card">
         <p className="eyebrow">{room.hostName}’s Stage</p>
-        <h2 className="center" style={{ marginTop: 10 }}>Getting set…</h2>
-        <p className="submsg">Loading the song library…</p>
+        <h2 className="center" style={{ marginTop: 10 }}>{t('stage.gettingSet')}</h2>
+        <p className="submsg">{t('stage.loadingLib')}</p>
       </div>
     );
   }
@@ -304,12 +300,12 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     <div className="stage-phone">
       {lib.kind === 'loading' && (
         <div className="stage-banner" role="status">
-          <Icon name="arrow-repeat" size={15} /> Loading songs{lib.total ? ` — ${lib.songs.length}/${lib.total}` : '…'}
+          <Icon name="arrow-repeat" size={15} /> {lib.total ? t('stage.loadingSongs.n', { done: lib.songs.length, total: lib.total }) : t('stage.loadingSongs')}
         </div>
       )}
       {lib.kind === 'error' && (
         <div className="stage-banner warn" role="alert">
-          <Icon name="exclamation-triangle-fill" size={15} /> Song list incomplete
+          <Icon name="exclamation-triangle-fill" size={15} /> {t('stage.libIncomplete')}
           <button className="btn secondary" type="button" onClick={retryLib} style={{ marginLeft: 8, padding: '2px 10px' }}>
             Retry
           </button>
@@ -317,7 +313,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       )}
       {!connected && (
         <div className="stage-banner warn" role="status">
-          <Icon name="exclamation-triangle-fill" size={15} /> Reconnecting{statusDetail ? ` — ${statusDetail}` : '…'}
+          <Icon name="exclamation-triangle-fill" size={15} /> {t('stage.reconnecting').replace('…', '')}{statusDetail ? ` — ${statusDetail}` : '…'}
         </div>
       )}
       {discMs > 6_000 && (
@@ -325,17 +321,17 @@ export default function StageController({ room, name, socket, onLeave, theme, th
           <div className="card stage-overlay-card">
             <p className="eyebrow">{room.hostName}&rsquo;s Stage</p>
             <span className="stage-reconnect-spin"><Icon name="arrow-repeat" size={30} /></span>
-            <h2 className="center" style={{ marginTop: 10 }}>Reconnecting…</h2>
-            <p className="submsg">{statusDetail ?? 'Still trying to reach the stage — keep this screen open.'}</p>
+            <h2 className="center" style={{ marginTop: 10 }}>{t('stage.reconnecting')}</h2>
+            <p className="submsg">{statusDetail ?? t('stage.reconnectHint')}</p>
             <button className="btn secondary" type="button" onClick={onLeave} style={{ marginTop: 14 }}>
-              <Icon name="box-arrow-right" size={16} /> Leave room
+              <Icon name="box-arrow-right" size={16} /> {t('stage.leave')}
             </button>
           </div>
         </div>
       )}
       {connected && !hostOnline && (
         <div className="stage-banner" role="status">
-          <Icon name="moon-fill" size={15} /> {room.hostName}’s Stage is offline — waiting for the host…
+          <Icon name="moon-fill" size={15} /> {t('stage.offline', { name: room.hostName })}
         </div>
       )}
       <StagePhone songs={lib.songs} onClose={onLeave} theme={theme} themePref={themePref} onToggleTheme={onToggleTheme} onThemePref={onThemePref} />
@@ -344,7 +340,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       <button
         type="button"
         className="invite-fab"
-        aria-label="Invite friends to this room"
+        aria-label={t('stage.invite.aria')}
         onClick={() => setInviteOpen(true)}
       >
         <Icon name="people-fill" size={20} />
@@ -356,13 +352,14 @@ export default function StageController({ room, name, socket, onLeave, theme, th
 
 /** Tiny RTT gauge — three bars drop as latency climbs (good <80, ok <200). */
 function SignalChip({ rtt, connected }: { rtt: number | null; connected: boolean }) {
+  const t = useT();
   const bars = !connected || rtt == null ? 0 : rtt < 80 ? 3 : rtt < 200 ? 2 : 1;
   return (
     <span
       className={`sig-chip bars-${bars}`}
       role="status"
-      aria-label={rtt == null ? 'Measuring connection…' : `${rtt} ms to the stage`}
-      title={rtt == null ? 'Measuring…' : `${rtt} ms to the stage`}
+      aria-label={rtt == null ? t('stage.rtt.measuring') : t('stage.rtt.ms', { ms: rtt })}
+      title={rtt == null ? t('stage.rtt.measuringShort') : t('stage.rtt.ms', { ms: rtt })}
     >
       <span /><span /><span />
     </span>
@@ -371,31 +368,32 @@ function SignalChip({ rtt, connected }: { rtt: number | null; connected: boolean
 
 /** QR + native share sheet — bring friends in without walking to the TV. */
 function InviteSheet({ room, onClose }: { room: RoomInfo; onClose: () => void }) {
+  const t = useT();
   const url = roomUrl(room.code);
   const qr = useMemo(() => encodeQR(url, 'svg'), [url]);
   const [copied, setCopied] = useState(false);
   const share = () =>
-    void navigator.share?.({ title: `${room.hostName}’s Stage`, text: `Join ${room.hostName}’s Stage`, url })
+    void navigator.share?.({ title: `${room.hostName}’s Stage`, text: t('stage.invite.shareTitle', { name: room.hostName }), url })
       .catch(() => {});
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* clipboard denied */ }
   };
   return (
     <div className="invite-backdrop" role="presentation" onClick={onClose}>
-      <div className="invite-sheet card" role="dialog" aria-label="Invite friends" onClick={e => e.stopPropagation()}>
-        <p className="eyebrow">Invite friends</p>
-        <h2 className="center" style={{ marginTop: 8 }}>Scan or share the code</h2>
+      <div className="invite-sheet card" role="dialog" aria-label={t('stage.invite.h')} onClick={e => e.stopPropagation()}>
+        <p className="eyebrow">{t('stage.invite.h')}</p>
+        <h2 className="center" style={{ marginTop: 8 }}>{t('stage.invite.sub')}</h2>
         <div className="invite-qr" dangerouslySetInnerHTML={{ __html: qr }} />
         <p className="invite-code">{room.code}</p>
         {typeof navigator.share === 'function' && (
           <button type="button" className="btn" onClick={share}>
-            <Icon name="box-arrow-right" size={16} /> Share link…
+            <Icon name="box-arrow-right" size={16} /> {t('stage.invite.share')}
           </button>
         )}
         <button type="button" className="btn secondary" onClick={copy}>
-          <Icon name="clipboard" size={16} /> {copied ? 'Copied!' : 'Copy link'}
+          <Icon name="clipboard" size={16} /> {copied ? t('stage.invite.copied') : t('stage.invite.copy')}
         </button>
-        <button type="button" className="foot-link" onClick={onClose}>Close</button>
+        <button type="button" className="foot-link" onClick={onClose}>{t('stage.invite.close')}</button>
       </div>
     </div>
   );

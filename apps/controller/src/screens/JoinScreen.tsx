@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { applyTileInput, cleanCode } from '../lib/codeTiles';
 import { cleanName, NAME_KEY, NAME_MAX, nameOk } from '../lib/nameRules';
 import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
+import { useT } from '../i18n';
 
 interface Props {
   prefill?: string;
@@ -13,6 +14,7 @@ interface Props {
 
 /** Room code tiles + name on one screen — the old interstitial step is gone. */
 export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
+  const t = useT();
   const [tiles, setTiles] = useState<string[]>(() => {
     const chars = cleanCode(prefill ?? '');
     return Array.from({ length: CODE_LENGTH }, (_, i) => chars[i] ?? '');
@@ -89,17 +91,17 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
 
   return (
     <form className="card" onSubmit={submit}>
-      <p className="eyebrow">Join the stage</p>
-      <h2 className="center" style={{ marginTop: 10 }}>Grab the mic</h2>
-      <p className="submsg">Enter the {CODE_LENGTH}-letter room code shown on the TV</p>
+      <p className="eyebrow">{t('join.eyebrow')}</p>
+      <h2 className="center" style={{ marginTop: 10 }}>{t('join.title')}</h2>
+      <p className="submsg">{t('join.sub', { n: CODE_LENGTH })}</p>
 
       <div className={`code-tiles${shake ? ' shake' : ''}`} role="group" aria-label="Room code">
-        {tiles.map((t, i) => (
+        {tiles.map((tile, i) => (
           <input
             key={i}
             ref={el => { refs.current[i] = el; }}
-            className={t ? 'filled' : ''}
-            value={t}
+            className={tile ? 'filled' : ''}
+            value={tile}
             onChange={e => onInput(i, e.target.value)}
             onKeyDown={e => onKey(i, e)}
             onPaste={e => onPaste(i, e)}
@@ -110,7 +112,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
             spellCheck={false}
             maxLength={CODE_LENGTH}
             placeholder="·"
-            aria-label={`Letter ${i + 1}`}
+            aria-label={t('join.letter', { i: i + 1 })}
             aria-invalid={invalid || undefined}
           />
         ))}
@@ -119,63 +121,63 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
       {/* live room status — the anti-phishing "who am I joining" check */}
       <div className="room-preview" aria-live="polite">
         {preview.kind === 'loading' && (
-          <span className="preview-line muted">Checking room…</span>
+          <span className="preview-line muted">{t('join.checking')}</span>
         )}
         {preview.kind === 'missing' && (
           <span className="preview-line err">
-            <Icon name="exclamation-triangle-fill" size={15} /> No room with that code — check the TV and try again.
+            <Icon name="exclamation-triangle-fill" size={15} /> {t('join.missing')}
           </span>
         )}
         {preview.kind === 'error' && (
           <span className="preview-line err">
-            <Icon name="exclamation-triangle-fill" size={15} /> Couldn’t reach the relay — check your connection.
+            <Icon name="exclamation-triangle-fill" size={15} /> {t('join.error')}
           </span>
         )}
         {preview.kind === 'full' && (
           <span className="preview-line warn">
-            <Icon name="people-fill" size={15} /> {preview.room.hostName}’s Stage is full — ask them to free a seat.
+            <Icon name="people-fill" size={15} /> {t('join.full', { name: preview.room.hostName })}
           </span>
         )}
         {preview.kind === 'found' && preview.room.locked && (
           <span className="preview-line warn">
-            <Icon name="lock-fill" size={15} /> {preview.room.hostName}’s Stage is locked to new guests.
+            <Icon name="lock-fill" size={15} /> {t('join.locked', { name: preview.room.hostName })}
           </span>
         )}
         {preview.kind === 'found' && !preview.room.locked && (
           <span className={`preview-line ${preview.room.hostOnline ? 'ok' : 'warn'}`}>
             <Icon name={preview.room.hostOnline ? 'check-circle-fill' : 'moon-fill'} size={15} />
             {preview.room.hostOnline
-              ? <b>{`Joining ${preview.room.hostName}’s Stage`}</b>
-              : `${preview.room.hostName}’s Stage is offline — they’ll be right back`}
+              ? <b>{t('join.found', { name: preview.room.hostName })}</b>
+              : t('join.offline', { name: preview.room.hostName })}
           </span>
         )}
       </div>
 
-      <label className="eyebrow field-label" htmlFor="join-name">Your name</label>
+      <label className="eyebrow field-label" htmlFor="join-name">{t('join.name')}</label>
       <input
         id="join-name"
         ref={nameRef}
         className="field"
         value={name}
         maxLength={24}
-        placeholder="e.g. Ben"
+        placeholder={t('join.namePh')}
         autoComplete="nickname"
         autoCapitalize="words"
         onChange={e => setName(e.target.value)}
       />
       {name.length > 0 && !nameOk(name) && (
-        <p className="mic-error">Names are 1–{NAME_MAX} characters.</p>
+        <p className="mic-error">{t('join.nameErr', { max: NAME_MAX })}</p>
       )}
 
       {needsPin && (
         <>
-          <label className="eyebrow field-label" htmlFor="join-pin">Room PIN</label>
+          <label className="eyebrow field-label" htmlFor="join-pin">{t('join.pin')}</label>
           <input
             id="join-pin"
             className="field"
             value={pin}
             maxLength={32}
-            placeholder="Ask the host"
+            placeholder={t('join.pinPh')}
             autoComplete="off"
             inputMode="numeric"
             onChange={e => setPin(e.target.value)}
@@ -184,7 +186,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
       )}
 
       <button className="btn" type="submit" disabled={!canJoin || joining} style={{ marginTop: 18 }}>
-        <Icon name="mic-fill" size={17} /> {joining ? 'Joining…' : 'Join stage'}
+        <Icon name="mic-fill" size={17} /> {joining ? t('join.joining') : t('join.btn')}
       </button>
 
       {onDemo && (
@@ -193,7 +195,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
           type="button"
           onClick={() => onDemo(validName || 'Guest')}
         >
-          <Icon name="rocket-takeoff-fill" size={15} /> No code? Watch the 90-second demo
+          <Icon name="rocket-takeoff-fill" size={15} /> {t('join.demo')}
         </button>
       )}
     </form>
