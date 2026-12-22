@@ -8,6 +8,7 @@ import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
 import InfoPage from './screens/InfoPage';
 import SiteHeader, { type InfoPageId } from './components/SiteHeader';
+import { useT } from './i18n';
 
 // the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
 // cellular at a party the join page shouldn't pay for it. Lazy-loaded;
@@ -39,6 +40,7 @@ function Wordmark() {
 }
 
 export default function App() {
+  const t = useT();
   const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
     const saved = localStorage.getItem('uqtheme');
     return saved === 'light' || saved === 'dark' ? saved : 'auto';
@@ -191,12 +193,12 @@ export default function App() {
       </div>
       {infoPage && <InfoPage page={infoPage} onBack={closeInfoPage} />}
       <div className="foot">
-        UQ STAGE — your phone is the mic
+        {t('foot.tag')}
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
-        <button type="button" className="foot-link" onClick={copyDiagnostics}>Diagnostics</button>
-        <button type="button" className="foot-link" onClick={openCookieSettings}>Cookies</button>
-        <a className="foot-link" href="/privacy.html">Privacy</a>
-        <a className="foot-link" href="/licensing.html">Licensing</a>
+        <button type="button" className="foot-link" onClick={copyDiagnostics}>{t('foot.diagnostics')}</button>
+        <button type="button" className="foot-link" onClick={openCookieSettings}>{t('foot.cookies')}</button>
+        <a className="foot-link" href="/privacy.html">{t('foot.privacy')}</a>
+        <a className="foot-link" href="/licensing.html">{t('foot.licensing')}</a>
       </div>
 
       <CookieConsent />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { useT } from '../i18n';
 
 export type InfoPageId = 'about' | 'help';
 
@@ -14,6 +15,7 @@ type Props = {
  *  the theme icon and the hamburger. Open: a full-screen menu carrying the
  *  brand and the site links. */
 export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const firstItem = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
@@ -31,7 +33,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
     <button
       type="button"
       className="site-hdr-btn"
-      aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+      aria-label={theme === 'light' ? t('menu.theme.dark') : t('menu.theme.light')}
       aria-pressed={theme === 'dark'}
       onClick={onToggleTheme}
     >
@@ -47,7 +49,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
           <button
             type="button"
             className="site-hdr-btn"
-            aria-label="Menu"
+            aria-label={t('menu.open')}
             aria-expanded={open}
             onClick={() => setOpen(true)}
           >
@@ -64,7 +66,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
               <button
                 type="button"
                 className="site-hdr-btn"
-                aria-label="Close menu"
+                aria-label={t('menu.close')}
                 onClick={() => setOpen(false)}
               >
                 <Icon name="x-lg" size={20} />
@@ -82,16 +84,16 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) 
               className="site-menu-item"
               onClick={() => page('about')}
             >
-              <Icon name="info-circle" size={20} /> About UQ Stage
+              <Icon name="info-circle" size={20} /> {t('menu.about')}
             </button>
             <button type="button" className="site-menu-item" onClick={() => page('help')}>
-              <Icon name="question-circle" size={20} /> Help &amp; joining
+              <Icon name="question-circle" size={20} /> {t('menu.help')}
             </button>
             <a className="site-menu-item" href="/privacy.html">
-              <Icon name="shield-lock" size={20} /> Privacy
+              <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
             </a>
             <a className="site-menu-item" href="/licensing.html">
-              <Icon name="file-text" size={20} /> Licensing
+              <Icon name="file-text" size={20} /> {t('menu.licensing')}
             </a>
           </div>
         </nav>
