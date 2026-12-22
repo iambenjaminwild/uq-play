@@ -89,29 +89,38 @@ Latency estimation — the reply echoes the envelope `id`; RTT = now − payload
 Host socket authed (online) or closed (offline).
 
 ### `kick` — `{playerId}` (host→relay)
-Drop a seat. The phone is sent an `error` then closed with code 4000.
+Remove a player. The seat is deleted, the playerId is persisted on a kicked
+list (a stored `playerToken` cannot resurrect it), and the phone is sent an
+`error` with code `kicked` then closed with code **4001**. A `join` carrying a
+kicked playerId is rejected the same way.
 
 ### `error` — `{code, message}` (relay→either)
 `bad-request` `bad-envelope` `bad-auth` `bad-code` `room-not-found`
-`room-full` `room-expired` `rate-limited` `too-large` `not-host`
-`not-joined` `version` `internal`
+`room-full` `room-expired` `kicked` `host-offline` `rate-limited` `too-large`
+`not-host` `not-joined` `version` `internal`
 
 ## Limits enforced by the Room DO
 
 - **Message size**: 64 KiB max per envelope
 - **Rate**: token bucket ~24 msgs/s per connection; 5 strikes → close 4003
 - **Pitch**: ≤66 msgs/s per phone (over-limit frames dropped silently)
-- **Seats**: `maxPhones` per room (default 32), ≤4 live seats per IP
+- **Seats**: `maxPhones` per room (default 32), ≤`max(8, ⌈maxPhones/2⌉)` live
+  seats per IP (parties share one Wi-Fi — the cap only stops abuse)
 - **Host auth**: 10s deadline on the `hello` token
-- **Expiry**: room dies 60s after the last host message, or 12h after creation
+- **Expiry**: room dies 5min after the last host message (a host reconnect
+  inside the grace keeps seats + room), or 12h after creation
 
 ## Close codes (relay → client)
 
 | code | meaning                        |
 |------|--------------------------------|
+| 4000 | replaced by reconnect / pong timeout |
+| 4001 | kicked — do not retry, drop the stored seat |
+| 4003 | protocol strikes exhausted     |
 | 4401 | host auth required / failed    |
 | 4404 | room not found / closed        |
 | 4408 | room expired                   |
 | 4429 | room full / IP seat cap        |
-| 4000 | kicked / replaced by reconnect |
-| 4003 | protocol strikes exhausted     |
+
+Fatal codes (4001/4404/4408/4429) mean the session is over — the phone client
+must not auto-retry. 4001 additionally means the stored seat is dead.

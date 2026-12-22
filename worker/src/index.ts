@@ -21,7 +21,8 @@ const DEFAULT_MAX_PHONES = 32;
 const rl = new Map<string, number[]>();
 const RL_ROOM_CREATE = { max: 10, windowMs: 60 * 60 * 1000 };
 const RL_ROOM_INFO = { max: 60, windowMs: 60 * 1000 };
-const RL_WS_UPGRADE = { max: 30, windowMs: 60 * 1000 };
+const RL_WS_HOST = { max: 30, windowMs: 60 * 1000 };
+const RL_WS_PHONE = { max: 120, windowMs: 60 * 1000 };
 const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
 const bannedUntil = new Map<string, number>();
 
@@ -47,6 +48,12 @@ function banned(ip: string): boolean {
   return Date.now() < until;
 }
 
+/** Outside dev the worker refuses to run without a configured signing secret —
+ *  the 'dev-insecure-secret' fallback would let anyone forge host tokens. */
+function secretAvailable(env: Env): boolean {
+  return !!(env.HOST_TOKEN_SECRET || env.HOST_SECRET) || env.ENVIRONMENT === 'dev';
+}
+
 const JSON_HDRS = { 'content-type': 'application/json; charset=utf-8' };
 
 const SEC_HDRS: Record<string, string> = {
@@ -62,7 +69,9 @@ const SEC_HDRS: Record<string, string> = {
  *  avatars, cover art and recorded avatar videos. */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  // hash covers the theme-boot inline <script> in index.html (data-theme
+  // before first paint) — the only inline script we ship
+  "script-src 'self' 'sha256-xM17RnER+AnEjP5fOh5pxWOxyrAe0wDLioXSRDgXLdE='",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
@@ -118,6 +127,9 @@ export default {
 
     /* ---------- room registration ---------- */
     if (path === '/api/rooms' && req.method === 'POST') {
+      if (!secretAvailable(env)) {
+        return json({ error: 'unavailable', message: 'server is not configured' }, 503, corsHeaders(req, env));
+      }
       if (!rateOk(rl, `create:${ip}`, RL_ROOM_CREATE.max, RL_ROOM_CREATE.windowMs)) {
         return json({ error: 'rate-limited', message: 'too many rooms created from this network' }, 429, corsHeaders(req, env));
       }
@@ -165,7 +177,14 @@ export default {
 
     /* ---------- websockets ---------- */
     if ((path === '/ws/host' || path === '/ws/phone') && req.method === 'GET') {
-      if (banned(ip) || !rateOk(rl, `ws:${ip}`, RL_WS_UPGRADE.max, RL_WS_UPGRADE.windowMs)) {
+      if (path === '/ws/host') {
+        // the host authenticates with a signed token — a bad-code ban must
+        // never lock the host out of its own party, so no banned() check here
+        if (!secretAvailable(env)) return json({ error: 'unavailable' }, 503);
+        if (!rateOk(rl, `wshost:${ip}`, RL_WS_HOST.max, RL_WS_HOST.windowMs)) {
+          return json({ error: 'rate-limited' }, 429);
+        }
+      } else if (banned(ip) || !rateOk(rl, `wsphone:${ip}`, RL_WS_PHONE.max, RL_WS_PHONE.windowMs)) {
         return json({ error: 'rate-limited' }, 429);
       }
       const code = (url.searchParams.get('code') ?? '').toUpperCase();

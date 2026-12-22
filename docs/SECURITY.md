@@ -31,12 +31,23 @@ request-level metadata only.
   `HOST_TOKEN_SECRET`; 10s deadline; kick previous host socket on new auth.
 - **Room creation**: 10 rooms/hour/IP (in-isolate bucket).
 - **Room info reads**: 60 req/min/IP on `/api/rooms/:code`.
-- **WS upgrades**: 30 attempts/min/IP on `/ws/host` + `/ws/phone`.
+- **WS upgrades**: separate per-IP buckets — 30/min on `/ws/host`, 120/min on
+  `/ws/phone` (a phone roster churns far more than one host socket).
 - **Bad-code probing**: repeated 404/400 on `/ws/*` and `/api/rooms/:code`
-  → 10-minute IP ban (in-isolate bucket — see *Known limitations*).
-- **Room shape**: ≤32 phones/room (host-configurable ≤64), ≤4 seats per IP.
+  → 10-minute IP ban (in-isolate bucket — see *Known limitations*). The ban
+  **never applies to `/ws/host`** — the host authenticates with a signed token
+  and must not be locked out of its own party by someone probing from the
+  same network.
+- **Secret fail-closed**: outside `ENVIRONMENT=dev`, a missing
+  `HOST_TOKEN_SECRET` makes `POST /api/rooms` + `/ws/host` return 503 and all
+  token verification fail — never a forgeable `dev-insecure-secret`.
+- **Room shape**: ≤32 phones/room (host-configurable ≤64), ≤max(8, ⌈maxPhones/2⌉)
+  seats per IP.
 - **Per-connection**: ~24 msgs/s token bucket, 64 KiB max message, 5 strikes.
-- **Expiry**: room dies 60s after last host message / 12h absolute.
+- **Expiry**: room dies 5min after last host message (grace — phones see
+  `host-status online:false`, seats stay) / 12h absolute.
+- **Kicked seats are final**: `kick` deletes the seat, persists the playerId
+  on a kicked list, closes 4001; a stored playerToken cannot rejoin it.
 - **CORS**: `ALLOWED_ORIGINS` allowlist on `/api` (browsers only; the ws
   handshake has no CORS but requires a live room + valid shape).
 - **Headers**: `nosniff`, `x-frame-options: DENY`, `referrer-policy: no-referrer`,

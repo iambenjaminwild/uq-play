@@ -12,7 +12,7 @@
     "worker"
   ],
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --var ENVIRONMENT:dev",
     "dev:controller": "npm run dev -w @uq-play/controller",
     "build": "node scripts/gen-version.mjs && npm run build -w @uq-play/controller",
     "deploy": "npm run build && wrangler deploy",

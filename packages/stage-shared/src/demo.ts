@@ -188,6 +188,10 @@ export class DemoClient implements RelayLike {
     if (this.interval) clearInterval(this.interval);
   }
 
+  leave(): void {
+    this.close();
+  }
+
   send(msg: Message): void {
     if (this.closed) return;
     switch (msg.type) {

@@ -1,29 +1,42 @@
-import { SELF } from 'cloudflare:test';
+import { SELF, env, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { envelope } from '@uq-play/protocol';
 import { signHostToken } from '../src/auth';
+import type { Room } from '../src/room';
 
-const SECRET = 'test-secret';
-
-async function createRoom(hostName = 'TestHost') {
+async function createRoom(hostName = 'TestHost', maxPhones?: number) {
+  // fresh IP per room — per-isolate rate limits persist across tests with
+  // isolatedStorage off, and the suite creates >10 rooms
   const res = await SELF.fetch('https://x.test/api/rooms', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
-    body: JSON.stringify({ hostName, appVersion: '0.0.0' }),
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` },
+    body: JSON.stringify({ hostName, appVersion: '0.0.0', ...(maxPhones ? { maxPhones } : {}) }),
   });
   expect(res.status).toBe(201);
   return (await res.json()) as { code: string; hostToken: string; expiresAt: number };
 }
 
 /** open a websocket through the worker → DO and return it accepted */
-async function openWs(path: string): Promise<WebSocket> {
+async function openWs(path: string, ip = '5.6.7.8'): Promise<WebSocket> {
   const res = await SELF.fetch(`https://x.test${path}`, {
-    headers: { Upgrade: 'websocket', 'cf-connecting-ip': '5.6.7.8' },
+    headers: { Upgrade: 'websocket', 'cf-connecting-ip': ip },
   });
   expect(res.status).toBe(101);
   const ws = res.webSocket!;
   ws.accept();
   return ws;
+}
+
+function nextClose(ws: WebSocket, timeoutMs = 3000): Promise<{ code: number; reason: string }> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout waiting for close')), timeoutMs);
+    const h = (ev: CloseEvent) => {
+      clearTimeout(t);
+      ws.removeEventListener('close', h);
+      resolve({ code: ev.code, reason: ev.reason });
+    };
+    ws.addEventListener('close', h);
+  });
 }
 
 function nextMessage(ws: WebSocket, timeoutMs = 3000): Promise<Record<string, unknown>> {
@@ -174,5 +187,124 @@ describe('Room DO', () => {
     const info = (await res.json()) as { hostName: string; code: string };
     expect(info.hostName).toBe('InfoHost');
     expect(info.code).toBe(room.code);
+  });
+
+  it('per-IP seat cap is max(8, ceil(maxPhones/2)) — a party on one Wi-Fi gets ≥8', async () => {
+    // maxPhones 10 → cap = max(8, 5) = 8 live seats per IP
+    const room = await createRoom('PartyHost', 10);
+    const ip = '7.7.7.7';
+    const phones: WebSocket[] = [];
+    for (let i = 0; i < 8; i++) {
+      const p = await openWs(`/ws/phone?code=${room.code}`, ip);
+      const joined = nextMessage(p);
+      p.send(JSON.stringify(envelope('join', { name: `P${i}` })));
+      expect(((await joined) as { type: string }).type).toBe('joined');
+      phones.push(p);
+    }
+    // 9th seat from the same IP → rate-limited + close 4429
+    const ninth = await openWs(`/ws/phone?code=${room.code}`, ip);
+    const err = nextMessage(ninth);
+    const closed = nextClose(ninth);
+    ninth.send(JSON.stringify(envelope('join', { name: 'P9' })));
+    expect(((await err) as { payload: { code: string } }).payload.code).toBe('rate-limited');
+    expect((await closed).code).toBe(4429);
+    phones.forEach(p => p.close());
+  });
+
+  it('a bad-code ban never locks out /ws/host (but still blocks /ws/phone)', async () => {
+    const room = await createRoom();
+    const ip = '8.8.8.8';
+    // trip the ban: >15 room-info 404s in the window
+    for (let i = 0; i < 16; i++) {
+      await SELF.fetch('https://x.test/api/rooms/ZZZZ', { headers: { 'cf-connecting-ip': ip } });
+    }
+    // banned ip: phone upgrade rejected…
+    const phoneRes = await SELF.fetch(`https://x.test/ws/phone?code=${room.code}`, {
+      headers: { Upgrade: 'websocket', 'cf-connecting-ip': ip },
+    });
+    expect(phoneRes.status).toBe(429);
+    // …but the host still connects and authenticates with its signed token
+    const hostRes = await SELF.fetch(`https://x.test/ws/host?code=${room.code}`, {
+      headers: { Upgrade: 'websocket', 'cf-connecting-ip': ip },
+    });
+    expect(hostRes.status).toBe(101);
+    const host = hostRes.webSocket!;
+    host.accept();
+    const joined = nextMessage(host);
+    host.send(JSON.stringify(envelope('hello', { role: 'host', token: room.hostToken })));
+    expect(((await joined) as { type: string }).type).toBe('joined');
+    host.close();
+  });
+
+  it('kick deletes the seat, closes 4001, and a stored token cannot rejoin', async () => {
+    const room = await createRoom();
+    const host = await openWs(`/ws/host?code=${room.code}`);
+    const hj = nextMessage(host);
+    host.send(JSON.stringify(envelope('hello', { role: 'host', token: room.hostToken })));
+    await hj;
+
+    const phone = await openWs(`/ws/phone?code=${room.code}`);
+    const pj = nextMessage(phone);
+    const notice = nextMessage(host);
+    phone.send(JSON.stringify(envelope('join', { name: 'Rudy' })));
+    const joined = (await pj) as { payload: { playerId: string; playerToken: string } };
+    await notice; // player-joined
+
+    const err = nextMessage(phone);
+    const closed = nextClose(phone);
+    host.send(JSON.stringify(envelope('kick', { playerId: joined.payload.playerId })));
+    expect(((await err) as { payload: { code: string } }).payload.code).toBe('kicked');
+    expect((await closed).code).toBe(4001);
+
+    // same playerId + a valid token → still rejected with 'kicked' + 4001
+    const p2 = await openWs(`/ws/phone?code=${room.code}`);
+    const err2 = nextMessage(p2);
+    const closed2 = nextClose(p2);
+    p2.send(JSON.stringify(envelope('join', {
+      name: 'Rudy',
+      playerId: joined.payload.playerId,
+      playerToken: joined.payload.playerToken,
+    })));
+    expect(((await err2) as { payload: { code: string } }).payload.code).toBe('kicked');
+    expect((await closed2).code).toBe(4001);
+
+    // a fresh join without credentials is unaffected
+    const p3 = await openWs(`/ws/phone?code=${room.code}`);
+    const j3 = nextMessage(p3);
+    p3.send(JSON.stringify(envelope('join', { name: 'Rudy' })));
+    expect(((await j3) as { type: string }).type).toBe('joined');
+
+    host.close(); p3.close();
+  });
+
+  it('host silence under 5min keeps the room; past grace it expires', async () => {
+    const room = await createRoom();
+    const host = await openWs(`/ws/host?code=${room.code}`);
+    const hj = nextMessage(host);
+    host.send(JSON.stringify(envelope('hello', { role: 'host', token: room.hostToken })));
+    await hj;
+    host.close();
+    await new Promise(r => setTimeout(r, 100));
+
+    const stub = env.ROOM.get(env.ROOM.idFromName(room.code));
+    const info = () => stub.fetch('https://do.internal/internal/info');
+
+    // 70s of host silence — inside the 5-minute grace, room must survive
+    await runInDurableObject(stub, async (inst: Room, ctx) => {
+      const t = Date.now() - 70_000;
+      (inst as unknown as { lastHostMsgAt: number }).lastHostMsgAt = t;
+      await ctx.storage.put('lastHostMsg', t);
+    });
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    expect((await info()).status).toBe(200);
+
+    // 6 minutes of silence — past grace → the room is reaped
+    await runInDurableObject(stub, async (inst: Room, ctx) => {
+      const t = Date.now() - 6 * 60_000;
+      (inst as unknown as { lastHostMsgAt: number }).lastHostMsgAt = t;
+      await ctx.storage.put('lastHostMsg', t);
+    });
+    await runDurableObjectAlarm(stub);
+    expect((await info()).status).toBe(404);
   });
 });

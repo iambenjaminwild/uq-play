@@ -16,8 +16,9 @@ import { Icon } from '../components/Icon';
 import { ask } from '@uq-stage/shared';
 import type { RelaySocket } from '@uq-stage/shared';
 import type { RoomInfo } from '../lib/useRoomPreview';
-import { setStageSocket, type Song } from '@uq-stage/shared';
+import { setStageSocket, type Song, type SongSummary } from '@uq-stage/shared';
 import { StagePhone } from '@uq-stage/shared';
+import { libraryRev, loadLibraryCache, saveLibraryCache } from './libraryCache';
 
 interface Props {
   room: RoomInfo;
@@ -32,24 +33,34 @@ interface Props {
 
 const PAGE = 50;
 const PAGE_WAVES = 4;
+const MAX_AUTO_RETRIES = 2;
 
+/** `songs` grows as pages land — the phone renders with whatever it has. */
 type LibraryState =
-  | { kind: 'loading'; got: number; total?: number }
+  | { kind: 'loading'; songs: Song[]; total?: number }
   | { kind: 'ready'; songs: Song[] }
-  | { kind: 'error' };
+  | { kind: 'error'; songs: Song[] };
+
+/** Fatal session ends keyed on relay codes, not message text. */
+const FATAL: Record<string, string> = {
+  'kicked': 'You were removed from this room.',
+  'room-full': 'That room is full — ask the host to free a seat.',
+  'room-closed': 'This room has closed.',
+  'room-expired': 'This room has closed.',
+};
 
 function fatalMessage(status: string, detail?: string): string | null {
+  // relay:error fires (code, text) — the code is status's first arg for fatals
+  if (FATAL[status]) return FATAL[status];
+  if (detail && FATAL[detail]) return FATAL[detail];
   if (status !== 'error' && status !== 'closed') return null;
-  const d = (detail ?? '').toLowerCase();
-  if (d.includes('full')) return 'That room is full — ask the host to free a seat.';
-  if (d.includes('closed') || d.includes('expired')) return 'This room has closed.';
-  if (d.includes('removed') || d.includes('kicked')) return 'You were removed from this room.';
   if (status === 'error') return detail ? `Connection problem — ${detail}` : 'Connection problem.';
   return null;
 }
 
 export default function StageController({ room, name, socket, onLeave, theme, themePref, onToggleTheme, onThemePref }: Props) {
-  const [lib, setLib] = useState<LibraryState>({ kind: 'loading', got: 0 });
+  const [lib, setLib] = useState<LibraryState>({ kind: 'loading', songs: [] });
+  const [libRetry, setLibRetry] = useState(0);
   const [connected, setConnected] = useState(socket.connected);
   const [hostOnline, setHostOnline] = useState(socket.hostOnline);
   const [statusDetail, setStatusDetail] = useState(socket.statusDetail);
@@ -62,6 +73,16 @@ export default function StageController({ room, name, socket, onLeave, theme, th
   useEffect(() => {
     setStageSocket(socket);
     return () => setStageSocket(null);
+  }, [socket]);
+
+  // e2e hook: let tests reach the transport (force socket drops etc.) —
+  // the flag comes from an init-script global or ?e2e=1 (the join flow
+  // rewrites the URL, so the query alone isn't reliable post-mount)
+  useEffect(() => {
+    const w = window as unknown as { __UQ_E2E?: boolean; __uqSocket?: unknown };
+    if (!(w.__UQ_E2E || new URLSearchParams(window.location.search).has('e2e'))) return;
+    w.__uqSocket = socket;
+    return () => { delete w.__uqSocket; };
   }, [socket]);
 
   // seat + voter identity for the ported code's localStorage lookups
@@ -132,41 +153,72 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     if (fatal && fatalLeaveIn === 0) onLeave();
   }, [fatal, fatalLeaveIn, onLeave]);
 
-  // page the whole slim library in — first page learns the total, then the
-  // rest fan out a few at a time (sequential paging was the slowest part of
-  // joining a big library over the relay; host caps at 50/page)
+  // Slim library load: paint whatever the IndexedDB cache holds instantly,
+  // render the phone as soon as the first page lands, then keep paging in
+  // the background (4 pages per wave). Two browse calls (first + last page)
+  // validate a cached copy by revision and skip the whole download. Failed
+  // loads auto-retry with backoff and keep any partial list on screen.
   useEffect(() => {
     let alive = true;
-    (async () => {
-      try {
-        const first = await ask(socket, 'songs/browse', { limit: PAGE, offset: 0 });
-        if (!alive) return;
-        if (!first.ok) throw new Error('browse failed');
-        const total = first.total;
-        const acc: Song[] = [...(first.songs as unknown as Song[])];
-        songsRef.current = acc;
-        setLib({ kind: 'loading', got: acc.length, total });
-        const offsets: number[] = [];
-        for (let o = acc.length; o < total; o += PAGE) offsets.push(o);
-        for (let i = 0; i < offsets.length; i += PAGE_WAVES) {
-          const pages = await Promise.all(
-            offsets.slice(i, i + PAGE_WAVES).map(o => ask(socket, 'songs/browse', { limit: PAGE, offset: o })),
-          );
-          if (!alive) return;
-          for (const res of pages) {
-            if (!res.ok) throw new Error('browse failed');
-            acc.push(...(res.songs as unknown as Song[]));
-          }
-          songsRef.current = acc;
-          setLib({ kind: 'loading', got: acc.length, total });
+    let autoTries = 0;
+
+    const run = async (): Promise<void> => {
+      const first = await ask(socket, 'songs/browse', { limit: PAGE, offset: 0 });
+      if (!alive || !first.ok) throw new Error('browse failed');
+      const total = first.total;
+      const firstSongs = first.songs as unknown as Song[];
+
+      // cache hit: same revision → the stored list is complete, done
+      const cached = await loadLibraryCache(room.code);
+      if (!alive) return;
+      if (cached?.songs.length && cached.songs.length === total && total > 0) {
+        const lastOff = Math.floor((total - 1) / PAGE) * PAGE;
+        const last = lastOff === 0 ? first : await ask(socket, 'songs/browse', { limit: PAGE, offset: lastOff });
+        if (!alive || !last.ok) throw new Error('browse failed');
+        if (libraryRev(total, last.songs as unknown as SongSummary[]) === cached.rev) {
+          setLib({ kind: 'ready', songs: cached.songs as unknown as Song[] });
+          return;
         }
-        if (alive) setLib({ kind: 'ready', songs: acc });
-      } catch {
-        if (alive) setLib({ kind: 'error' });
       }
+
+      const acc: Song[] = [...firstSongs];
+      songsRef.current = acc;
+      setLib({ kind: 'loading', songs: acc, total });
+      const offsets: number[] = [];
+      for (let o = acc.length; o < total; o += PAGE) offsets.push(o);
+      for (let i = 0; i < offsets.length; i += PAGE_WAVES) {
+        const pages = await Promise.all(
+          offsets.slice(i, i + PAGE_WAVES).map(o => ask(socket, 'songs/browse', { limit: PAGE, offset: o })),
+        );
+        if (!alive) return;
+        for (const res of pages) {
+          if (!res.ok) throw new Error('browse failed');
+          acc.push(...(res.songs as unknown as Song[]));
+        }
+        songsRef.current = acc;
+        setLib({ kind: 'loading', songs: [...acc], total });
+      }
+      void saveLibraryCache(room.code, libraryRev(total, acc.slice(-(total % PAGE || PAGE)) as unknown as SongSummary[]), acc as unknown as SongSummary[]);
+      setLib({ kind: 'ready', songs: acc });
+    };
+
+    (async () => {
+      // instant paint from cache while the network validates it
+      const cached = await loadLibraryCache(room.code);
+      if (alive && cached?.songs.length) {
+        setLib({ kind: 'loading', songs: cached.songs as unknown as Song[] });
+      }
+      for (;;) {
+        try { await run(); return; } catch {
+          if (!alive) return;
+          if (autoTries++ >= MAX_AUTO_RETRIES) break;
+          await new Promise(r => setTimeout(r, 500 * 2 ** autoTries));
+        }
+      }
+      if (alive) setLib(s => ({ kind: 'error', songs: s.songs }));
     })();
     return () => { alive = false; };
-  }, [socket]);
+  }, [socket, room.code, libRetry]);
 
   if (fatal) {
     return (
@@ -180,33 +232,52 @@ export default function StageController({ room, name, socket, onLeave, theme, th
     );
   }
 
-  if (lib.kind === 'error') {
+  const retryLib = () => {
+    setLib(s => ({ kind: 'loading', songs: s.songs, total: s.songs.length }));
+    setLibRetry(t => t + 1);
+  };
+
+  if (lib.kind === 'error' && lib.songs.length === 0) {
     return (
       <div className="card stage-overlay-card">
         <p className="eyebrow">UQ Stage</p>
         <h2 className="center" style={{ marginTop: 10 }}>Couldn’t load the song list</h2>
         <p className="submsg">The stage is reachable but the library request failed.</p>
-        <button className="btn" type="button" onClick={onLeave} style={{ marginTop: 18 }}>
+        <button className="btn" type="button" onClick={retryLib} style={{ marginTop: 18 }}>
+          <Icon name="arrow-repeat" size={17} /> Retry
+        </button>
+        <button className="btn secondary" type="button" onClick={onLeave} style={{ marginTop: 10 }}>
           <Icon name="box-arrow-right" size={17} /> Back to join
         </button>
       </div>
     );
   }
 
-  if (lib.kind === 'loading') {
+  if (lib.kind === 'loading' && lib.songs.length === 0) {
     return (
       <div className="card stage-overlay-card">
         <p className="eyebrow">{room.hostName}’s Stage</p>
         <h2 className="center" style={{ marginTop: 10 }}>Getting set…</h2>
-        <p className="submsg">
-          Loading the song library{lib.total ? ` — ${lib.got}/${lib.total}` : lib.got ? ` — ${lib.got}` : ''}
-        </p>
+        <p className="submsg">Loading the song library…</p>
       </div>
     );
   }
 
   return (
     <div className="stage-phone">
+      {lib.kind === 'loading' && (
+        <div className="stage-banner" role="status">
+          <Icon name="arrow-repeat" size={15} /> Loading songs{lib.total ? ` — ${lib.songs.length}/${lib.total}` : '…'}
+        </div>
+      )}
+      {lib.kind === 'error' && (
+        <div className="stage-banner warn" role="alert">
+          <Icon name="exclamation-triangle-fill" size={15} /> Song list incomplete
+          <button className="btn secondary" type="button" onClick={retryLib} style={{ marginLeft: 8, padding: '2px 10px' }}>
+            Retry
+          </button>
+        </div>
+      )}
       {!connected && (
         <div className="stage-banner warn" role="status">
           <Icon name="exclamation-triangle-fill" size={15} /> Reconnecting{statusDetail ? ` — ${statusDetail}` : '…'}

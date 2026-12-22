@@ -104,4 +104,11 @@ describe('errorEnvelope', () => {
     expect(res.ok).toBe(true);
     if (res.ok && res.msg.type === 'error') expect(res.msg.payload.code).toBe('room-full');
   });
+
+  it('kicked is a valid error code (pairs with close 4001)', () => {
+    const e = errorEnvelope('kicked', 'removed by host');
+    const res = parseMessage(JSON.stringify(e));
+    expect(res.ok).toBe(true);
+    if (res.ok && res.msg.type === 'error') expect(res.msg.payload.code).toBe('kicked');
+  });
 });
