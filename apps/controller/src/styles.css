@@ -132,7 +132,6 @@ body {
   margin: 0 auto;
   padding: 28px 22px 40px;
 }
-.info-back { margin-bottom: 22px; }
 .info-page h2 { margin-bottom: 12px; }
 .info-page h3 { margin: 22px 0 6px; }
 .info-page p { color: var(--text-muted); font-size: 15px; line-height: 1.55; margin: 0; }
