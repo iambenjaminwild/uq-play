@@ -145,6 +145,8 @@ export class Room extends DurableObject<Env> {
   // high-rate host traffic (state broadcasts, pitch forwards) doesn't turn
   // into a storage write per message
   private lastHostMsgAt = 0;
+  /** serializes join handling — see the 'join' case in onPhoneMessage */
+  private joinChain: Promise<unknown> = Promise.resolve();
   private lastHostMsgFlushed = 0;
 
   /* ---------- storage helpers ---------- */
@@ -165,7 +167,21 @@ export class Room extends DurableObject<Env> {
   }
 
   private async seats(): Promise<Map<string, SeatInfo>> {
-    return (await this.ctx.storage.get<Map<string, SeatInfo>>('seats')) ?? new Map();
+    // per-seat keys — the old single 'seats' blob meant every join rewrote
+    // the whole map; with seat:<id> keys a join is one small write, which
+    // matters once audience mode pushes seat counts up
+    const rows = await this.ctx.storage.list<SeatInfo>({ prefix: 'seat:' });
+    const seats = new Map<string, SeatInfo>();
+    for (const [k, v] of rows) seats.set(k.slice(5), v);
+    const legacy = await this.ctx.storage.get<Map<string, SeatInfo>>('seats');
+    if (legacy) {
+      for (const s of legacy.values()) {
+        seats.set(s.playerId, s);
+        await this.ctx.storage.put(`seat:${s.playerId}`, s);
+      }
+      await this.ctx.storage.delete('seats');
+    }
+    return seats;
   }
 
   /** playerIds the host removed — persisted so a stored seat token can't
@@ -333,7 +349,7 @@ export class Room extends DurableObject<Env> {
       const stillHeld = this.playerSockets(meta.playerId).some(s => s !== ws);
       if (seat && !stillHeld) {
         seat.lastSeen = Date.now();
-        await this.ctx.storage.put('seats', seats);
+        await this.ctx.storage.put(`seat:${seat.playerId}`, seat);
         const host = this.hostSocket();
         if (host) sendJson(host, envelope('left', { playerId: meta.playerId, name: meta.name ?? seat.name, reason: 'disconnect' }));
       }
@@ -414,7 +430,7 @@ export class Room extends DurableObject<Env> {
         const { playerId } = msg.payload;
         const seats = await this.seats();
         if (seats.delete(playerId)) {
-          await this.ctx.storage.put('seats', seats);
+          await this.ctx.storage.delete(`seat:${playerId}`);
           this.report('phone.left', 'kicked');
         }
         const kicked = await this.kicked();
@@ -454,107 +470,28 @@ export class Room extends DurableObject<Env> {
         // phones don't authenticate — hello is informational only
         return;
       case 'join': {
-        const seats = await this.seats();
-        const info = await this.info();
-        if (!info) { ws.close(4404, 'room closed'); return; }
-        if (meta.playerId) return; // already joined
-
-        let playerId: string;
-        let name = msg.payload.name.trim() || 'Guest';
-
-        // a kicked seat is dead — a stored token must not resurrect it
-        if (msg.payload.playerId && (await this.kicked()).includes(msg.payload.playerId)) {
-          this.report('join.failed', 'kicked');
-          sendJson(ws, errorEnvelope('kicked', 'removed by host'));
-          ws.close(4001, 'kicked');
-          return;
-        }
-
-        if (msg.payload.playerId && msg.payload.playerToken) {
-          const ok = await verifyPlayerToken(this.secret(), info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken);
-          const seat = seats.get(msg.payload.playerId);
-          if (ok && seat) {
-            // reclaim seat — close the old socket if somehow still attached
-            for (const old of this.playerSockets(seat.playerId)) {
-              if (old !== ws) { try { old.close(4000, 'reconnected elsewhere'); } catch { /* ignore */ } }
-            }
-            seat.lastSeen = Date.now();
-            seat.name = name;
-            seats.set(seat.playerId, seat);
-            playerId = seat.playerId;
-          } else {
-            sendJson(ws, errorEnvelope('bad-auth', 'seat token invalid — joining as new player'));
-            playerId = this.newPlayerId(seats);
-            name = dedupeName(name, seats);
-            seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
-          }
-        } else {
-          // admission policy — applies to fresh joins only; a verified
-          // seat-token rejoin is already a guest and the lock must not
-          // evict them mid-party
-          if (info.locked) {
-            this.report('join.failed', 'locked');
-            sendJson(ws, errorEnvelope('room-locked', 'the host locked this room'));
-            ws.close(4403, 'room locked');
-            return;
-          }
-          if (info.pin && msg.payload.pin !== info.pin) {
-            this.report('join.failed', 'bad-pin');
-            // no close — the phone may retry with the right PIN on this socket
-            sendJson(ws, errorEnvelope('bad-pin', 'wrong room PIN'));
-            return;
-          }
-          // caps: room total + per-IP
-          const livePhones = this.ctx.getWebSockets().filter(s => (s.deserializeAttachment() as SocketMeta | null)?.role === 'phone');
-          if (livePhones.length >= info.maxPhones) {
-            this.report('join.failed', 'room-full');
-            sendJson(ws, errorEnvelope('room-full', 'this stage is full'));
-            ws.close(4429, 'room full');
-            return;
-          }
-          // exclude this socket — it's already an accepted phone socket and
-          // would otherwise count toward its own cap
-          const ipSeats = livePhones.filter(s => s !== ws && (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
-          const ipCap = Math.max(MIN_SEATS_PER_IP, Math.ceil(info.maxPhones / 2));
-          if (meta.ip && meta.ip !== 'unknown' && ipSeats >= ipCap) {
-            this.report('join.failed', 'ip-cap');
-            sendJson(ws, errorEnvelope('rate-limited', 'too many connections from your network'));
-            ws.close(4429, 'too many seats from one ip');
-            return;
-          }
-          playerId = this.newPlayerId(seats);
-          name = dedupeName(name, seats);
-          seats.set(playerId, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
-          this.report('phone.seated');
-        }
-
-        await this.ctx.storage.put('seats', seats);
-        meta.playerId = playerId;
-        meta.name = name;
-        ws.serializeAttachment(meta);
-
-        const playerToken = await signPlayerToken(this.secret(), info.code, info.roomId ?? '', playerId);
-        sendJson(ws, envelope('joined', {
-          playerId,
-          playerToken,
-          name,
-          hostOnline: !!host,
-          room: { code: info.code, hostName: info.hostName, maxPlayers: info.maxPhones },
-        }));
-        if (host) sendJson(host, envelope('player-joined', { playerId, name }));
+        // serialize joins — seats() reads + seat writes interleave across
+        // concurrent sockets otherwise (races on newPlayerId/dedupeName and
+        // storage contention), so each join runs to completion before the next
+        const task = this.joinChain.then(() => this.handleJoin(ws, meta, msg, host));
+        this.joinChain = task.catch(() => {});
+        await task.catch(() => {
+          try { sendJson(ws, errorEnvelope('internal', 'join failed — try again')); } catch { /* ignore */ }
+        });
         return;
       }
       case 'leave': {
         if (meta.playerId) {
           const seats = await this.seats();
           seats.delete(meta.playerId);
-          await this.ctx.storage.put('seats', seats);
+          await this.ctx.storage.delete(`seat:${meta.playerId}`);
           this.report('phone.left', 'left');
           if (host) sendJson(host, envelope('left', { playerId: meta.playerId, name: meta.name, reason: 'left' }));
         }
         ws.close(1000, 'left');
         return;
       }
+
       case 'ping':
         sendJson(ws, envelope('pong', undefined, { id: msg.id }));
         return;
@@ -592,6 +529,100 @@ export class Room extends DurableObject<Env> {
       if (m?.role === 'host' && m.authed) return ws;
     }
     return null;
+  }
+
+  /** The full join path — always entered via the joinChain mutex so seat
+   *  reads/writes can't interleave across concurrent join messages. */
+  private async handleJoin(ws: WebSocket, meta: SocketMeta, msg: Extract<Message, { type: 'join' }>, host: WebSocket | null): Promise<void> {
+    const seats = await this.seats();
+    const info = await this.info();
+    if (!info) { ws.close(4404, 'room closed'); return; }
+    if (meta.playerId) return; // already joined
+
+    let playerId: string;
+    let name = msg.payload.name.trim() || 'Guest';
+
+    // a kicked seat is dead — a stored token must not resurrect it
+    if (msg.payload.playerId && (await this.kicked()).includes(msg.payload.playerId)) {
+      this.report('join.failed', 'kicked');
+      sendJson(ws, errorEnvelope('kicked', 'removed by host'));
+      ws.close(4001, 'kicked');
+      return;
+    }
+
+    if (msg.payload.playerId && msg.payload.playerToken) {
+      const ok = await verifyPlayerToken(this.secret(), info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken);
+      const seat = seats.get(msg.payload.playerId);
+      if (ok && seat) {
+        // reclaim seat — close the old socket if somehow still attached
+        for (const old of this.playerSockets(seat.playerId)) {
+          if (old !== ws) { try { old.close(4000, 'reconnected elsewhere'); } catch { /* ignore */ } }
+        }
+        seat.lastSeen = Date.now();
+        seat.name = name;
+        await this.ctx.storage.put(`seat:${seat.playerId}`, seat);
+        playerId = seat.playerId;
+      } else {
+        sendJson(ws, errorEnvelope('bad-auth', 'seat token invalid — joining as new player'));
+        playerId = this.newPlayerId(seats);
+        name = dedupeName(name, seats);
+        await this.ctx.storage.put(`seat:${playerId}`, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
+      }
+    } else {
+      // admission policy — applies to fresh joins only; a verified
+      // seat-token rejoin is already a guest and the lock must not
+      // evict them mid-party
+      if (info.locked) {
+        this.report('join.failed', 'locked');
+        sendJson(ws, errorEnvelope('room-locked', 'the host locked this room'));
+        ws.close(4403, 'room locked');
+        return;
+      }
+      if (info.pin && msg.payload.pin !== info.pin) {
+        this.report('join.failed', 'bad-pin');
+        // no close — the phone may retry with the right PIN on this socket
+        sendJson(ws, errorEnvelope('bad-pin', 'wrong room PIN'));
+        return;
+      }
+      // caps: room total + per-IP. Count SEATS, not connected sockets —
+      // a full room of maxPhones phones must still be able to join;
+      // un-joined sockets are already bounded by the ws upgrade rate
+      // limits and the per-socket strike budget.
+      if (seats.size >= info.maxPhones) {
+        this.report('join.failed', 'room-full');
+        sendJson(ws, errorEnvelope('room-full', 'this stage is full'));
+        ws.close(4429, 'room full');
+        return;
+      }
+      // exclude this socket — it's already an accepted phone socket and
+      // would otherwise count toward its own cap
+      const livePhones = this.ctx.getWebSockets().filter(s => (s.deserializeAttachment() as SocketMeta | null)?.role === 'phone');
+      const ipSeats = livePhones.filter(s => s !== ws && (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
+      const ipCap = Math.max(MIN_SEATS_PER_IP, Math.ceil(info.maxPhones / 2));
+      if (meta.ip && meta.ip !== 'unknown' && ipSeats >= ipCap) {
+        this.report('join.failed', 'ip-cap');
+        sendJson(ws, errorEnvelope('rate-limited', 'too many connections from your network'));
+        ws.close(4429, 'too many seats from one ip');
+        return;
+      }
+      playerId = this.newPlayerId(seats);
+      name = dedupeName(name, seats);
+      await this.ctx.storage.put(`seat:${playerId}`, { playerId, name, joinedAt: Date.now(), lastSeen: Date.now() });
+      this.report('phone.seated');
+    }
+    meta.playerId = playerId;
+    meta.name = name;
+    ws.serializeAttachment(meta);
+
+    const playerToken = await signPlayerToken(this.secret(), info.code, info.roomId ?? '', playerId);
+    sendJson(ws, envelope('joined', {
+      playerId,
+      playerToken,
+      name,
+      hostOnline: !!host,
+      room: { code: info.code, hostName: info.hostName, maxPlayers: info.maxPhones },
+    }));
+    if (host) sendJson(host, envelope('player-joined', { playerId, name }));
   }
 
   private playerSockets(playerId: string): WebSocket[] {
@@ -694,7 +725,6 @@ export class Room extends DurableObject<Env> {
     const existing = await this.info();
     if (existing) throw new Error('code-in-use');
     await this.ctx.storage.put('info', info);
-    await this.ctx.storage.put('seats', new Map());
     this.lastHostMsgAt = Date.now();
     this.lastHostMsgFlushed = this.lastHostMsgAt;
     await this.ctx.storage.put('lastHostMsg', this.lastHostMsgAt);

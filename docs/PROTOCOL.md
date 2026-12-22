@@ -119,8 +119,11 @@ or included in `state`; it reaches phones only via `/api/rooms/:code`'s
 - **Message size**: 64 KiB max per envelope
 - **Rate**: token bucket ~24 msgs/s per connection; 5 strikes → close 4003
 - **Pitch**: ≤66 msgs/s per phone (over-limit frames dropped silently)
-- **Seats**: `maxPhones` per room (default 32), ≤`max(8, ⌈maxPhones/2⌉)` live
-  seats per IP (parties share one Wi-Fi — the cap only stops abuse)
+- **Seats**: `maxPhones` seated players per room (default 32),
+  ≤`max(8, ⌈maxPhones/2⌉)` connected phone sockets per IP (parties share one
+  Wi-Fi — the cap only stops abuse). Seats persist as per-player storage
+  keys and joins are serialized, so a 32-phone pile-up can't collide on
+  playerIds or duplicate names.
 - **Host auth**: 10s deadline on the `hello` token
 - **Expiry**: room dies 5min after the last host message (a host reconnect
   inside the grace keeps seats + room), or 12h after creation

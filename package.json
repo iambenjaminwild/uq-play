@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fake-host": "tsx scripts/fake-host.ts",
+    "load:test": "tsx scripts/load-test.ts",
     "test:e2e": "playwright test",
     "screenshots": "playwright test e2e/screenshots.spec.ts"
   },
