@@ -180,14 +180,6 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
         <Icon name="mic-fill" size={17} /> {joining ? 'Joining…' : 'Join stage'}
       </button>
 
-      {/* mic priming — said BEFORE the browser permission prompt, so the ask
-          isn't a surprise; matches SECURITY.md's pitch-only promise */}
-      <p className="mic-note">
-        Your voice never leaves this phone — only pitch notes cross the
-        network. Headphones help the mic hear you.{' '}
-        <a href="/privacy.html" className="foot-link">Privacy</a>
-      </p>
-
       {onDemo && (
         <button
           className="demo-link"
