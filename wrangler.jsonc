@@ -24,9 +24,30 @@
     "binding": "ASSETS",
     // join deep links (/<CODE>) must serve index.html
     "not_found_handling": "single-page-application",
-    // every request hits the Worker first — /api + /ws are routed there, and
-    // /<CODE> join links get an OG-tag rewrite before the SPA asset is served
-    "run_worker_first": ["/*"]
+    // the Worker must see /api, /ws, /c/* card pages and /<CODE> join links
+    // (OG-tag rewrite). Everything else is a static asset — keep it off the
+    // Worker so plain file traffic doesn't burn the free request allowance.
+    // Negatives win: only extensionless paths (/, /<CODE>, /c/*) invoke it.
+    "run_worker_first": [
+      "/*",
+      "!/",
+      "!/assets/*",
+      "!/stage/*",
+      "!/*.js",
+      "!/*.css",
+      "!/*.html",
+      "!/*.svg",
+      "!/apple-touch-icon.png",
+      "!/icon-192.png",
+      "!/icon-512.png",
+      "!/*.ico",
+      "!/*.txt",
+      "!/*.xml",
+      "!/*.json",
+      "!/*.webmanifest",
+      "!/*.woff2",
+      "!/*.map"
+    ]
   },
 
   "durable_objects": {
@@ -35,11 +56,16 @@
     ]
   },
 
-  // share-card PNGs — short links at /c/<id>. Free-tier namespace; writes
-  // are capped by the per-IP upload rate limit in the worker.
+  // share-card PNGs — short links at /c/<id>. R2 bucket 'uq-play-cards'
+  // has a lifecycle rule expiring objects after 30 days.
+  "r2_buckets": [
+    { "binding": "CARDS", "bucket_name": "uq-play-cards" }
+  ],
+  // daily counter for card writes — a cheap global cap so a burst of
+  // uploads can't burn the free R2 operation allowance in one day.
   "kv_namespaces": [
     {
-      "binding": "CARDS",
+      "binding": "CARD_COUNT",
       "id": "da845d43e9ef4b49b3dbfe283b52cff1",
       "preview_id": "608e814f0598477da89b09192915aedc"
     }

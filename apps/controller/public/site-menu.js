@@ -1,43 +1,149 @@
-// shared header behaviour for the static pages (privacy/licensing) — the
-// app's React header does the same job there; this keeps the bar + menu +
-// theme switch working where React isn't running. External file because
-// the asset CSP bans inline scripts.
+/* Shared site chrome for the static pages (privacy/licensing).
+ * Generates the same header + full-screen menu markup that SiteHeader.tsx
+ * renders in the app — keep the two in sync. Styled by site-menu.css.
+ * External file because the asset CSP bans inline scripts. */
 (function () {
   var doc = document.documentElement;
+
+  var ICONS = {
+    moon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258c.346-.115.617-.386.732-.732z"/></svg>',
+    sun: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 0 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>',
+    list: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/></svg>',
+    x: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708-.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>',
+    info: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>',
+    help: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286m1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94"/></svg>',
+    shield: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56"/><path d="M9.5 6.5a1.5 1.5 0 0 1-1 1.415l.385 1.99a.5.5 0 0 1-.491.595h-.788a.5.5 0 0 1-.49-.595l.384-1.99a1.5 1.5 0 1 1 2-1.415"/></svg>',
+    file: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M5 4a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1zm-.5 2.5A.5.5 0 0 1 5 6h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5M5 8a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1z"/><path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1"/></svg>',
+  };
+
+  function icon(name, size) {
+    return '<span class="icon" style="width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' + ICONS[name] + '</span>';
+  }
+
+  function themeBtn() {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'site-hdr-btn theme-btn';
+    b.setAttribute('aria-pressed', 'false');
+    return b;
+  }
+
+  /* build the chrome — same markup as SiteHeader.tsx */
+  var header = document.createElement('header');
+  header.className = 'site-header';
+  var hActions = document.createElement('div');
+  hActions.className = 'site-hdr-actions';
+  var themeA = themeBtn();
+  var menuBtn = document.createElement('button');
+  menuBtn.type = 'button';
+  menuBtn.className = 'site-hdr-btn';
+  menuBtn.setAttribute('aria-label', 'Menu');
+  menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.innerHTML = icon('list', 22);
+  hActions.appendChild(themeA);
+  hActions.appendChild(menuBtn);
+  header.appendChild(hActions);
+
+  var nav = document.createElement('nav');
+  nav.className = 'site-menu-full';
+  nav.hidden = true;
+  nav.setAttribute('aria-label', 'Site menu');
+  var top = document.createElement('div');
+  top.className = 'site-menu-top';
+  var mActions = document.createElement('div');
+  mActions.className = 'site-hdr-actions';
+  var themeB = themeBtn();
+  var closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'site-hdr-btn';
+  closeBtn.setAttribute('aria-label', 'Close menu');
+  closeBtn.innerHTML = icon('x', 20);
+  mActions.appendChild(themeB);
+  mActions.appendChild(closeBtn);
+  top.appendChild(mActions);
+
+  var body = document.createElement('div');
+  body.className = 'site-menu-body';
+  body.innerHTML =
+    '<div class="site-brand-row">' +
+      '<div class="site-brand" aria-label="UQ STAGE"><span class="wq">UQ</span><span class="ws">STAGE</span></div>' +
+      '<span class="site-alpha">ALPHA</span>' +
+    '</div>';
+  var items = [
+    ['/#/about', 'info', 'About UQ Stage'],
+    ['/#/help', 'help', 'Help & joining'],
+    ['/privacy.html', 'shield', 'Privacy'],
+    ['/licensing.html', 'file', 'Licensing'],
+  ];
+  for (var i = 0; i < items.length; i++) {
+    var a = document.createElement('a');
+    a.className = 'site-menu-item';
+    a.href = items[i][0];
+    a.innerHTML = icon(items[i][1], 20) + ' ' + items[i][2];
+    body.appendChild(a);
+  }
+  var foot = document.createElement('div');
+  foot.className = 'site-menu-foot';
+  body.appendChild(foot);
+  nav.appendChild(top);
+  nav.appendChild(body);
+
+  document.body.prepend(nav);
+  document.body.prepend(header);
+
+  /* live build version — same "v0.3.5 · <commit>" line the app menu shows */
+  fetch('/api/health').then(function (r) { return r.json(); }).then(function (j) {
+    if (j.version) foot.textContent = 'v' + j.version + (j.commit ? ' · ' + j.commit : '');
+  }).catch(function () {});
 
   /* theme — same 'uqtheme' key the app uses */
   var saved = null;
   try { saved = localStorage.getItem('uqtheme'); } catch (e) {}
   var mq = matchMedia('(prefers-color-scheme: dark)');
+  var themeBtns = [themeA, themeB];
   function apply(v) {
     var dark = v === 'dark' || (v !== 'light' && mq.matches);
     doc.dataset.theme = dark ? 'dark' : 'light';
-    var btns = document.querySelectorAll('.theme-btn');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].setAttribute('aria-pressed', dark ? 'true' : 'false');
-      btns[i].querySelector('.ic-moon').style.display = dark ? 'none' : '';
-      btns[i].querySelector('.ic-sun').style.display = dark ? '' : 'none';
+    for (var i = 0; i < themeBtns.length; i++) {
+      themeBtns[i].setAttribute('aria-pressed', dark ? 'true' : 'false');
+      themeBtns[i].setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      themeBtns[i].innerHTML = icon(dark ? 'sun' : 'moon', 20);
     }
   }
   apply(saved);
   mq.addEventListener('change', function () { if (!localStorage.getItem('uqtheme')) apply(null); });
   function toggle() {
-    var dark = doc.dataset.theme !== 'light';
-    var next = dark ? 'light' : 'dark';
+    var next = doc.dataset.theme !== 'light' ? 'light' : 'dark';
     try { localStorage.setItem('uqtheme', next); } catch (e) {}
     apply(next);
   }
-  var tb = document.querySelectorAll('.theme-btn');
-  for (var i = 0; i < tb.length; i++) tb[i].onclick = toggle;
+  themeA.onclick = toggle;
+  themeB.onclick = toggle;
 
-  /* menu */
-  var mb = document.getElementById('menuBtn');
-  var mn = document.getElementById('menu');
-  var mc = document.getElementById('menuClose');
-  if (!mb || !mn || !mc) return;
-  mb.onclick = function () { mn.hidden = false; mb.setAttribute('aria-expanded', 'true'); };
-  mc.onclick = function () { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); mb.focus(); };
+  /* menu open/close — mirrors SiteHeader's animated close */
+  var closing = false;
+  function open() {
+    nav.hidden = false;
+    closing = false;
+    menuBtn.setAttribute('aria-expanded', 'true');
+    var first = body.querySelector('.site-menu-item');
+    if (first) first.focus();
+  }
+  function close() {
+    if (closing) return;
+    closing = true;
+    nav.classList.add('closing');
+    setTimeout(function () {
+      nav.hidden = true;
+      nav.classList.remove('closing');
+      closing = false;
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }, 170);
+    menuBtn.focus();
+  }
+  menuBtn.onclick = open;
+  closeBtn.onclick = close;
   addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !mn.hidden) { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); }
+    if (e.key === 'Escape' && !nav.hidden) close();
   });
 })();

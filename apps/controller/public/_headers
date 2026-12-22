@@ -1,5 +1,9 @@
+# Static-asset headers — mirror of ASSET_HDRS in worker/src/index.ts.
+# Assets that bypass the Worker (see run_worker_first negatives in
+# wrangler.jsonc) get these; worker-routed responses get the same set in code.
+# Keep both in sync if the policy changes.
 /*
-  content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' wss:; manifest-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  content-security-policy: default-src 'self'; script-src 'self' 'sha256-xM17RnER+AnEjP5fOh5pxWOxyrAe0wDLioXSRDgXLdE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' wss:; manifest-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
   x-content-type-options: nosniff
   x-frame-options: DENY
   referrer-policy: no-referrer

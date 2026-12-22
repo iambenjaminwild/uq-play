@@ -150,11 +150,13 @@ that leaves the socket open for an immediate retry.
   `{code, hostToken, expiresAt}` (10/hr/IP)
 - `GET /api/rooms/:code` — public join preview `{code, hostName, hostOnline,
   locked, requiresPin, phones, maxPhones}` (60/min/IP)
-- `POST /api/cards` — night-recap PNG upload (body = raw PNG, ≤2 MB, magic
-  checked) → `{id, url}`. `id` is the first 10 hex chars of SHA-256(bytes) —
-  re-uploading the same card is a no-op and yields the same URL. Stored in
-  the CARDS KV namespace with a 90-day TTL; 20/hr/IP. 503 when the binding
-  isn't configured.
+- `POST /api/cards` — night-recap PNG upload (body = raw PNG, ≤2 MB, PNG
+  magic + exact 1080×1920 IHDR checked) → `{id, url}`. `id` is the first 10
+  hex chars of SHA-256(bytes) — re-uploading the same card is a no-op and
+  yields the same URL. Stored in the CARDS R2 bucket (30-day lifecycle
+  expiry); 20/hr/IP plus a ~800/day global cap counted in CARD_COUNT KV
+  (self-expiring keys). 503 when the binding isn't configured or the daily
+  cap is hit.
 - `GET /api/cards/<id>.png` — the stored PNG (`immutable` cache, nosniff)
 - `GET /c/<id>` — tiny HTML page with `og:image`/`twitter:image` pointing at
   the PNG so short links unfurl in chats; 404 page when the card expired
