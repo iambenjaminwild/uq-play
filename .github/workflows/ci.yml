@@ -1,9 +1,5 @@
 name: ci
 
-env:
-  # uq ref the stage files are synced from — bump when intentionally resyncing
-  UQ_REF: bda72dfab4658867d1aa0ad29516a050fe38255a
-
 on:
   push:
     branches: ['**']
@@ -45,10 +41,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # the pinned uq ref lives in ./UQ_REF (a plain file, not a workflow file)
+      # so sync-uq.yml's GITHUB_TOKEN can bump it — tokens may not push
+      # workflow edits
+      - name: Read pinned uq ref
+        id: uqref
+        run: echo "ref=$(cat UQ_REF)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: iambenjaminwild/uq
-          ref: ${{ env.UQ_REF }}
+          ref: ${{ steps.uqref.outputs.ref }}
           path: uq-src
       - uses: actions/setup-node@v7
         with:
@@ -60,7 +62,7 @@ jobs:
       - name: Fail if the synced files drifted
         run: |
           git diff --exit-code || {
-            echo "::error::stage files are stale vs uq@${UQ_REF} — run 'npx tsx scripts/sync-from-uq.ts' and commit the result"
+            echo "::error::stage files are stale vs uq@$(cat UQ_REF) — run 'npx tsx scripts/sync-from-uq.ts' and commit the result"
             exit 1
           }
 
