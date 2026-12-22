@@ -53,6 +53,10 @@ export const en = {
   'page.help.p2': 'Your voice never leaves this phone — only pitch notes cross the network. Allow the mic permission when prompted; headphones help the mic hear you clearly.',
   'page.help.h3': 'Connection problems?',
   'page.help.p3': 'If you see "Reconnecting", keep the screen open — it retries on its own and your seat is saved. A dropped host comes back online within a few minutes without ending the party.',
+  'page.help.h4': 'Something broken?',
+  'page.help.p4': 'Copy diagnostics grabs the version, room and connection state into your clipboard — paste it into a bug report so we can see what the app saw.',
+  'page.help.diag': 'Copy diagnostics',
+  'page.help.report': 'Report a bug',
 
   /* ---------- cookie banner ---------- */
   'cookie.lead': 'Cookies & storage.',
@@ -70,7 +74,6 @@ export const en = {
 
   /* ---------- footer ---------- */
   'foot.tag': 'UQ STAGE — your phone is the mic',
-  'foot.diagnostics': 'Diagnostics',
   'foot.cookies': 'Cookies',
   'foot.privacy': 'Privacy',
   'foot.licensing': 'Licensing',

@@ -181,11 +181,10 @@ export default function App() {
           </Suspense>
         )}
       </div>
-      {infoPage && <InfoPage page={infoPage} onBack={closeInfoPage} />}
+      {infoPage && <InfoPage page={infoPage} onBack={closeInfoPage} onCopyDiagnostics={copyDiagnostics} />}
       <div className="foot">
         {t('foot.tag')}
         <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>
-        <button type="button" className="foot-link" onClick={copyDiagnostics}>{t('foot.diagnostics')}</button>
         <button type="button" className="foot-link" onClick={openCookieSettings}>{t('foot.cookies')}</button>
         <a className="foot-link" href="/privacy.html">{t('foot.privacy')}</a>
         <a className="foot-link" href="/licensing.html">{t('foot.licensing')}</a>

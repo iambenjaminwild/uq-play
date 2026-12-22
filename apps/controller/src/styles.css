@@ -278,7 +278,7 @@ body {
   color: transparent;
 }
 .wordmark .ws { color: var(--text); }
-.card-brand { justify-content: center; display: flex; margin-bottom: 14px; }
+.card-brand { justify-content: center; display: flex; margin-bottom: 28px; }
 
 .eyebrow {
   font-size: 12px;
