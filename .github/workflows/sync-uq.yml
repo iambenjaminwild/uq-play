@@ -34,7 +34,7 @@ jobs:
           if [ -z "$WANT" ]; then
             WANT=$(gh release view --repo iambenjaminwild/uq --json tagName --jq .tagName)
           fi
-          CUR=$(sed -n 's/^  UQ_REF: *//p' .github/workflows/ci.yml)
+          CUR=$(cat UQ_REF)
           echo "current=$CUR target=$WANT"
           echo "tag=$WANT" >> "$GITHUB_OUTPUT"
           if [ "$WANT" = "$CUR" ]; then
@@ -65,7 +65,9 @@ jobs:
           TAG: ${{ steps.target.outputs.tag }}
         run: |
           npx tsx scripts/sync-from-uq.ts ./uq-src
-          sed -i "s/^  UQ_REF: .*/  UQ_REF: $TAG/" .github/workflows/ci.yml
+          # UQ_REF is a plain file so this push never touches .github/workflows
+          # (GITHUB_TOKEN is refused on workflow edits)
+          echo "$TAG" > UQ_REF
           git diff --stat
 
       - name: Open sync PR
