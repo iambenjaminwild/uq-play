@@ -1,0 +1,31 @@
+name: chaos
+
+# Weekly load/chaos run — 32 phones, 2 singers, host drops for 2 minutes,
+# reconnects. Gives real numbers for the DO's behavior under party load.
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays 04:17 UTC
+  workflow_dispatch:
+
+jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: start wrangler dev
+        run: |
+          nohup npx wrangler dev --var ENVIRONMENT:dev --port 8787 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8787/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          echo "wrangler dev never became healthy"; cat wrangler.log; exit 1
+      - name: load test (2-min host drop)
+        run: PHONES=32 SINGERS=2 DROP_MS=120000 npx tsx scripts/load-test.ts
