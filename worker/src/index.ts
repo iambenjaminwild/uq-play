@@ -24,6 +24,9 @@ const RL_ROOM_INFO = { max: 60, windowMs: 60 * 1000 };
 const RL_WS_HOST = { max: 30, windowMs: 60 * 1000 };
 const RL_WS_PHONE = { max: 120, windowMs: 60 * 1000 };
 const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
+const RL_CARD_UPLOAD = { max: 20, windowMs: 60 * 60 * 1000 };
+const CARD_MAX_BYTES = 2 * 1024 * 1024;
+const CARD_TTL_SECONDS = 90 * 24 * 60 * 60;
 const bannedUntil = new Map<string, number>();
 
 function ipOf(req: Request): string {
@@ -215,6 +218,51 @@ export default {
       return roomStub(env, code).fetch(req);
     }
 
+    /* ---------- share cards ----------
+     * POST /api/cards stores a night-recap PNG and hands back a short link.
+     * The id is a content hash — the same card always maps to the same URL,
+     * so re-sharing is idempotent and there's no write amplification.
+     * GET /c/<id> serves a tiny page whose OG image points at the PNG so the
+     * link unfurls properly in chats. */
+    if (path === '/api/cards' && req.method === 'POST') {
+      if (!env.CARDS) return json({ error: 'unavailable', message: 'card storage not configured' }, 503, corsHeaders(req, env));
+      if (!rateOk(rl, `card:${ip}`, RL_CARD_UPLOAD.max, RL_CARD_UPLOAD.windowMs)) {
+        return json({ error: 'rate-limited', message: 'too many cards uploaded from this network' }, 429, corsHeaders(req, env));
+      }
+      const buf = new Uint8Array(await req.arrayBuffer());
+      // PNG magic bytes — nothing else gets stored
+      const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+      if (buf.length < 100 || buf.length > CARD_MAX_BYTES || !isPng) {
+        return json({ error: 'bad-image', message: 'expected a PNG card under 2 MB' }, 400, corsHeaders(req, env));
+      }
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)))
+        .map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+      const key = `cards/${hash}.png`;
+      if (!(await env.CARDS.get(key))) {
+        await env.CARDS.put(key, buf, { expirationTtl: CARD_TTL_SECONDS });
+      }
+      return json({ id: hash, url: `${url.origin}/c/${hash}` }, 200, corsHeaders(req, env));
+    }
+
+    const cardImgMatch = /^\/api\/cards\/([a-f0-9]{10})\.png$/.exec(path);
+    if (cardImgMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+      const obj = env.CARDS ? await env.CARDS.get(`cards/${cardImgMatch[1]}.png`, 'arrayBuffer') : null;
+      if (!obj) return new Response('not found', { status: 404, headers: SEC_HDRS });
+      return new Response(obj, {
+        headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable', ...SEC_HDRS },
+      });
+    }
+
+    const cardPageMatch = /^\/c\/([a-f0-9]{10})$/.exec(path);
+    if (cardPageMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+      const id = cardPageMatch[1]!;
+      const exists = !!env.CARDS && (await env.CARDS.get(`cards/${id}.png`)) !== null;
+      return new Response(cardPage(id, url.origin, exists), {
+        status: exists ? 200 : 404,
+        headers: { 'content-type': 'text/html; charset=utf-8', ...ASSET_HDRS, 'cache-control': 'public, max-age=3600' },
+      });
+    }
+
     /* ---------- health ---------- */
     if (path === '/api/health') {
       return json({ ok: true, service: 'uq-play', version: APP_VERSION, commit: APP_COMMIT, ts: Date.now() });
@@ -273,4 +321,60 @@ function rewriteJoinHead(res: Response, code: string, hostName: string | null, o
       element(e) { e.append(meta, { html: true }); },
     })
     .transform(res);
+}
+
+/** Share-card landing page — unfurls the PNG via OG/Twitter meta and shows
+ *  it big with a join CTA. Served for /c/<id>; id is a hex content hash. */
+function cardPage(id: string, origin: string, exists: boolean): string {
+  const img = `${origin}/api/cards/${id}.png`;
+  const title = exists ? 'UQ STAGE — night recap' : 'UQ STAGE — card not found';
+  const desc = exists
+    ? 'Karaoke night scores, awards and highlights from a UQ STAGE room.'
+    : 'This share card has expired or never existed.';
+  const body = exists
+    ? `<img class="card" src="/api/cards/${id}.png" alt="UQ STAGE night recap card" width="512">
+       <a class="cta" href="/">Join a stage yourself — play.benjaminwild.co.uk</a>`
+    : `<h1>Card not found</h1>
+       <p class="muted">This share card has expired — cards are kept for 90 days.</p>
+       <a class="cta" href="/">UQ STAGE</a>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escAttr(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escAttr(title)}">
+<meta property="og:description" content="${escAttr(desc)}">
+<meta property="og:url" content="${escAttr(`${origin}/c/${id}`)}">
+${exists ? `<meta property="og:image" content="${escAttr(img)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${escAttr(img)}">` : ''}
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100svh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 22px;
+    padding: 24px; text-align: center;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, rgba(237,41,181,.10), transparent 40%),
+      radial-gradient(circle at 95% 8%, rgba(121,0,232,.10), transparent 44%),
+      #150b2c;
+    color: #f3eeff;
+  }
+  .card { max-width: min(512px, 92vw); height: auto; border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  .cta {
+    display: inline-block; padding: 13px 22px; border-radius: 12px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff;
+    font-weight: 700; text-decoration: none;
+  }
+  .muted { color: #b9a8d8; }
+  h1 { font-size: 1.4rem; }
+</style>
+</head>
+<body>${body}</body>
+</html>`;
 }

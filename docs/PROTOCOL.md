@@ -143,3 +143,20 @@ client must not auto-retry. 4001 additionally means the stored seat is dead.
 A `room-locked` close may be retried later at the user's discretion (the host
 may unlock), but never automatically. `bad-pin` is the only admission error
 that leaves the socket open for an immediate retry.
+
+## HTTP side channels (not part of the socket protocol)
+
+- `POST /api/rooms` — host registers `{hostName?, appVersion?, maxPhones?}` →
+  `{code, hostToken, expiresAt}` (10/hr/IP)
+- `GET /api/rooms/:code` — public join preview `{code, hostName, hostOnline,
+  locked, requiresPin, phones, maxPhones}` (60/min/IP)
+- `POST /api/cards` — night-recap PNG upload (body = raw PNG, ≤2 MB, magic
+  checked) → `{id, url}`. `id` is the first 10 hex chars of SHA-256(bytes) —
+  re-uploading the same card is a no-op and yields the same URL. Stored in
+  the CARDS KV namespace with a 90-day TTL; 20/hr/IP. 503 when the binding
+  isn't configured.
+- `GET /api/cards/<id>.png` — the stored PNG (`immutable` cache, nosniff)
+- `GET /c/<id>` — tiny HTML page with `og:image`/`twitter:image` pointing at
+  the PNG so short links unfurl in chats; 404 page when the card expired
+- `GET /api/stats` — bearer-gated aggregate counters (`STATS_TOKEN`)
+- `GET /api/health` — `{ok, version, commit}`
