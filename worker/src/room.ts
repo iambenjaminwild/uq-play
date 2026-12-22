@@ -7,7 +7,7 @@
  *   with playerId + playerToken
  * - forwards: phone → host (stamping playerId), host → phone(s)
  * - heartbeat: host must send any valid message ≥ every 20s; room expires
- *   60s after the last host message and 12h after creation (DO alarm)
+ *   5min after the last host message and 12h after creation (DO alarm)
  * - rate/size limits per connection; per-IP seat cap
  *
  * Uses WebSocket hibernation: socket state lives in `serializeAttachment`,
@@ -36,6 +36,8 @@ export interface Env {
   MAX_PHONES_PER_ROOM?: string;
   ROOM_TTL_SECONDS?: string;
   HOST_SECRET?: string; // dev fallback when HOST_TOKEN_SECRET unset
+  /** 'dev' enables the insecure secret fallback; anything else fails closed */
+  ENVIRONMENT?: string;
 }
 
 interface SocketMeta {
@@ -68,7 +70,11 @@ interface SeatInfo {
   lastSeen: number;
 }
 
-const HEARTBEAT_EXPIRY_MS = 60_000;
+/** host-outage grace: phones see host-status online:false and seats stay,
+ *  the room only dies if the host stays silent this long */
+const HOST_GRACE_MS = 5 * 60_000;
+/** a DO that never received a room registration gets reaped fast */
+const EMPTY_ROOM_EXPIRY_MS = 60_000;
 const ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const HOST_AUTH_DEADLINE_MS = 10_000;
 const ALARM_GRAIN_MS = 15_000;
@@ -80,7 +86,9 @@ const BUCKET = { size: 240, refillMs: 10_000 };
 const HOST_BUCKET = { size: 10_000, refillMs: 10_000 };
 const MAX_STRIKES = 5;
 const PITCH_MIN_INTERVAL_MS = 15; // ~66fps ceiling per phone
-const MAX_SEATS_PER_IP = 4;
+/** per-IP seat cap scales with the room — parties on one Wi-Fi are the norm —
+ *  floor of 8, else half the room's maxPhones */
+const MIN_SEATS_PER_IP = 8;
 const DEFAULT_MAX_PHONES = 32;
 
 export class Room extends DurableObject<Env> {
@@ -101,6 +109,12 @@ export class Room extends DurableObject<Env> {
     return (await this.ctx.storage.get<Map<string, SeatInfo>>('seats')) ?? new Map();
   }
 
+  /** playerIds the host removed — persisted so a stored seat token can't
+   *  silently rejoin a room it was kicked from */
+  private async kicked(): Promise<string[]> {
+    return (await this.ctx.storage.get<string[]>('kicked')) ?? [];
+  }
+
   private async lastHostMsg(): Promise<number> {
     if (!this.lastHostMsgAt) {
       this.lastHostMsgAt = (await this.ctx.storage.get<number>('lastHostMsg')) ?? 0;
@@ -109,7 +123,7 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Mark host activity in memory; persist at most once per 10s. The room
-   *  reaper only needs ~grain accuracy on the 60s silence timeout. */
+   *  reaper only needs ~grain accuracy on the silence timeout. */
   private touchHostMsg(): void {
     const now = Date.now();
     this.lastHostMsgAt = now;
@@ -119,8 +133,12 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /** Fails closed outside dev: with no configured secret this returns '',
+   *  which makes every host/player token fail verify rather than become
+   *  forgeable under a known fallback value. */
   private secret(): string {
-    return this.env.HOST_TOKEN_SECRET || this.env.HOST_SECRET || 'dev-insecure-secret';
+    return this.env.HOST_TOKEN_SECRET || this.env.HOST_SECRET ||
+      (this.env.ENVIRONMENT === 'dev' ? 'dev-insecure-secret' : '');
   }
 
   /* ---------- HTTP entry (WS upgrade) ---------- */
@@ -211,8 +229,18 @@ export class Room extends DurableObject<Env> {
     if (!meta) return;
     if (meta.role === 'host') {
       const info = await this.info();
-      if (info) {
-        // host went away — tell phones; expiry alarm cleans up after 60s grace
+      // host went away — tell phones; the alarm only deletes the room after
+      // HOST_GRACE_MS of host silence, so a blip doesn't end the night.
+      // Only declare offline when no OTHER authed host socket survives: a
+      // stale socket's close event can land after its replacement already
+      // re-authed, and stomping hostConnected here would lie to phones.
+      // (the closing socket still appears authed in getWebSockets — exclude it)
+      const anotherHost = this.ctx.getWebSockets().some(s => {
+        if (s === ws) return false;
+        const m = s.deserializeAttachment() as SocketMeta | null;
+        return m?.role === 'host' && m.authed;
+      });
+      if (info && !anotherHost) {
         this.broadcastPhones(envelope('host-status', { online: false }));
         await this.ctx.storage.put('hostConnected', false);
       }
@@ -305,9 +333,15 @@ export class Room extends DurableObject<Env> {
       }
       case 'kick': {
         const { playerId } = msg.payload;
+        const seats = await this.seats();
+        seats.delete(playerId);
+        await this.ctx.storage.put('seats', seats);
+        const kicked = await this.kicked();
+        kicked.push(playerId);
+        await this.ctx.storage.put('kicked', kicked);
         for (const sock of this.playerSockets(playerId)) {
-          sendJson(sock, errorEnvelope('bad-request', 'removed by host'));
-          try { sock.close(4000, 'kicked'); } catch { /* ignore */ }
+          sendJson(sock, errorEnvelope('kicked', 'removed by host'));
+          try { sock.close(4001, 'kicked'); } catch { /* ignore */ }
         }
         return;
       }
@@ -335,6 +369,13 @@ export class Room extends DurableObject<Env> {
         let playerId: string;
         let name = msg.payload.name.trim() || 'Guest';
 
+        // a kicked seat is dead — a stored token must not resurrect it
+        if (msg.payload.playerId && (await this.kicked()).includes(msg.payload.playerId)) {
+          sendJson(ws, errorEnvelope('kicked', 'removed by host'));
+          ws.close(4001, 'kicked');
+          return;
+        }
+
         if (msg.payload.playerId && msg.payload.playerToken) {
           const ok = await verifyPlayerToken(this.secret(), info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken);
           const seat = seats.get(msg.payload.playerId);
@@ -360,8 +401,11 @@ export class Room extends DurableObject<Env> {
             ws.close(4429, 'room full');
             return;
           }
-          const ipSeats = livePhones.filter(s => (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
-          if (meta.ip && meta.ip !== 'unknown' && ipSeats >= MAX_SEATS_PER_IP) {
+          // exclude this socket — it's already an accepted phone socket and
+          // would otherwise count toward its own cap
+          const ipSeats = livePhones.filter(s => s !== ws && (s.deserializeAttachment() as SocketMeta | null)?.ip === meta.ip).length;
+          const ipCap = Math.max(MIN_SEATS_PER_IP, Math.ceil(info.maxPhones / 2));
+          if (meta.ip && meta.ip !== 'unknown' && ipSeats >= ipCap) {
             sendJson(ws, errorEnvelope('rate-limited', 'too many connections from your network'));
             ws.close(4429, 'too many seats from one ip');
             return;
@@ -495,10 +539,10 @@ export class Room extends DurableObject<Env> {
     const lastMsg = await this.lastHostMsg();
     const host = this.hostSocket();
 
-    // absolute expiry: registered room older than 12h, or heartbeat missed
+    // absolute expiry: registered room older than 12h, or host silent past grace
     const ageOut = info && now - info.createdAt > ROOM_MAX_AGE_MS;
-    const hbOut = info && lastMsg > 0 && now - lastMsg > HEARTBEAT_EXPIRY_MS;
-    const emptyTooLong = !info && now - this.hostAt > HEARTBEAT_EXPIRY_MS && !host;
+    const hbOut = info && lastMsg > 0 && now - lastMsg > HOST_GRACE_MS;
+    const emptyTooLong = !info && now - this.hostAt > EMPTY_ROOM_EXPIRY_MS && !host;
     if (ageOut || hbOut || emptyTooLong) {
       for (const ws of this.ctx.getWebSockets()) {
         sendJson(ws, errorEnvelope('room-expired', 'room expired'));
@@ -519,7 +563,12 @@ export class Room extends DurableObject<Env> {
     }
 
     // seats: mark lastSeen only — reconnect grace is host-side logic, relay keeps seats while room lives
-    await this.ctx.storage.setAlarm(now + ALARM_GRAIN_MS);
+    try {
+      await this.ctx.storage.setAlarm(now + ALARM_GRAIN_MS);
+    } catch {
+      // storage can throw transiently under hibernation races — the next
+      // ensureAlarm() on any socket event re-arms the reaper
+    }
   }
 
   /* ---------- registration (called by index.ts via stub) ---------- */

@@ -16,10 +16,12 @@ type Handlers = {
 function makeSocket(name = 'Ben') {
   let handlers: Handlers = {};
   const sent: Message[] = [];
-  const client: RelayLike & { connected: boolean } = {
+  const client: RelayLike & { connected: boolean; left: boolean } = {
     connected: false,
+    left: false,
     connect() { this.connected = true; },
     close() { this.connected = false; },
+    leave() { this.left = true; this.connected = false; },
     send(m) { sent.push(m); },
     playerId: null,
   };
@@ -211,5 +213,39 @@ describe('RelaySocket lifecycle', () => {
     socket.disconnect();
     await expect(p).rejects.toThrow('disconnected');
     expect(client.connected).toBe(false);
+  });
+
+  it('leave() rejects pending requests and frees the seat via client.leave', async () => {
+    const { socket, client, join } = makeSocket();
+    socket.connect(); join();
+    const p = socket.request('cover', {});
+    p.catch(() => {});
+    socket.leave();
+    await expect(p).rejects.toThrow('left room');
+    expect(client.left).toBe(true);
+    expect(client.connected).toBe(false);
+  });
+});
+
+describe('RelaySocket fatal mapping', () => {
+  it('close 4001 → relay:error(kicked, friendly) — the removed screen', () => {
+    const { socket, handlers, join } = makeSocket();
+    const errs: [string, unknown][] = [];
+    socket.on('relay:error', (code, msg) => errs.push([code, msg]));
+    socket.connect(); join();
+    // RelayClient reports fatal closes as onStatus('error', <machine code>)
+    handlers().onStatus?.('error', 'kicked');
+    expect(errs).toContainEqual(['kicked', 'You were removed from this room.']);
+  });
+
+  it('fatal codes map by code, not message text', () => {
+    const { socket, handlers, join } = makeSocket();
+    const errs: [string, unknown][] = [];
+    socket.on('relay:error', (code, msg) => errs.push([code, msg]));
+    socket.connect(); join();
+    handlers().onStatus?.('error', 'room-full');
+    handlers().onStatus?.('error', 'room-expired');
+    expect(errs).toContainEqual(['room-full', 'That room is full — ask the host to free a seat.']);
+    expect(errs).toContainEqual(['room-expired', 'This room has closed.']);
   });
 });

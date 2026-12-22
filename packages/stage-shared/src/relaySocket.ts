@@ -54,9 +54,20 @@ interface Pending {
 export interface RelayLike {
   connect(): void;
   close(): void;
+  /** deliberate leave — frees the seat server-side and drops credentials */
+  leave(): void;
   send(msg: Message): void;
   readonly playerId: string | null;
 }
+
+/** Machine codes the relay client reports for fatal closes — mapped here so
+ *  UI state is keyed on codes, never on human message text. */
+const FATAL_TEXT: Record<string, string> = {
+  'kicked': 'You were removed from this room.',
+  'room-full': 'That room is full — ask the host to free a seat.',
+  'room-closed': 'This room has closed.',
+  'room-expired': 'This room has closed.',
+};
 
 type ClientHandlers = ConstructorParameters<typeof RelayClient>[3];
 export type ClientFactory = (handlers: ClientHandlers) => RelayLike;
@@ -95,15 +106,27 @@ export class RelaySocket {
   connect(): this { this.client.connect(); return this; }
 
   disconnect(): this {
+    this.teardown('disconnected');
+    this.client.close();
+    return this;
+  }
+
+  /** Deliberate leave — protocol `leave` + clearSeat on the way out, so the
+   *  host sees reason 'left' instead of a ghost disconnect. */
+  leave(): this {
+    this.teardown('left room');
+    this.client.leave();
+    return this;
+  }
+
+  private teardown(reason: string): void {
     globalThis.clearTimeout(this.pitchTimer);
     this.pitchBuf = [];
     for (const p of this.pending.values()) {
       globalThis.clearTimeout(p.timer);
-      p.reject(new Error('disconnected'));
+      p.reject(new Error(reason));
     }
     this.pending.clear();
-    this.client.close();
-    return this;
   }
 
   on(event: string, fn: Listener): this {
@@ -175,7 +198,12 @@ export class RelaySocket {
       this.connected = false;
       this.fire('disconnect', s, detail);
     }
-    if (s === 'error' || s === 'closed') this.fire('relay:error', s, detail);
+    if (s === 'error' || s === 'closed') {
+      // fatal closes carry a machine code in detail (kicked / room-full / …) —
+      // relay:error gets (code, friendlyText); transient errors pass through
+      const code = detail && FATAL_TEXT[detail] ? detail : s;
+      this.fire('relay:error', code, FATAL_TEXT[detail ?? ''] ?? detail);
+    }
   }
 
   private onMessage(m: Message) {

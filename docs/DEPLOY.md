@@ -79,8 +79,8 @@ cd worker && npx vitest run # DO integration tests (miniflare)
 
 | name | where | what |
 |------|-------|------|
-| `HOST_TOKEN_SECRET` | `wrangler secret put` | signs hostTokens (HMAC). Rotate → all live hostTokens die |
-| `.dev.vars` | repo-root, gitignored | local overrides (`HOST_TOKEN_SECRET=dev-insecure-secret` also falls back if unset — dev only, set the real secret for prod) |
+| `HOST_TOKEN_SECRET` | `wrangler secret put` | signs hostTokens (HMAC). Rotate → all live hostTokens die. **Required outside dev** — without it the worker fails closed: `POST /api/rooms` and `/ws/host` return 503 rather than signing with a known fallback secret |
+| `.dev.vars` | repo-root, gitignored | local overrides. `npm run dev` = `wrangler dev --var ENVIRONMENT:dev` — that alone permits the `dev-insecure-secret` fallback |
 
 ## Notes / things I couldn't verify from docs
 
@@ -96,6 +96,6 @@ cd worker && npx vitest run # DO integration tests (miniflare)
   room-info reads, WS upgrades, bad-code bans — see SECURITY.md). For hard
   zone-wide limits add a **rate-limiting rule** in the dashboard:
   Security → WAF → Rate limiting rules → expression
-  `(http.request.uri.path eq "/ws/phone" or starts_with(http.request.uri.path, "/api/rooms/"))`,
+  `(http.request.uri.path eq "/ws/phone" or starts_with(http.request.uri.path, "/api/rooms"))`,
   requests `100` per `1 minute` per IP → block. The zone rule can't be set
   from wrangler — it's a one-time dashboard step.

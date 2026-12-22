@@ -12,7 +12,7 @@ import { join } from 'node:path';
  * webServer spawns: wrangler dev (worker + static assets on :8787) and the
  * fake-host stage emulator, which writes its room code to ROOM_CODE_FILE.
  */
-const ROOM_CODE_FILE = join(mkdtempSync(join(tmpdir(), 'uq-play-e2e-')), 'code');
+const ROOM_CODE_DIR = mkdtempSync(join(tmpdir(), 'uq-play-e2e-'));
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,12 +29,13 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: [
     {
-      command: 'npx wrangler dev --port 8787',
+      command: 'npx wrangler dev --var ENVIRONMENT:dev --port 8787',
       url: 'http://localhost:8787/',
       reuseExistingServer: false,
       timeout: 60_000,
     },
   ],
-  // the fake-host emulator is spawned per-file by the spec (ROOM_CODE_FILE)
-  metadata: { roomCodeFile: ROOM_CODE_FILE },
+  // the fake-host emulator is spawned per-test by the spec (ROOM_CODE_DIR —
+  // a unique file per testId so a run can never read a previous test's code)
+  metadata: { roomCodeDir: ROOM_CODE_DIR },
 });

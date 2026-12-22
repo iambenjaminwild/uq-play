@@ -3829,6 +3829,20 @@ clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
 clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
+@media (max-height: 860px) {
+.stage-menu-wrap { gap: 12px; padding-top: 8px; padding-bottom: 12px; }
+  .stage-menu-title { font-size: calc(clamp(34px, 7vh, 54px) * var(--uq-text-scale, 1)); margin: 2px 0 4px; }
+  .stage-menu-sub { font-size: .85rem; }
+  .stage-menu-grid { gap: 12px; }
+  .stage-menu-card { padding: 14px 18px; gap: 12px; border-radius: 18px; }
+  .stage-menu-icon { width: 44px; height: 44px; font-size: 1.2rem; border-radius: 12px; flex-shrink: 0; }
+  .stage-menu-card h2 { font-size: 1.2rem; }
+  .stage-menu-card p { font-size: .78rem; }
+  .stage-menu-side { gap: 10px; padding: 12px; }
+  .stage-menu-eq { height: 44px; }
+  .stage-menu-hof-list { gap: 2px; }
+}
+
 .stage-phone .stage-tv-root.stage-light {
 --st-text: #1e1233;
   --st-muted: #584d78;
@@ -4640,7 +4654,7 @@ color: #b45309; border-right-color: rgba(180,83,9,.4);
 color: #92600a;
 }
 
-.stage-phone .stage-tv-root .setting-row.toggle input[type="checkbox"]:checked {
+.stage-phone .stage-light .setting-row.toggle input[type="checkbox"]:checked {
 background: #7900e8; border-color: #7900e8;
 }
 
@@ -4652,42 +4666,42 @@ accent-color: #7900e8;
 border-radius: 0;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .modal-head {
+.stage-phone .stage-light .stage-micmodal .modal-head {
 background: #f3ecfa; border-bottom: 1px solid rgba(38,10,61,.14);
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .modal-head h3 {
+.stage-phone .stage-light .stage-micmodal .modal-head h3 {
 color: #260a3d; font-style: italic; font-weight: 900;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .modal-head .icon-btn {
+.stage-phone .stage-light .stage-micmodal .modal-head .icon-btn {
 color: #260a3d;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .body {
+.stage-phone .stage-light .stage-micmodal .body {
 background: #faf9fd; color: #260a3d;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .muted {
+.stage-phone .stage-light .stage-micmodal .muted {
 color: #806d91;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .field span {
+.stage-phone .stage-light .stage-micmodal .field span {
 color: #806d91; font-weight: 700;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .field select,
-.stage-phone .stage-tv-root .stage-micmodal .field input[type="range"] {
+.stage-phone .stage-light .stage-micmodal .field select,
+.stage-phone .stage-light .stage-micmodal .field input[type="range"] {
 background: #f3ecfa; border: 1.5px solid rgba(38,10,61,.14); color: #260a3d; border-radius: 0;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .wizard-check {
+.stage-phone .stage-light .stage-micmodal .wizard-check {
 background: #f3ecfa; border: 1.5px solid rgba(38,10,61,.12); border-radius: 0;
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   color: #260a3d;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .wizard-check input[type="checkbox"] {
+.stage-phone .stage-light .stage-micmodal .wizard-check input[type="checkbox"] {
 accent-color: #7900e8;
 }
 
@@ -4699,11 +4713,11 @@ border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100
 background: var(--uq-grad); border: none; color: #fff;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .stage-mic-meter-row {
+.stage-phone .stage-light .stage-micmodal .stage-mic-meter-row {
 color: #260a3d;
 }
 
-.stage-phone .stage-tv-root .stage-micmodal .stage-mic-bar {
+.stage-phone .stage-light .stage-micmodal .stage-mic-bar {
 background: rgba(38,10,61,.12);
 }
 
@@ -5211,6 +5225,18 @@ margin-left: auto; display: inline-flex; gap: 6px;
 width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25);
   background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
+}
+
+.stage-phone .uqlive-root.gl-true canvas {
+position: absolute; inset: 0; z-index: 1;
+}
+
+.stage-phone .uqlive-root.gl-true .uqlive-brand,
+.stage-phone .uqlive-root.gl-true .uqlive-ticker,
+.stage-phone .uqlive-root.gl-true .uqlive-paused,
+.stage-phone .uqlive-root.gl-true .uqlive-sting,
+.stage-phone .uqlive-root.gl-true .uqlive-bumper {
+position: relative; z-index: 5;
 }
 
 @keyframes stage-boot-in {

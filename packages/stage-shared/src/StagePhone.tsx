@@ -412,6 +412,13 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
       setSeatSaved(true);
     }
   }, [me]);
+  // the "seat saved" reassurance is a brief toast, not a persistent header
+  // chip — auto-dismiss after a few seconds
+  useEffect(() => {
+    if (!seatSaved) return;
+    const t = setTimeout(() => setSeatSaved(false), 4000);
+    return () => clearTimeout(t);
+  }, [seatSaved]);
   useEffect(() => { if (!joined) setSeatSaved(false); }, [joined]);
 
   // Late-join auto-seat: a flagged audience member is promoted as soon as the
@@ -1047,16 +1054,6 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {stage && joined && <span className="stage-chip active">{code || stage.code}</span>}
-          {seatSaved && (
-            <button
-              type="button"
-              className="stage-chip saved"
-              onClick={() => setSeatSaved(false)}
-              title="Your seat survived the reconnect — tap to dismiss"
-            >
-              ✓ Seat saved
-            </button>
-          )}
           {onToggleTheme && (
             <button
               type="button"
@@ -1072,6 +1069,17 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
           </button>
         </div>
       </header>
+
+      {seatSaved && (
+        <button
+          type="button"
+          className="stage-mic-toast"
+          onClick={() => setSeatSaved(false)}
+          title="Your seat survived the reconnect — tap to dismiss"
+        >
+          <i className="bi bi-check-circle-fill" /> Seat saved — you're still in.
+        </button>
+      )}
 
       {/* Hidden file input for photo upload */}
       <input
@@ -3208,7 +3216,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                     type="button"
                     className={stage?.mode === 'battle' ? 'btn' : 'stage-big-btn'}
                     style={{ width: '100%', justifyContent: 'center' }}
-                    onClick={() => { setBrowseTab('browse'); setResultsBrowse(true); }}
+                    onClick={() => { setBrowseTab('browse'); void api.stagePhase('select'); }}
                   >
                     <i className="bi bi-collection-play-fill" /> Browse More Songs
                   </button>

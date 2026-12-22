@@ -47,4 +47,8 @@
     "ALLOWED_ORIGINS": "https://play.benjaminwild.co.uk,https://uq-play.joinuq.workers.dev",
     "MAX_PHONES_PER_ROOM": "32"
   }
+  // NOTE: `npm run dev` = `wrangler dev --var ENVIRONMENT:dev` — that flag
+  // alone permits the dev-insecure-secret fallback. A plain deploy (no
+  // ENVIRONMENT) fails closed without HOST_TOKEN_SECRET: 503 on
+  // /api/rooms + /ws/host instead of signing with a public fallback value
 }

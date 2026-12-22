@@ -18,3 +18,10 @@
 | 14 | **`isolatedStorage: false` in DO tests** | DO alarms keep running past test boundaries and break isolation; rooms are code-keyed so tests stay independent |
 | 15 | **404/400 bad-code tracking + temp IP ban** | stops code-scanning bots without a CAPTCHA on the join page |
 | 16 | **Tokens bind to `roomId`** (per-registration nonce) | prevents replaying a hostToken/playerToken into a room that recycled the same code after expiry |
+| 17 | **Per-IP seat cap = max(8, ⌈maxPhones/2⌉)**, self excluded | a party is typically one Wi-Fi behind NAT — 4/IP blocked real guests; the cap's job is abuse control, not counting friends |
+| 18 | **Bad-code ban exempts `/ws/host`** + split ws buckets (30 host / 120 phone) | a scanner sharing the host's IP must not end the night; the host's token is its auth, phones get headroom for join churn |
+| 19 | **5-minute host-silence grace** before room teardown | a laptop sleep/wake or brief network blip used to end the party; phones already show "host offline", seats + room outlive the gap — 12h absolute cap unchanged |
+| 20 | **`kick` = persisted kicked list + close 4001** | deleting the seat alone let a stored playerToken rejoin silently; 4001 is a distinct fatal code so the client shows "removed", clears its seat, and never retries |
+| 21 | **Fail closed without `HOST_TOKEN_SECRET`** (503, dev-only fallback) | a missing secret would silently sign tokens with a public value — anyone could forge host seats; `ENVIRONMENT=dev` is opt-in via wrangler `dev.vars` |
+| 22 | **Phone-side liveness = 15s app ping, 5s deadline** | mobile browsers keep dead sockets half-open — `onclose` may never fire; any inbound message clears the deadline, a miss closes + retries |
+| 23 | **Library: first-page render + IndexedDB cache by revision** | "Getting set…" blocked on every page through the relay; rev = `total:hash(last page)` validates a cached list in 2 requests |

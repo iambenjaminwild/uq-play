@@ -111,7 +111,8 @@ export default function App() {
   }, [phase, theme]);
 
   const leave = useCallback(() => {
-    socketRef.current?.disconnect();
+    // deliberate leave — frees the seat server-side + drops stored credentials
+    socketRef.current?.leave();
     socketRef.current = null;
     history.replaceState(null, '', '/');
     setPhase({ kind: 'join' });

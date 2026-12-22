@@ -189,7 +189,12 @@ function handleCmd(method: string, path: string, body: any, playerId: string) {
   return { ok: true, body: { ok: true, echo: { method, path } } };
 }
 
-async function main() {
+let roomCode = '';
+let hostToken = '';
+/** next reconnect delay — `test:drop` overrides it to simulate an outage */
+let dropWaitMs = 2_000;
+
+async function register(): Promise<void> {
   console.log(`[fake-host] registering room at ${BASE} …`);
   const res = await fetch(`${BASE}/api/rooms`, {
     method: 'POST',
@@ -200,15 +205,19 @@ async function main() {
     console.error(`[fake-host] register failed: ${res.status} ${await res.text()}`);
     process.exit(1);
   }
-  const { code, hostToken } = (await res.json()) as { code: string; hostToken: string };
-  console.log(`[fake-host] ROOM CODE: ${code}`);
+  const body = (await res.json()) as { code: string; hostToken: string };
+  roomCode = body.code;
+  hostToken = body.hostToken;
+  console.log(`[fake-host] ROOM CODE: ${roomCode}`);
   if (process.env.ROOM_CODE_FILE) {
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(process.env.ROOM_CODE_FILE, code);
+    writeFileSync(process.env.ROOM_CODE_FILE, roomCode);
   }
-  console.log(`[fake-host] join page: ${BASE}/${code}`);
+  console.log(`[fake-host] join page: ${BASE}/${roomCode}`);
+}
 
-  const ws = new WebSocket(`${WS_BASE}/ws/host?code=${code}`);
+function connect(): void {
+  const ws = new WebSocket(`${WS_BASE}/ws/host?code=${roomCode}`);
   let hb: NodeJS.Timeout | undefined;
   let stateTimer: NodeJS.Timeout | undefined;
   const broadcast = () => {
@@ -238,9 +247,27 @@ async function main() {
         console.log(`[fake-host] - ${msg.payload.name ?? msg.payload.playerId} (${msg.payload.reason ?? '?'})`);
         break;
       }
-      case 'action':
+      case 'action': {
+        const aName = String(msg.payload.name ?? '');
+        const aData = msg.payload.data as { playerId?: string; name?: string; ms?: number } | undefined;
+        // test triggers — drive relay behaviours the UI can't reach
+        if (aName === 'test:kick') {
+          const target = aData?.playerId
+            ?? [...players.values()].find(p => p.name === aData?.name)?.id
+            ?? String(msg.playerId ?? '');
+          console.log(`[fake-host] test:kick → ${target}`);
+          if (target) ws.send(JSON.stringify(envelope('kick', { playerId: target })));
+          break;
+        }
+        if (aName === 'test:drop') {
+          dropWaitMs = Math.min(60_000, Math.max(500, Number(aData?.ms ?? 5_000)));
+          console.log(`[fake-host] test:drop — offline for ${dropWaitMs}ms`);
+          try { ws.close(4000, 'test drop'); } catch { /* ignore */ }
+          break;
+        }
         console.log(`[fake-host] action ${msg.payload.name} from ${msg.playerId}`);
         break;
+      }
       case 'req': {
         const { path, data } = msg.payload as { path: string; data?: any };
         console.log(`[fake-host] req ${path} from ${msg.playerId}`);
@@ -288,10 +315,25 @@ async function main() {
 
   ws.on('close', (code_, reason) => {
     clearInterval(hb); clearInterval(stateTimer);
-    console.log(`[fake-host] socket closed ${code_} ${reason} — reconnecting in 2s`);
-    setTimeout(main, 2000);
+    if (code_ === 4404 || code_ === 4408) {
+      // room is gone — a real host would register a fresh one
+      console.log(`[fake-host] room expired (${code_}) — re-registering`);
+      void register().then(connect);
+      return;
+    }
+    // same room, same credentials — like the UQ host adapter re-opening its
+    // socket after a network blip; the relay keeps the room through grace
+    const wait = dropWaitMs;
+    dropWaitMs = 2_000;
+    console.log(`[fake-host] socket closed ${code_} ${reason} — reconnecting in ${wait}ms`);
+    setTimeout(connect, wait);
   });
   ws.on('error', err => console.error('[fake-host] ws error', err.message));
+}
+
+async function main(): Promise<void> {
+  await register();
+  connect();
 }
 
 void main();
