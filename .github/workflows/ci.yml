@@ -30,6 +30,9 @@ jobs:
       # the DO suite can't boot miniflare without dist/ existing
       - name: Build controller
         run: npm run build
+      # gzip budgets per chunk — the join page must stay cheap on cellular
+      - name: Bundle size budget
+        run: node scripts/size-budget.mjs
       - name: Durable Object tests
         run: npx vitest run
         working-directory: worker

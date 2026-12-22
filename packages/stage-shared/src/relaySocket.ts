@@ -67,6 +67,8 @@ const FATAL_TEXT: Record<string, string> = {
   'room-full': 'That room is full — ask the host to free a seat.',
   'room-closed': 'This room has closed.',
   'room-expired': 'This room has closed.',
+  'room-locked': 'The host locked this room to new guests.',
+  'bad-pin': 'Wrong room PIN — go back and check it with the host.',
 };
 
 type ClientHandlers = ConstructorParameters<typeof RelayClient>[3];
@@ -76,6 +78,10 @@ export class RelaySocket {
   connected = false;
   id: string | null = null;
   hostOnline = false;
+  /** the most recent relay:error (code + text) — admission errors like
+   *  `bad-pin` can land before a lazily-mounted screen subscribes, so the
+   *  last one stays readable here */
+  lastError: { code: string; message: string } | null = null;
 
   private listeners = new Map<string, Set<Listener>>();
   private pending = new Map<string, Pending>();
@@ -202,6 +208,10 @@ export class RelaySocket {
       // fatal closes carry a machine code in detail (kicked / room-full / …) —
       // relay:error gets (code, friendlyText); transient errors pass through
       const code = detail && FATAL_TEXT[detail] ? detail : s;
+      // keep the error readable after fire() — a lazily-mounted screen may
+      // subscribe too late, and the close() that follows an admission error
+      // overwrites status/detail with 'closed'
+      if (s === 'error') this.lastError = { code, message: FATAL_TEXT[detail ?? ''] ?? detail ?? '' };
       this.fire('relay:error', code, FATAL_TEXT[detail ?? ''] ?? detail);
     }
   }
@@ -239,6 +249,7 @@ export class RelaySocket {
           x.reject(new Error(m.payload.message ?? m.payload.code));
           break;
         }
+        this.lastError = { code: m.payload.code, message: m.payload.message ?? '' };
         this.fire('relay:error', m.payload.code, m.payload.message);
         break;
       }

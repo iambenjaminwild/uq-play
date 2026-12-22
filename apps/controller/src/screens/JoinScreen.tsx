@@ -34,6 +34,13 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // warm the lazy stage chunk as soon as a real room resolves — by the time
+  // the guest types a name + taps Join, the bundle is usually already cached
+  useEffect(() => {
+    if (preview.kind !== 'found') return;
+    void import('../stage/StageController');
+  }, [preview.kind]);
+
   // shake the tiles whenever a lookup comes back "no such room"
   const invalid = preview.kind === 'missing';
   useEffect(() => {

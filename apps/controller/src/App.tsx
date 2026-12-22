@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_PATH_RE } from '@uq-play/protocol';
 import { Icon } from './components/Icon';
 import CookieConsent, { openCookieSettings } from './components/CookieConsent';
-import { RelaySocket } from '@uq-stage/shared';
+// direct subpath — importing RelaySocket from the package index would pull
+// StagePhone into the entry chunk and defeat the lazy split below
+import { RelaySocket } from '@uq-stage/shared/relaySocket';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
-import { makeDemoClient } from '@uq-stage/shared/demo';
-import StageController from './stage/StageController';
+
+// the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
+// cellular at a party the join page shouldn't pay for it. Lazy-loaded;
+// JoinScreen prefetches the chunk as soon as a room preview comes back
+// "found", so it's usually warm by the time the guest taps Join.
+const StageController = lazy(() => import('./stage/StageController'));
+// the demo only matters to someone who taps "watch the demo" — dynamic import
+const loadDemoClient = () => import('@uq-stage/shared/demo');
 
 export type { RoomInfo };
 
@@ -81,13 +89,15 @@ export default function App() {
   const startDemo = useCallback((name?: string) => {
     const who = (name || localStorage.getItem('uq-stage-name') || 'Guest').slice(0, 24);
     socketRef.current?.disconnect();
-    const socket = new RelaySocket('DEMO', who, undefined, makeDemoClient(who));
-    socketRef.current = socket;
-    socket.connect();
-    setPhase({
-      kind: 'stage',
-      room: { code: 'DEMO', hostName: 'UQ Demo', hostOnline: true, phones: 1, maxPhones: 8 },
-      name: who,
+    void loadDemoClient().then(({ makeDemoClient }) => {
+      const socket = new RelaySocket('DEMO', who, undefined, makeDemoClient(who));
+      socketRef.current = socket;
+      socket.connect();
+      setPhase({
+        kind: 'stage',
+        room: { code: 'DEMO', hostName: 'UQ Demo', hostOnline: true, phones: 1, maxPhones: 8 },
+        name: who,
+      });
     });
   }, []);
   const demoRequested = useRef(
@@ -143,16 +153,23 @@ export default function App() {
           />
         )}
         {phase.kind === 'stage' && socketRef.current && (
-          <StageController
-            room={phase.room}
-            name={phase.name}
-            socket={socketRef.current}
-            onLeave={leave}
-            theme={theme}
-            themePref={themePref}
-            onToggleTheme={toggleTheme}
-            onThemePref={setThemePref}
-          />
+          <Suspense fallback={
+            <div className="card stage-overlay-card">
+              <p className="eyebrow">{phase.kind === 'stage' ? `${phase.room.hostName}’s Stage` : 'UQ Stage'}</p>
+              <h2 className="center" style={{ marginTop: 10 }}>Getting set…</h2>
+            </div>
+          }>
+            <StageController
+              room={phase.room}
+              name={phase.name}
+              socket={socketRef.current}
+              onLeave={leave}
+              theme={theme}
+              themePref={themePref}
+              onToggleTheme={toggleTheme}
+              onThemePref={setThemePref}
+            />
+          </Suspense>
         )}
       </div>
       <div className="foot">

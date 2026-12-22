@@ -1,7 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { setOptionalConsentSaver } from '@uq-stage/shared';
+// direct subpath — the package index re-exports StagePhone and would pull
+// the whole stage bundle into the entry chunk
+import { setOptionalConsentSaver } from '@uq-stage/shared/consent';
 import { saveOptional } from './lib/consent';
 // The ported StagePhone uses <i class="bi bi-…"> glyph classes — bundle the
 // icon font (CSS + woff2s via Vite) so every glyph renders; without it every

@@ -6,6 +6,8 @@
   "description": "UQ Stage phone client — synced verbatim from the uq repo (web/src). Don't hand-edit; port via scripts/sync-from-uq.ts.",
   "exports": {
     ".": "./src/index.ts",
+    "./relaySocket": "./src/relaySocket.ts",
+    "./consent": "./src/consent.ts",
     "./stage.css": "./src/stage.css",
     "./demo": "./src/demo.ts"
   },
