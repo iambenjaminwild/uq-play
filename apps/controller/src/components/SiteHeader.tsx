@@ -5,87 +5,93 @@ export type InfoPageId = 'about' | 'help';
 
 type Props = {
   theme: 'light' | 'dark';
-  themePref: 'auto' | 'light' | 'dark';
-  onThemePref: (p: 'auto' | 'light' | 'dark') => void;
+  onToggleTheme: () => void;
   onOpenPage: (p: InfoPageId) => void;
 };
 
-const THEME_OPTS = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-] as const;
-
-/** Top bar for the pre-stage screens — brand + hamburger nav. Padding/blur
- *  deliberately mirror `.stage-tv-header` so the join screen and the stage
- *  share the same chrome height. */
-export default function SiteHeader({ theme, themePref, onThemePref, onOpenPage }: Props) {
+/** Top bar for the pre-stage screens — same vertical rhythm as the stage's
+ *  `.stage-tv-header` so join and stage share one header height. Closed: just
+ *  the theme icon and the hamburger. Open: a full-screen menu carrying the
+ *  brand and the site links. */
+export default function SiteHeader({ theme, onToggleTheme, onOpenPage }: Props) {
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const firstItem = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onDown);
-    };
+    firstItem.current?.focus();
+    return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
   const page = (p: InfoPageId) => { setOpen(false); onOpenPage(p); };
 
+  const themeBtn = (
+    <button
+      type="button"
+      className="site-hdr-btn"
+      aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+      aria-pressed={theme === 'dark'}
+      onClick={onToggleTheme}
+    >
+      <Icon name={theme === 'light' ? 'moon-stars-fill' : 'sun-fill'} size={20} />
+    </button>
+  );
+
   return (
-    <header className="site-header" ref={wrapRef}>
-      <a className="site-brand" href="/" aria-label="UQ STAGE home">
-        <span className="wq">UQ</span>
-        <span className="ws">STAGE</span>
-      </a>
-      <button
-        type="button"
-        className="site-menu-btn"
-        aria-label="Menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        <Icon name={open ? 'x-lg' : 'list'} size={20} />
-      </button>
+    <>
+      <header className="site-header">
+        {themeBtn}
+        <button
+          type="button"
+          className="site-hdr-btn"
+          aria-label="Menu"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="list" size={22} />
+        </button>
+      </header>
 
       {open && (
-        <nav className="site-menu" role="menu" aria-label="Site menu">
-          <button type="button" className="site-menu-item" role="menuitem" onClick={() => page('about')}>
-            <Icon name="info-circle" size={16} /> About UQ Stage
-          </button>
-          <button type="button" className="site-menu-item" role="menuitem" onClick={() => page('help')}>
-            <Icon name="question-circle" size={16} /> Help &amp; joining
-          </button>
-          <a className="site-menu-item" role="menuitem" href="/privacy.html" onClick={() => setOpen(false)}>
-            <Icon name="shield-lock" size={16} /> Privacy
-          </a>
-          <a className="site-menu-item" role="menuitem" href="/licensing.html" onClick={() => setOpen(false)}>
-            <Icon name="file-text" size={16} /> Licensing
-          </a>
-          <div className="site-menu-theme" role="group" aria-label="Theme">
-            <Icon name={theme === 'dark' ? 'moon-stars-fill' : 'sun-fill'} size={15} />
-            {THEME_OPTS.map(o => (
-              <button
-                key={o.id}
-                type="button"
-                className={`site-menu-theme-opt${themePref === o.id ? ' on' : ''}`}
-                aria-pressed={themePref === o.id}
-                onClick={() => onThemePref(o.id)}
-              >
-                {o.label}
-              </button>
-            ))}
+        <nav className="site-menu-full" aria-label="Site menu">
+          <div className="site-menu-top">
+            {themeBtn}
+            <button
+              type="button"
+              className="site-hdr-btn"
+              aria-label="Close menu"
+              onClick={() => setOpen(false)}
+            >
+              <Icon name="x-lg" size={20} />
+            </button>
+          </div>
+          <div className="site-menu-body">
+            <div className="site-brand" aria-label="UQ STAGE">
+              <span className="wq">UQ</span>
+              <span className="ws">STAGE</span>
+            </div>
+            <button
+              type="button"
+              ref={el => { firstItem.current = el; }}
+              className="site-menu-item"
+              onClick={() => page('about')}
+            >
+              <Icon name="info-circle" size={20} /> About UQ Stage
+            </button>
+            <button type="button" className="site-menu-item" onClick={() => page('help')}>
+              <Icon name="question-circle" size={20} /> Help &amp; joining
+            </button>
+            <a className="site-menu-item" href="/privacy.html">
+              <Icon name="shield-lock" size={20} /> Privacy
+            </a>
+            <a className="site-menu-item" href="/licensing.html">
+              <Icon name="file-text" size={20} /> Licensing
+            </a>
           </div>
         </nav>
       )}
-    </header>
+    </>
   );
 }
