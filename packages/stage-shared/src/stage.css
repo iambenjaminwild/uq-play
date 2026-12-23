@@ -304,6 +304,12 @@ border-radius: 999px 0 0 999px;
 margin-left: auto; border-radius: 0 999px 999px 0;
 }
 
+.stage-phone .sb-setup {
+background: #fff; border-radius: 20px; padding: 24px 26px; width: min(520px, 92vw);
+  max-height: 86vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,.3);
+  display: flex; flex-direction: column; gap: 10px;
+}
+
 .stage-phone .trn-confetti {
 position: absolute; inset: -60px -10px; pointer-events: none; overflow: visible;
 }
@@ -921,6 +927,89 @@ background: linear-gradient(135deg, #f59e0b, #eab308 55%, #ec4899);
 
 .stage-phone .stage-big-btn.gold:hover:not(:disabled) {
 box-shadow: 0 14px 34px rgba(245,158,11,.52);
+}
+
+.stage-phone .sb-grid {
+flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 1fr);
+  gap: 36px; overflow-x: auto; padding: 10px 4px; min-height: 0;
+}
+
+.stage-phone .sb-col {
+display: flex; flex-direction: column; gap: 12px; min-height: 0;
+}
+
+.stage-phone .sb-match {
+position: relative; border-radius: 16px; padding: 10px 12px 12px;
+  background: #fff; border: 1.5px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15,23,42,.06);
+  display: flex; flex-direction: column; gap: 7px;
+  transition: transform .18s, border-color .18s, box-shadow .18s, opacity .18s;
+}
+
+.stage-phone .sb-col:not(:last-child) .sb-match::after {
+content: ''; position: absolute; top: 50%; right: -19px; width: 19px; height: 2.5px;
+  background: #cbd5e1; border-radius: 2px;
+}
+
+.stage-phone .sb-col:last-child .sb-match::after {
+content: none;
+}
+
+.stage-phone .sb-match.vis-upcoming {
+opacity: .55;
+}
+
+.stage-phone .sb-match.vis-bye {
+opacity: .6; border-style: dashed;
+}
+
+.stage-phone .sb-match.vis-upnext,
+.stage-phone .sb-match.active {
+border-color: #7c3aed;
+  box-shadow: 0 0 0 2.5px rgba(124,58,237,.28), 0 10px 28px rgba(124,58,237,.18);
+}
+
+.stage-phone .sb-match.feeds-active::after {
+background: #7c3aed;
+}
+
+.stage-phone .sb-state {
+display: inline-flex; align-items: center; gap: 5px;
+}
+
+.stage-phone .sb-slot {
+display: flex; align-items: center; gap: 9px;
+  padding: 7px 10px; border-radius: 10px;
+  background: #f8fafc; border-left: 4px solid var(--pcol, #cbd5e1);
+}
+
+.stage-phone .sb-slot.won {
+background: color-mix(in srgb, var(--pcol, #22c55e) 14%, #f0fdf4);
+}
+
+.stage-phone .sb-slot.lost {
+opacity: .45;
+}
+
+.stage-phone .sb-tiebreak {
+font-style: italic;
+}
+
+.stage-phone .sb-margin {
+font-weight: 700; color: #64748b;
+}
+
+.stage-phone .sb-hero {
+border-radius: 24px; padding: 18px 26px 14px;
+  background: #fff; border: 2px solid #7c3aed;
+  box-shadow: 0 16px 44px rgba(124,58,237,.16);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+
+.stage-phone .sb-menu {
+position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 6px;
+  box-shadow: 0 14px 34px rgba(15,23,42,.16); min-width: 200px;
 }
 
 .stage-phone .stage-big-btn.danger,
@@ -5085,6 +5174,161 @@ display: block; font-size: .85rem; line-height: 1.3;
 color: rgba(255,255,255,.55); font-size: .72rem;
 }
 
+.stage-phone-missionbar .ms-level-chip {
+display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px; padding: 3px 9px; font-size: .68rem; font-weight: 800;
+}
+
+.stage-phone-missionbar .ms-level-num {
+color: #fbbf24;
+}
+
+.stage-phone-missionbar .ms-level-pct {
+color: rgba(255,255,255,.6); font-weight: 700;
+}
+
+.stage-phone-missionbar .ms-xpbar {
+width: 34px; height: 4px; border-radius: 999px;
+  background: rgba(255,255,255,.15); overflow: hidden;
+}
+
+.stage-phone-missionbar .ms-xpbar i {
+display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.stage-phone-missionbar .ms-dot {
+width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  background: #fbbf24; box-shadow: 0 0 6px #fbbf24;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+.stage-phone-missionbar .ms-dot {
+animation: stageQuestDot 1.6s ease-in-out infinite;
+}
+}
+
+.stage-phone .stage-quest-tabs {
+display: flex; gap: 6px; margin: 2px 0 10px;
+}
+
+.stage-phone .stage-quest-tab {
+flex: 1; border: 1px solid rgba(255,255,255,.14); border-radius: 999px;
+  background: rgba(255,255,255,.06); color: #f5f0ff;
+  font-size: .7rem; font-weight: 800; padding: 6px 4px; cursor: pointer;
+}
+
+.stage-phone .stage-quest-tab.active {
+background: #7c3aed; border-color: #7c3aed;
+}
+
+.stage-phone .stage-quest-row .ms-body {
+display: flex; flex-direction: column; gap: 4px;
+}
+
+.stage-phone .stage-quest-progress {
+height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden;
+}
+
+.stage-phone .stage-quest-progress i {
+display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+
+.stage-phone .stage-quest-progress.big {
+height: 10px;
+}
+
+.stage-phone .stage-quest-grid {
+display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stage-phone .stage-quest-item {
+display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 6px; border-radius: 14px; text-align: center;
+  background: #14101d; color: #f5f0ff; border: 1px solid rgba(255,255,255,.12);
+  cursor: pointer; font-size: .72rem;
+}
+
+.stage-phone .stage-quest-item.active {
+border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24;
+}
+
+.stage-phone .stage-quest-item.locked {
+opacity: .55; cursor: not-allowed;
+}
+
+.stage-phone .stage-quest-item-icon {
+font-size: 1.4rem;
+}
+
+.stage-phone .stage-quest-item strong {
+font-size: .72rem;
+}
+
+.stage-phone .stage-quest-item small {
+font-size: .62rem; color: rgba(255,255,255,.55);
+}
+
+.stage-phone .stage-quest-item .stage-quest-progress {
+width: 100%; height: 4px;
+}
+
+.stage-phone .stage-frame-swatch {
+width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.1); border: 2px solid transparent;
+}
+
+.stage-phone .stage-quest-frame .stage-frame-swatch {
+font-size: 1rem; display: flex; align-items: center; justify-content: center;
+}
+
+.stage-phone .stage-quest-level {
+display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px 0;
+}
+
+.stage-phone .stage-quest-level-badge {
+width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; font-weight: 900; color: #260a3d;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+
+.stage-phone .stage-quest-level .stage-quest-progress {
+width: 100%;
+}
+
+.stage-phone .stage-quest-gain {
+display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border-radius: 12px; font-size: .78rem;
+  background: rgba(255,255,255,.05); color: #f5f0ff; margin-bottom: 6px;
+}
+
+.stage-phone .stage-quest-gain strong {
+color: #34d399;
+}
+
+.stage-phone .stage-quest-toast {
+position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+  z-index: 60; max-width: 90vw; text-align: center;
+  background: #1b1426; color: #f5f0ff; border: 1px solid rgba(251,191,36,.5);
+  border-radius: 999px; padding: 9px 18px;
+  font-size: .8rem; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+.stage-phone .stage-quest-toast {
+animation: stageQuestToast .25s ease-out;
+}
+}
+
+.stage-phone .stage-profile-title {
+font-size: .62rem; font-weight: 800; letter-spacing: .4px;
+  color: #92400e; background: #fde68a; border-radius: 999px; padding: 2px 9px;
+}
+
 .stage-phone .stage-profile-center {
 display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
 }
@@ -5435,6 +5679,14 @@ from { opacity: 0; transform: translateY(14px) scale(.97); }
 @keyframes settingsIn {
 from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes stageQuestDot {
+50% { transform: scale(1.5); opacity: .6; }
+}
+
+@keyframes stageQuestToast {
+from { transform: translate(-50%, 10px); opacity: 0; }
 }
 
 @keyframes stageBackdropOut {
