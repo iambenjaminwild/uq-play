@@ -3,6 +3,8 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.5",
     "commits": [
+      "Sync stageQuests.ts + dark-theme quest styles",
+      "Menu: UltraQueue + Download UQ links under Host your own party",
       "chore: regen version + whatsnew for 218c7d2",
       "Stop killing the host socket on oversized messages",
       "Header back button on sub-pages + hide version during gameplay",
@@ -15,9 +17,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "What's new menu page (build-time changelog) + privacy data map",
       "Chrome sharing + request-budget hardening",
       "Share-card short links: KV store + /c/<id> unfurl page + Copy link button",
-      "Join card logo spacing; diagnostics moved into the Help page",
-      "Menu ALPHA tag + build info, invite-sheet swipe-down, page transitions",
-      "SEO discovery files: robots.txt, sitemap.xml, llms.txt"
+      "Join card logo spacing; diagnostics moved into the Help page"
     ]
   },
   {

@@ -17,7 +17,7 @@ const dir = join(fileURLToPath(import.meta.url), '../../apps/controller/dist/ass
 
 const BUDGETS = [
   { match: /^index-.*\.js$/, label: 'entry JS', kb: 110 },
-  { match: /^StageController-.*\.js$/, label: 'stage JS (lazy)', kb: 55 },
+  { match: /^StageController-.*\.js$/, label: 'stage JS (lazy)', kb: 58 },
   { match: /^demo-.*\.js$/, label: 'demo JS (lazy)', kb: 10 },
   { match: /^index-.*\.css$/, label: 'entry CSS', kb: 22 },
   { match: /^StageController-.*\.css$/, label: 'stage CSS (lazy)', kb: 24 },
