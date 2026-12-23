@@ -33,6 +33,9 @@ export interface Env {
   CARDS?: R2Bucket;
   CARD_COUNT?: KVNamespace;
   HOST_TOKEN_SECRET: string;
+  /** previous secret, accepted for token verification only while rotating.
+   *  Remove ~12h after setting (max token lifetime). */
+  HOST_TOKEN_SECRET_PREV?: string;
   /** comma-separated origins allowed to call /api (strict CORS) */
   ALLOWED_ORIGINS?: string;
   /** optional overrides */
@@ -43,6 +46,11 @@ export interface Env {
   ENVIRONMENT?: string;
   /** bearer token for GET /api/stats — unset = endpoint disabled */
   STATS_TOKEN?: string;
+  /** Resend API key — unset disables POST /api/feedback (client falls back to mailto) */
+  RESEND_API_KEY?: string;
+  /** feedback sender/recipient overrides */
+  FEEDBACK_FROM?: string;
+  FEEDBACK_TO?: string;
 }
 
 interface SocketMeta {
@@ -267,6 +275,16 @@ export class Room extends DurableObject<Env> {
       (this.env.ENVIRONMENT === 'dev' ? 'dev-insecure-secret' : '');
   }
 
+  /** Secrets accepted for verification — the current secret plus the
+   *  previous one while a rotation is in flight (tokens live 12h; drop
+   *  HOST_TOKEN_SECRET_PREV after that window). Signing always uses
+   *  secret() (the current one) only. */
+  private verifySecrets(): string[] {
+    const cur = this.secret();
+    const prev = this.env.HOST_TOKEN_SECRET_PREV;
+    return prev && prev !== cur ? [cur, prev] : [cur];
+  }
+
   /* ---------- HTTP entry (WS upgrade) ---------- */
 
   async fetch(req: Request): Promise<Response> {
@@ -435,7 +453,10 @@ export class Room extends DurableObject<Env> {
         return;
       }
       const roomInfo = await this.info();
-      const ok = await verifyHostToken(this.secret(), roomInfo?.code ?? '', roomInfo?.roomId ?? '', msg.payload.token);
+      let ok = false;
+      for (const s of this.verifySecrets()) {
+        if (await verifyHostToken(s, roomInfo?.code ?? '', roomInfo?.roomId ?? '', msg.payload.token)) { ok = true; break; }
+      }
       if (!ok) {
         sendJson(ws, errorEnvelope('bad-auth', 'invalid or expired host token'));
         ws.close(4401, 'bad host token');
@@ -622,7 +643,10 @@ export class Room extends DurableObject<Env> {
     }
 
     if (msg.payload.playerId && msg.payload.playerToken) {
-      const ok = await verifyPlayerToken(this.secret(), info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken);
+      let ok = false;
+      for (const s of this.verifySecrets()) {
+        if (await verifyPlayerToken(s, info.code, info.roomId ?? '', msg.payload.playerId, msg.payload.playerToken)) { ok = true; break; }
+      }
       const seat = seats.get(msg.payload.playerId);
       if (ok && seat) {
         // reclaim seat — close the old socket if somehow still attached

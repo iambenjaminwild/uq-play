@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { applyTileInput, cleanCode } from '../lib/codeTiles';
 import { cleanName, NAME_KEY, NAME_MAX, nameOk } from '../lib/nameRules';
 import { useRoomPreview, type RoomInfo } from '../lib/useRoomPreview';
+import { inAppBrowser } from '../lib/helpData';
 import { useT } from '../i18n';
 
 interface Props {
@@ -99,6 +100,19 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
       <h2 className="center" style={{ marginTop: 10 }}>{t('join.title')}</h2>
       <p className="submsg">{t('join.sub', { n: CODE_LENGTH })}</p>
 
+      {inAppBrowser() && (
+        <div className="notice warn" role="alert" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span>{t('join.inapp', { app: inAppBrowser()! })}</span>
+          <button
+            type="button"
+            className="btn small secondary"
+            onClick={() => void navigator.clipboard?.writeText(location.href)}
+          >
+            <Icon name="clipboard" size={14} /> {t('join.copylink')}
+          </button>
+        </div>
+      )}
+
       <div className={`code-tiles${shake ? ' shake' : ''}`} role="group" aria-label="Room code">
         {tiles.map((tile, i) => (
           <input
@@ -130,6 +144,7 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
         {preview.kind === 'missing' && (
           <span className="preview-line err">
             <Icon name="exclamation-triangle-fill" size={15} /> {t('join.missing')}
+            <a className="help-link" href="/help#room-code">{t('help.link')}</a>
           </span>
         )}
         {preview.kind === 'error' && (
@@ -140,11 +155,13 @@ export default function JoinScreen({ prefill, onJoin, onDemo }: Props) {
         {preview.kind === 'full' && (
           <span className="preview-line warn">
             <Icon name="people-fill" size={15} /> {t('join.full', { name: preview.room.hostName })}
+            <a className="help-link" href="/help#full-locked">{t('help.link')}</a>
           </span>
         )}
         {preview.kind === 'found' && preview.room.locked && (
           <span className="preview-line warn">
             <Icon name="lock-fill" size={15} /> {t('join.locked', { name: preview.room.hostName })}
+            <a className="help-link" href="/help#full-locked">{t('help.link')}</a>
           </span>
         )}
         {preview.kind === 'found' && !preview.room.locked && (

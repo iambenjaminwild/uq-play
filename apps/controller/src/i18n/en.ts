@@ -41,6 +41,26 @@ export const en = {
   'menu.host': 'Host your own party',
   'menu.uq': 'UltraQueue',
   'menu.download': 'Download UQ',
+  'menu.forget': 'Forget me',
+  'menu.host.how': 'How to host',
+  'forget.confirm': 'Forget this device? Your saved name, seat, avatar and quest progress will be erased, and the host will be asked to delete your career stats.',
+
+  /* ---------- host page ---------- */
+  'page.host.h': 'Host your own party',
+  'page.host.p1': 'UQ Stage runs on your computer — this site is just the phone controller. Three steps to your own night:',
+  'page.host.req': 'What you need',
+  'page.host.check': 'Before guests arrive',
+
+  /* ---------- help page ---------- */
+  'help.tab.players': 'I\'m a guest',
+  'help.tab.hosts': 'I\'m the host',
+  'help.search': 'Search a symptom — mic, code, offline…',
+  'help.copylink': 'Copy link to open in a browser',
+  'help.anchor': 'Link to this answer',
+  'help.error.code': 'Error',
+  'help.link': 'Help ↗',
+  'join.inapp': "{app}'s in-app browser often blocks the mic — open this page in Safari or Chrome.",
+  'join.copylink': 'Copy link',
 
   /* ---------- info pages ---------- */
   'page.back': 'Back',
@@ -61,6 +81,20 @@ export const en = {
   'page.help.p4': 'Copy diagnostics grabs the version, room and connection state into your clipboard — paste it into a bug report so we can see what the app saw.',
   'page.help.diag': 'Copy diagnostics',
   'page.help.report': 'Report a bug',
+
+  /* ---------- report form ---------- */
+  'report.hint': 'Describe what happened — the report sends version, room code, connection state and browser. Your name and voice are not included.',
+  'report.placeholder': 'What went wrong? (10 characters minimum)',
+  'report.send': 'Send report',
+  'report.sending': 'Sending…',
+  'report.sent': 'Report sent — thank you!',
+  'report.failed': 'Could not send — try email or share instead.',
+  'report.mailto': 'Email instead',
+  'report.share': 'Share report',
+
+  /* ---------- update banner ---------- */
+  'update.banner': 'New version available. Reload after your song.',
+  'update.reload': 'Reload',
   'page.whatsnew.h': "What's new",
 
   /* ---------- cookie banner ---------- */

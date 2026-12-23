@@ -1,0 +1,52 @@
+name: realhost
+
+# Runs the REAL uq host adapter against local wrangler dev + two Playwright
+# phones — the fake-host specs can't catch protocol drift after a sync bump.
+# Fires only on PRs that touch the synced surface (UQ_REF, stage-shared,
+# the sync script itself).
+on:
+  pull_request:
+    paths:
+      - 'UQ_REF'
+      - 'packages/stage-shared/**'
+      - 'apps/controller/src/stage/**'
+      - 'scripts/sync-from-uq.ts'
+      - 'scripts/real-host.ts'
+      - 'e2e/realhost.spec.ts'
+      - '.github/workflows/realhost.yml'
+  workflow_dispatch:
+
+jobs:
+  realhost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read pinned uq ref
+        id: uqref
+        run: echo "ref=$(cat UQ_REF)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: iambenjaminwild/uq
+          ref: ${{ steps.uqref.outputs.ref }}
+          path: uq-src
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install uq deps
+        run: npm ci
+        working-directory: uq-src
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Real-host e2e (join, queue, sing)
+        # playwright.config.ts's webServer boots `wrangler dev` on :8787;
+        # scripts/real-host.ts boots uq with UQ_RELAY_URL pointed at it
+        run: UQ_DIR=./uq-src npx playwright test e2e/realhost.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: realhost-report
+          path: playwright-report/
+          retention-days: 7

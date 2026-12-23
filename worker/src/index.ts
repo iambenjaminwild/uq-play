@@ -25,6 +25,8 @@ const RL_WS_HOST = { max: 30, windowMs: 60 * 1000 };
 const RL_WS_PHONE = { max: 120, windowMs: 60 * 1000 };
 const RL_BAD_CODE = { max: 15, windowMs: 10 * 60 * 1000, banMs: 10 * 60 * 1000 };
 const RL_CARD_UPLOAD = { max: 20, windowMs: 60 * 60 * 1000 };
+const RL_FEEDBACK = { max: 5, windowMs: 60 * 60 * 1000 };
+const FEEDBACK_MAX_BYTES = 8 * 1024;
 const CARD_MAX_BYTES = 2 * 1024 * 1024;
 // the night-recap card is always rendered at this exact size — anything else
 // is someone else uploading, not our card
@@ -282,6 +284,52 @@ export default {
         status: exists ? 200 : 404,
         headers: { 'content-type': 'text/html; charset=utf-8', ...ASSET_HDRS, 'cache-control': 'public, max-age=3600' },
       });
+    }
+
+    /* ---------- feedback → Resend → bugs@ ----------
+     * POST /api/feedback { description, diagnostics? } — the phone's "Send
+     * report" path that doesn't need GitHub. Rate-limited per IP, body
+     * size-capped; forwarded as plain text email. No user content is
+     * accepted beyond the description + the diagnostics blob the client
+     * already shows in-app. */
+    if (path === '/api/feedback' && req.method === 'POST') {
+      if (!env.RESEND_API_KEY) {
+        return json({ error: 'unavailable', message: 'report sending is not configured — use the email fallback' }, 503, corsHeaders(req, env));
+      }
+      if (!rateOk(rl, `feedback:${ip}`, RL_FEEDBACK.max, RL_FEEDBACK.windowMs)) {
+        return json({ error: 'rate-limited', message: 'too many reports from this network — try the email fallback' }, 429, corsHeaders(req, env));
+      }
+      const raw = await req.text();
+      if (!raw || raw.length > FEEDBACK_MAX_BYTES) {
+        return json({ error: 'too-large', message: 'report too large' }, 413, corsHeaders(req, env));
+      }
+      const body = JSON.parse(raw) as { description?: string; diagnostics?: unknown };
+      const desc = (body.description ?? '').trim();
+      if (desc.length < 10 || desc.length > 2000) {
+        return json({ error: 'bad-report', message: 'description must be 10–2000 characters' }, 400, corsHeaders(req, env));
+      }
+      const diag = body.diagnostics ? JSON.stringify(body.diagnostics).slice(0, 4000) : '';
+      const text = [
+        `UQ PLAY report (${new Date().toISOString()})`,
+        `ip=${ip} version=${APP_VERSION} commit=${APP_COMMIT}`,
+        '',
+        desc,
+        diag ? `\n--- diagnostics ---\n${diag}` : '',
+      ].join('\n');
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${env.RESEND_API_KEY}` },
+        body: JSON.stringify({
+          from: env.FEEDBACK_FROM ?? 'UQ Play <feedback@benjaminwild.co.uk>',
+          to: [env.FEEDBACK_TO ?? 'bugs@benjaminwild.co.uk'],
+          subject: `UQ Play report: ${desc.slice(0, 60)}${desc.length > 60 ? '…' : ''}`,
+          text,
+        }),
+      });
+      if (!r.ok) {
+        return json({ error: 'send-failed', message: 'could not send right now — try the email fallback' }, 502, corsHeaders(req, env));
+      }
+      return json({ ok: true }, 200, corsHeaders(req, env));
     }
 
     /* ---------- health ---------- */

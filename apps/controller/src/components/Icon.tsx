@@ -31,6 +31,9 @@ import shieldLock from 'bootstrap-icons/icons/shield-lock.svg?raw';
 import fileText from 'bootstrap-icons/icons/file-text.svg?raw';
 import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw';
 import bug from 'bootstrap-icons/icons/bug.svg?raw';
+import send from 'bootstrap-icons/icons/send.svg?raw';
+import envelope from 'bootstrap-icons/icons/envelope.svg?raw';
+import share from 'bootstrap-icons/icons/share.svg?raw';
 import download from 'bootstrap-icons/icons/download.svg?raw';
 
 const ICONS = {
@@ -62,6 +65,9 @@ const ICONS = {
   'file-text': fileText,
   'arrow-left': arrowLeft,
   bug,
+  send,
+  envelope,
+  share,
   download,
 } as const;
 

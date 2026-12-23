@@ -325,6 +325,8 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       {!connected && (
         <div className="stage-banner warn" role="status">
           <Icon name="exclamation-triangle-fill" size={15} /> {t('stage.reconnecting').replace('…', '')}{statusDetail ? ` — ${statusDetail}` : '…'}
+          {statusDetail && <small className="err-code">{t('help.error.code')} {statusDetail}</small>}
+          <a className="help-link" href="/help#offline">{t('help.link')}</a>
         </div>
       )}
       {discMs > 6_000 && (
@@ -334,6 +336,8 @@ export default function StageController({ room, name, socket, onLeave, theme, th
             <span className="stage-reconnect-spin"><Icon name="arrow-repeat" size={30} /></span>
             <h2 className="center" style={{ marginTop: 10 }}>{t('stage.reconnecting')}</h2>
             <p className="submsg">{statusDetail ?? t('stage.reconnectHint')}</p>
+            {statusDetail && <p className="err-code"><small>{t('help.error.code')} {statusDetail}</small></p>}
+            <p><a className="help-link" href="/help#offline">{t('help.link')}</a></p>
             <button className="btn secondary" type="button" onClick={onLeave} style={{ marginTop: 14 }}>
               <Icon name="box-arrow-right" size={16} /> {t('stage.leave')}
             </button>
@@ -343,6 +347,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       {connected && !hostOnline && (
         <div className="stage-banner" role="status">
           <Icon name="moon-fill" size={15} /> {t('stage.offline', { name: room.hostName })}
+          <a className="help-link" href="/help#offline">{t('help.link')}</a>
         </div>
       )}
       <StagePhone

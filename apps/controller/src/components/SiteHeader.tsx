@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useT } from '../i18n';
+import { forgetMe } from '../lib/forgetMe';
 
-export type InfoPageId = 'about' | 'help' | 'whatsnew';
+export type InfoPageId = 'about' | 'help' | 'whatsnew' | 'host';
 
 type Props = {
   theme: 'light' | 'dark';
@@ -11,13 +12,16 @@ type Props = {
   /** shows the same back button the static pages get — pinned left while a
    *  sub-page (info overlay) is open */
   onBack?: () => void;
+  /** dot on the menu icon while a newer deployed build hasn't been seen
+   *  (clears when the user opens What's New) */
+  updateDot?: boolean;
 };
 
 /** Top bar for the pre-stage screens — same vertical rhythm as the stage's
  *  `.stage-tv-header` so join and stage share one header height. Closed: just
  *  the theme icon and the hamburger. Open: a full-screen menu carrying the
  *  brand and the site links. */
-export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }: Props) {
+export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, updateDot }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -74,6 +78,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }:
             onClick={() => setOpen(true)}
           >
             <Icon name="list" size={22} />
+            {updateDot && <span className="site-menu-dot" aria-hidden="true" />}
           </button>
         </div>
       </header>
@@ -122,12 +127,26 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }:
               <Icon name="file-text" size={20} /> {t('menu.licensing')}
             </a>
             <div className="site-menu-sep"><span>{t('menu.host')}</span></div>
+            <button type="button" className="site-menu-item" onClick={() => page('host')}>
+              <Icon name="rocket-takeoff-fill" size={20} /> {t('menu.host.how')}
+            </button>
             <a className="site-menu-item" href="https://ultraqueue.benjaminwild.co.uk/" target="_blank" rel="noopener">
               <Icon name="boombox-fill" size={20} /> {t('menu.uq')}
             </a>
             <a className="site-menu-item" href="https://ultraqueue.benjaminwild.co.uk/download.html" target="_blank" rel="noopener">
               <Icon name="download" size={20} /> {t('menu.download')}
             </a>
+            <div className="site-menu-sep"><span>{t('menu.privacy')}</span></div>
+            <button
+              type="button"
+              className="site-menu-item"
+              onClick={() => {
+                if (!window.confirm(t('forget.confirm'))) return;
+                void forgetMe().then(() => location.reload());
+              }}
+            >
+              <Icon name="x-lg" size={20} /> {t('menu.forget')}
+            </button>
             <div className="site-menu-foot">v{__APP_VERSION__} · {__APP_COMMIT__}</div>
           </div>
         </nav>

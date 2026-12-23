@@ -88,9 +88,32 @@
   your consent choice (managed from the Cookies link in the footer). Nothing
   tracks you across sites.</p>
 
+  <h2>Forget me</h2>
+  <p>This wipes everything this device remembers about you — your saved name,
+  seat token, avatar and quest progress — and (when the app is open) asks the
+  host to delete career stats stored under your name. It can't be undone.</p>
+  <p><button type="button" id="forget-me" class="info-back" style="cursor:pointer">Forget me on this device</button>
+  <span id="forget-done" hidden>Done — this device forgot you.</span></p>
+
   <h2>Questions</h2>
   <p>This is a personal project by Benjamin Wild. Spot something off?
   <a href="https://github.com/iambenjaminwild/uq-play/issues">Open an issue</a>.</p>
 </main>
+<script>
+document.getElementById('forget-me').addEventListener('click', function () {
+  if (!confirm('Forget this device? Your saved name, seat, avatar and quest progress will be erased.')) return;
+  var prefixes = ['uq-stage-', 'uqplay-', 'usdx-voter-', 'usdx-player-id'];
+  var exact = ['uq-phone-gain', 'uq-phone-gate', 'uq-phone-lat', 'uq-phone-mode', 'uq-host-pin'];
+  var keys = [];
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    if (!k) continue;
+    if (prefixes.some(function (p) { return k.indexOf(p) === 0; }) || exact.indexOf(k) !== -1) keys.push(k);
+  }
+  keys.forEach(function (k) { localStorage.removeItem(k); });
+  this.hidden = true;
+  document.getElementById('forget-done').hidden = false;
+});
+</script>
 </body>
 </html>
