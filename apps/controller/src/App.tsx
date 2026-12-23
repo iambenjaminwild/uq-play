@@ -13,14 +13,15 @@ import { useT } from './i18n';
 import { diagnosticsBundle, recordDiagEvent } from './lib/diagnostics';
 import { rememberLastRoom } from './lib/forgetMe';
 import { checkNow, deployedVersion, markUpdateSeen, onDeployedVersion, startUpdateWatch, updateAvailable } from './lib/updateCheck';
+import { retryImport } from './lib/chunkLoad';
 
 // the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
 // cellular at a party the join page shouldn't pay for it. Lazy-loaded;
 // JoinScreen prefetches the chunk as soon as a room preview comes back
 // "found", so it's usually warm by the time the guest taps Join.
-const StageController = lazy(() => import('./stage/StageController'));
+const StageController = lazy(() => retryImport(() => import('./stage/StageController')));
 // the demo only matters to someone who taps "watch the demo" — dynamic import
-const loadDemoClient = () => import('@uq-stage/shared/demo');
+const loadDemoClient = () => retryImport(() => import('@uq-stage/shared/demo'));
 
 export type { RoomInfo };
 
@@ -150,6 +151,12 @@ export default function App() {
         room: { code: 'DEMO', hostName: 'UQ Demo', hostOnline: true, phones: 1, maxPhones: 8 },
         name: who,
       });
+    }).catch(e => {
+      // still failed after the chunk-reload retry (bad deploy / offline) —
+      // drop the isolation flag and tell the user instead of a dead click
+      setStageIdentityIsolation(false);
+      console.error('demo failed to start', e);
+      recordDiagEvent('error', `demo start failed: ${String(e)}`);
     });
   }, []);
   const demoRequested = useRef(
