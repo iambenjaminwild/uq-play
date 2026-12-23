@@ -61,6 +61,20 @@ export const en = {
   'page.help.p4': 'Copy diagnostics grabs the version, room and connection state into your clipboard — paste it into a bug report so we can see what the app saw.',
   'page.help.diag': 'Copy diagnostics',
   'page.help.report': 'Report a bug',
+
+  /* ---------- report form ---------- */
+  'report.hint': 'Describe what happened — the report sends version, room code, connection state and browser. Your name and voice are not included.',
+  'report.placeholder': 'What went wrong? (10 characters minimum)',
+  'report.send': 'Send report',
+  'report.sending': 'Sending…',
+  'report.sent': 'Report sent — thank you!',
+  'report.failed': 'Could not send — try email or share instead.',
+  'report.mailto': 'Email instead',
+  'report.share': 'Share report',
+
+  /* ---------- update banner ---------- */
+  'update.banner': 'New version available. Reload after your song.',
+  'update.reload': 'Reload',
   'page.whatsnew.h': "What's new",
 
   /* ---------- cookie banner ---------- */

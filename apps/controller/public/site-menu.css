@@ -178,3 +178,50 @@ a.site-menu-item:link, a.site-menu-item:visited {
 @media (prefers-reduced-motion: reduce) {
   .site-menu-full, .site-menu-full.closing, .site-menu-body > * { animation: none; }
 }
+
+/* unseen-release dot on the menu icon — cleared when What's New is opened */
+.site-menu-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-end, #ec4899);
+  box-shadow: 0 0 0 2px var(--bg, #fff);
+  pointer-events: none;
+}
+.site-hdr-btn { position: relative; }
+
+/* update banner — deployed build differs from the running one */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin: 8px auto 0;
+  max-width: 640px;
+  border: 1px solid var(--border, #ded6f4);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-end, #ec4899) 8%, transparent);
+  font-size: 14px;
+  color: var(--text, #160d2e);
+}
+
+/* report form on the help page */
+.report-form { margin: 10px 0 4px; }
+.report-text {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 10px;
+  padding: 10px;
+  border: 1px solid var(--border, #ded6f4);
+  border-radius: 10px;
+  background: var(--field-bg, transparent);
+  color: var(--text, #160d2e);
+  font: inherit;
+  resize: vertical;
+}
+.report-text:focus { outline: 2px solid var(--accent-start, #7c3aed); border-color: transparent; }

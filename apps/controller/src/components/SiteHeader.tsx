@@ -11,13 +11,16 @@ type Props = {
   /** shows the same back button the static pages get — pinned left while a
    *  sub-page (info overlay) is open */
   onBack?: () => void;
+  /** dot on the menu icon while a newer deployed build hasn't been seen
+   *  (clears when the user opens What's New) */
+  updateDot?: boolean;
 };
 
 /** Top bar for the pre-stage screens — same vertical rhythm as the stage's
  *  `.stage-tv-header` so join and stage share one header height. Closed: just
  *  the theme icon and the hamburger. Open: a full-screen menu carrying the
  *  brand and the site links. */
-export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }: Props) {
+export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, updateDot }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -74,6 +77,7 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }:
             onClick={() => setOpen(true)}
           >
             <Icon name="list" size={22} />
+            {updateDot && <span className="site-menu-dot" aria-hidden="true" />}
           </button>
         </div>
       </header>

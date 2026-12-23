@@ -9,6 +9,8 @@ import JoinScreen from './screens/JoinScreen';
 import InfoPage from './screens/InfoPage';
 import SiteHeader, { type InfoPageId } from './components/SiteHeader';
 import { useT } from './i18n';
+import { diagnosticsBundle, recordDiagEvent } from './lib/diagnostics';
+import { checkNow, deployedVersion, markUpdateSeen, onDeployedVersion, startUpdateWatch, updateAvailable } from './lib/updateCheck';
 
 // the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
 // cellular at a party the join page shouldn't pay for it. Lazy-loaded;
@@ -93,6 +95,12 @@ export default function App() {
     socketRef.current?.disconnect();
     const socket = new RelaySocket(room.code, name, undefined, undefined, pin);
     socketRef.current = socket;
+    // ring-buffer every status change for diagnostics; a 'joined' after a
+    // reconnect is also the right moment to re-check the deployed version
+    socket.on('status', (s: string, detail?: string) => {
+      recordDiagEvent(s, detail);
+      if (s === 'joined') checkNow();
+    });
     socket.connect();
     setInfoPage(null);
     setPhase({ kind: 'stage', room, name });
@@ -109,6 +117,7 @@ export default function App() {
     void loadDemoClient().then(({ makeDemoClient }) => {
       const socket = new RelaySocket('DEMO', who, undefined, makeDemoClient(who));
       socketRef.current = socket;
+      socket.on('status', (s: string, detail?: string) => recordDiagEvent(s, detail));
       socket.connect();
       setPhase({
         kind: 'stage',
@@ -122,19 +131,62 @@ export default function App() {
   );
   useEffect(() => { if (demoRequested.current) startDemo(); }, [startDemo]);
 
-  /** Paste-ready bundle for bug reports — version, session + socket state. */
+  // deployed-version watch: poll /api/health periodically; also re-checked
+  // from socket 'joined' handlers above. Re-render when a new build lands.
+  const [updateTick, setUpdateTick] = useState(0);
+  useEffect(() => {
+    const stop = startUpdateWatch();
+    const off = onDeployedVersion(() => setUpdateTick(t => t + 1));
+    return () => { stop(); off(); };
+  }, []);
+
+  // opening What's New acknowledges the deployed version → clears the dot
+  useEffect(() => {
+    if (infoPage === 'whatsnew' && deployedVersion()) {
+      markUpdateSeen();
+      setUpdateTick(t => t + 1);
+    }
+  }, [infoPage]);
+
+  const showUpdateBanner = updateTick >= 0 && updateAvailable();
+
+  /** Paste-ready bundle for bug reports — version, session + socket state
+   *  and the ring buffer of recent connection events. */
   const copyDiagnostics = useCallback(() => {
     const s = socketRef.current;
-    const text = `## UQ Stage controller diagnostics\n\`\`\`json\n${JSON.stringify({
-      version: __APP_VERSION__, commit: __APP_COMMIT__, theme,
+    const text = `## UQ Stage controller diagnostics\n\`\`\`json\n${JSON.stringify(diagnosticsBundle({
+      theme,
       phase: phase.kind,
       room: phase.kind === 'stage' ? phase.room.code : null,
       host: phase.kind === 'stage' ? phase.room.hostName : null,
       socket: s ? { connected: s.connected, status: s.status, detail: s.statusDetail } : null,
-      url: location.href, ua: navigator.userAgent,
-      at: new Date().toISOString(),
-    }, null, 2)}\n\`\`\``;
+    }), null, 2)}\n\`\`\``;
     void navigator.clipboard?.writeText(text);
+  }, [phase, theme]);
+
+  /** POST /api/feedback — returns true when the worker accepted the report,
+   *  false when the caller should fall back to mailto/share. */
+  const sendReport = useCallback(async (description: string): Promise<boolean> => {
+    const s = socketRef.current;
+    try {
+      const r = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          description,
+          diagnostics: diagnosticsBundle({
+            theme,
+            phase: phase.kind,
+            room: phase.kind === 'stage' ? phase.room.code : null,
+            host: phase.kind === 'stage' ? phase.room.hostName : null,
+            socket: s ? { connected: s.connected, status: s.status, detail: s.statusDetail } : null,
+          }),
+        }),
+      });
+      return r.ok;
+    } catch {
+      return false;
+    }
   }, [phase, theme]);
 
   const leave = useCallback(() => {
@@ -153,7 +205,17 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onOpenPage={setInfoPage}
           onBack={infoPage ? closeInfoPage : undefined}
+          updateDot={showUpdateBanner}
         />
+      )}
+
+      {showUpdateBanner && (
+        <div className="update-banner" role="status">
+          {t('update.banner')}
+          <button type="button" className="btn small" onClick={() => location.reload()}>
+            {t('update.reload')}
+          </button>
+        </div>
       )}
 
       <div className="shell">
@@ -184,7 +246,23 @@ export default function App() {
           </Suspense>
         )}
       </div>
-      {infoPage && <InfoPage page={infoPage} onCopyDiagnostics={copyDiagnostics} />}
+      {infoPage && (
+        <InfoPage
+          page={infoPage}
+          onCopyDiagnostics={copyDiagnostics}
+          onSendReport={sendReport}
+          getDiagnosticsText={() => {
+            const s = socketRef.current;
+            return JSON.stringify(diagnosticsBundle({
+              theme,
+              phase: phase.kind,
+              room: phase.kind === 'stage' ? phase.room.code : null,
+              host: phase.kind === 'stage' ? phase.room.hostName : null,
+              socket: s ? { connected: s.connected, status: s.status, detail: s.statusDetail } : null,
+            }), null, 2);
+          }}
+        />
+      )}
       <div className="foot">
         {t('foot.tag')}
         {phase.kind !== 'stage' && <span className="foot-ver">v{__APP_VERSION__} · {__APP_COMMIT__}</span>}
