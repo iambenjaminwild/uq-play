@@ -3,7 +3,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.5",
     "commits": [
-      "Sync stageQuests.ts + dark-theme quest styles",
+      "Sync uq 39c3227 — quest bar: missions, challenges, unlocks, levels (#52)",
       "Menu: UltraQueue + Download UQ links under Host your own party",
       "chore: regen version + whatsnew for 218c7d2",
       "Stop killing the host socket on oversized messages",
