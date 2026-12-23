@@ -2,6 +2,12 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.7 — 2026-12-23
+
+- Ops, help overhaul, forget-me, demo Tony, real-host e2e (#56)
+- Sync uq c0aabd9 — phone perf, cheer fallbacks, StagePhone split (#55)
+- CHANGELOG for v0.3.6 (#54)
+
 ## v0.3.6 — 2026-12-23
 
 - Sync uq 39c3227 — quest bar: missions, challenges, unlocks, levels (#52)
