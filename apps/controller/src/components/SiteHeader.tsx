@@ -120,12 +120,6 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, u
             <button type="button" className="site-menu-item" onClick={() => page('whatsnew')}>
               <Icon name="star-fill" size={20} /> {t('menu.whatsnew')}
             </button>
-            <a className="site-menu-item" href="/privacy.html">
-              <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
-            </a>
-            <a className="site-menu-item" href="/licensing.html">
-              <Icon name="file-text" size={20} /> {t('menu.licensing')}
-            </a>
             <div className="site-menu-sep"><span>{t('menu.host')}</span></div>
             <button type="button" className="site-menu-item" onClick={() => page('host')}>
               <Icon name="rocket-takeoff-fill" size={20} /> {t('menu.host.how')}
@@ -137,6 +131,9 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, u
               <Icon name="download" size={20} /> {t('menu.download')}
             </a>
             <div className="site-menu-sep"><span>{t('menu.privacy')}</span></div>
+            <a className="site-menu-item" href="/privacy.html">
+              <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
+            </a>
             <button
               type="button"
               className="site-menu-item"

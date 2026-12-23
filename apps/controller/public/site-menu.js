@@ -18,6 +18,7 @@
     arrow: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg>',
     uq: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M14 0a.5.5 0 0 1 .5.5V2h.5a1 1 0 0 1 1 1v2H0V3a1 1 0 0 1 1-1h12.5V.5A.5.5 0 0 1 14 0M2 3.5a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0m2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0m7.5.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1m1.5-.5a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0M9.5 3h-3a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1M6 10.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0m-1.5.5a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1m7 1a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3m.5-1.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/><path d="M0 6h16v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm2 4.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0m7 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0"/></svg>',
     download: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>',
+    rocket: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M12.17 9.53c2.307-2.592 3.278-4.684 3.641-6.218.21-.887.214-1.58.16-2.065a3.6 3.6 0 0 0-.108-.563 2 2 0 0 0-.078-.23V.453c-.073-.164-.168-.234-.352-.295a2 2 0 0 0-.16-.045 4 4 0 0 0-.57-.093c-.49-.044-1.19-.03-2.08.188-1.536.374-3.618 1.343-6.161 3.604l-2.4.238h-.006a2.55 2.55 0 0 0-1.524.734L.15 7.17a.512.512 0 0 0 .433.868l1.896-.271c.28-.04.592.013.955.132.232.076.437.16.655.248l.203.083c.196.816.66 1.58 1.275 2.195.613.614 1.376 1.08 2.191 1.277l.082.202c.089.218.173.424.249.657.118.363.172.676.132.956l-.271 1.9a.512.512 0 0 0 .867.433l2.382-2.386c.41-.41.668-.949.732-1.526zm.11-3.699c-.797.8-1.93.961-2.528.362-.598-.6-.436-1.733.361-2.532.798-.799 1.93-.96 2.528-.361s.437 1.732-.36 2.531Z"/><path d="M5.205 10.787a7.6 7.6 0 0 0 1.804 1.352c-1.118 1.007-4.929 2.028-5.054 1.903-.126-.127.737-4.189 1.839-5.18.346.69.837 1.35 1.411 1.925"/></svg>',
   };
 
   function icon(name, size) {
@@ -93,8 +94,6 @@
     ['/#/about', 'info', 'About UQ Stage'],
     ['/#/help', 'help', 'Help & joining'],
     ['/#/whatsnew', 'star', "What's new"],
-    ['/privacy.html', 'shield', 'Privacy'],
-    ['/licensing.html', 'file', 'Licensing'],
   ];
   for (var i = 0; i < items.length; i++) {
     var a = document.createElement('a');
@@ -108,6 +107,11 @@
   sep.className = 'site-menu-sep';
   sep.innerHTML = '<span>Host your own party</span>';
   body.appendChild(sep);
+  var how = document.createElement('a');
+  how.className = 'site-menu-item';
+  how.href = '/#/host';
+  how.innerHTML = icon('rocket', 20) + ' How to host';
+  body.appendChild(how);
   var ext = [
     ['https://ultraqueue.benjaminwild.co.uk/', 'uq', 'UltraQueue'],
     ['https://ultraqueue.benjaminwild.co.uk/download.html', 'download', 'Download UQ'],
@@ -121,6 +125,15 @@
     ea.innerHTML = icon(ext[j][1], 20) + ' ' + ext[j][2];
     body.appendChild(ea);
   }
+  var sep2 = document.createElement('div');
+  sep2.className = 'site-menu-sep';
+  sep2.innerHTML = '<span>Privacy</span>';
+  body.appendChild(sep2);
+  var priv = document.createElement('a');
+  priv.className = 'site-menu-item';
+  priv.href = '/privacy.html';
+  priv.innerHTML = icon('shield', 20) + ' Privacy';
+  body.appendChild(priv);
   var foot = document.createElement('div');
   foot.className = 'site-menu-foot';
   body.appendChild(foot);

@@ -37,7 +37,7 @@ function Topic({ topic, open }: { topic: HelpTopic; open?: boolean }) {
         {topic.inApp && (
           <button
             type="button"
-            className="btn secondary"
+            className="btn secondary small"
             onClick={() => void navigator.clipboard?.writeText(location.origin + '/')}
           >
             <Icon name="clipboard" size={15} /> {t('help.copylink')}
@@ -98,29 +98,29 @@ function ReportForm({ onSendReport, getDiagnosticsText }: {
         value={reportText}
         onChange={e => { setReportText(e.target.value); if (reportState !== 'idle') setReportState('idle'); }}
       />
-      {reportState === 'sent' ? (
-        <p className="notice">{t('report.sent')}</p>
-      ) : (
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={reportText.trim().length < 10 || reportState === 'sending'}
-          onClick={() => void sendReport()}
-        >
-          <Icon name="send" size={15} /> {reportState === 'sending' ? t('report.sending') : t('report.send')}
-        </button>
-      )}
-      {reportState === 'failed' && (
-        <p className="notice error">{t('report.failed')}</p>
-      )}
-      <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+      <div className="help-actions">
+        {reportState === 'sent' ? (
+          <p className="notice">{t('report.sent')}</p>
+        ) : (
+          <button
+            type="button"
+            className="btn"
+            disabled={reportText.trim().length < 10 || reportState === 'sending'}
+            onClick={() => void sendReport()}
+          >
+            <Icon name="send" size={15} /> {reportState === 'sending' ? t('report.sending') : t('report.send')}
+          </button>
+        )}
         <a className="btn secondary" href={mailtoHref()}>
           <Icon name="envelope" size={15} /> {t('report.mailto')}
         </a>
         <button type="button" className="btn secondary" onClick={shareReport}>
           <Icon name="share" size={15} /> {t('report.share')}
         </button>
-      </p>
+      </div>
+      {reportState === 'failed' && (
+        <p className="notice error">{t('report.failed')}</p>
+      )}
     </div>
   );
 }
@@ -223,14 +223,17 @@ export default function InfoPage({ page, onCopyDiagnostics, onSendReport, getDia
               >{t('help.tab.hosts')}</button>
             </div>
 
-            <input
-              className="field help-search"
-              type="search"
-              placeholder={t('help.search')}
-              value={q}
-              onChange={e => setQ(e.target.value)}
-              aria-label={t('help.search')}
-            />
+            <div className="help-search-wrap">
+              <Icon name="search" size={15} />
+              <input
+                className="field help-search"
+                type="search"
+                placeholder={t('help.search')}
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                aria-label={t('help.search')}
+              />
+            </div>
 
             {tab === 'players'
               ? <TopicList topics={PLAYER_TOPICS} query={q} />
@@ -241,7 +244,7 @@ export default function InfoPage({ page, onCopyDiagnostics, onSendReport, getDia
 
             {onSendReport && <ReportForm onSendReport={onSendReport} getDiagnosticsText={getDiagnosticsText} />}
 
-            <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+            <div className="help-actions">
               {onCopyDiagnostics && (
                 <button type="button" className="btn secondary" onClick={onCopyDiagnostics}>
                   <Icon name="clipboard" size={15} /> {t('page.help.diag')}
@@ -250,7 +253,7 @@ export default function InfoPage({ page, onCopyDiagnostics, onSendReport, getDia
               <a className="btn secondary" href="https://github.com/iambenjaminwild/uq-play/issues">
                 <Icon name="bug" size={15} /> {t('page.help.report')}
               </a>
-            </p>
+            </div>
           </>
         )}
       </div>
