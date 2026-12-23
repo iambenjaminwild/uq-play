@@ -17,6 +17,7 @@ import {
 } from './api';
 import { getSocket } from './useParty';
 import { saveOptional } from './consent';
+import { stageIdDel, stageIdGet, stageIdIsolated, stageIdOr, stageIdSet } from './stageIdentity';
 import { playPassMicAlert } from './stageSfx';
 import { renderShareCard, shareCardImage } from './shareCard';
 import { ModeOptionsDrawer, type ModeOptionsTab } from './StageModeOptions';
@@ -86,12 +87,12 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   const [stage, setStage] = useState<StageState | null>(null);
   const [party, setParty] = useState<PartyState | null>(null);
   const [code, setCode] = useState(() => codeFromHash());
-  const [name, setName] = useState(() => localStorage.getItem('uq-stage-name') || voterName() || '');
-  const [color, setColor] = useState(() => localStorage.getItem('uq-stage-color') || COLORS[0]);
-  const [avatar, setAvatar] = useState(() => localStorage.getItem('uq-stage-avatar') || AVATARS[0]);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem('uq-stage-avatar-url'));
-  const [micMode, setMicMode] = useState<StageMicMode>(() => (localStorage.getItem('uq-stage-micmode') as StageMicMode) || 'phone');
-  const [myId, setMyId] = useState<string>(() => localStorage.getItem('uq-stage-pid') || storedPlayerId() || '');
+  const [name, setName] = useState(() => stageIdOr('uq-stage-name', () => voterName()));
+  const [color, setColor] = useState(() => stageIdGet('uq-stage-color') || COLORS[0]);
+  const [avatar, setAvatar] = useState(() => stageIdGet('uq-stage-avatar') || AVATARS[0]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => stageIdGet('uq-stage-avatar-url'));
+  const [micMode, setMicMode] = useState<StageMicMode>(() => (stageIdGet('uq-stage-micmode') as StageMicMode) || 'phone');
+  const [myId, setMyId] = useState<string>(() => stageIdOr('uq-stage-pid', () => storedPlayerId() || ''));
   const [joined, setJoined] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -431,7 +432,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   useEffect(() => {
     if (!missionListed || !myId) { setMyMission(null); return; }
     let alive = true;
-    const key = localStorage.getItem('uq-stage-key') || '';
+    const key = stageIdGet('uq-stage-key') || '';
     getSocket().emit('stage:mission', { playerId: myId, key }, (m: StageMission | null) => { if (alive) setMyMission(m); });
     return () => { alive = false; };
   }, [missionListed, myId, stage?.roundNumber]);
@@ -472,7 +473,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   amSingingRef.current = amSinging;
   const myIdRef = useRef(myId);
   myIdRef.current = myId;
-  const [fireToast, setFireToast] = useState<string | null>(null);
+  const [fireToast, setFireToast] = useState<React.ReactNode>(null);
   const fireToastTimer = useRef<number | null>(null);
   useEffect(() => subscribeLiveTel(() => {
     const t = getLiveTel();
@@ -489,7 +490,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
     const tier = st >= 10 ? 4 : st >= 8 ? 3 : st >= 5 ? 2 : st >= 3 ? 1 : 0;
     if (tier > prevTierRef.current && amSingingRef.current) {
       try { navigator.vibrate?.([50, 40, 80]); } catch { /* unsupported */ }
-      setFireToast(st >= 10 ? `👑 ${st}× — LEGENDARY!` : st >= 8 ? `🌟 ${st}× — UNSTOPPABLE!` : `🔥 ${st}× streak — you're on fire!`);
+      setFireToast(st >= 10 ? <><i className="bi bi-gem" /> {st}× — LEGENDARY!</> : st >= 8 ? <><i className="bi bi-stars" /> {st}× — UNSTOPPABLE!</> : <><i className="bi bi-fire" /> {st}× streak — you're on fire!</>);
       if (fireToastTimer.current) window.clearTimeout(fireToastTimer.current);
       fireToastTimer.current = window.setTimeout(() => setFireToast(null), 2800);
     }
@@ -519,7 +520,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   }, [stage?.phase, stage?.playingSongId]);
 
 
-  const questToast = useCallback((text: string) => {
+  const questToast = useCallback((text: React.ReactNode) => {
     setFireToast(text);
     if (fireToastTimer.current) window.clearTimeout(fireToastTimer.current);
     fireToastTimer.current = window.setTimeout(() => setFireToast(null), 2800);
@@ -557,10 +558,10 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
     });
     setQuest(outcome.state);
     if (outcome.levelAfter > outcome.levelBefore) {
-      questToast(`🆙 LEVEL ${outcome.levelAfter}!`);
+      questToast(<><i className="bi bi-rocket-takeoff-fill" /> LEVEL {outcome.levelAfter}!</>);
       try { navigator.vibrate?.([80, 60, 80, 60, 200]); } catch { /* ignore */ }
     } else if (outcome.completed.length) {
-      questToast(`🎯 ${outcome.completed.length} quest${outcome.completed.length > 1 ? 's' : ''} done — claim your XP!`);
+      questToast(<><i className="bi bi-gift-fill" /> {outcome.completed.length} quest{outcome.completed.length > 1 ? 's' : ''} done — claim your XP!</>);
       try { navigator.vibrate?.([60, 40, 100]); } catch { /* ignore */ }
     }
   }, [stage?.results, stage?.activeMiniGame, me?.id, songs, questToast]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -572,10 +573,10 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
     setQuest(out.state);
     const un = out.unlockId ? UNLOCKS.find(u => u.id === out.unlockId) : null;
     if (out.levelAfter > before) {
-      questToast(`🆙 LEVEL ${out.levelAfter} — ${un ? `unlocked ${un.emoji} ${un.name}` : `+${out.xpGained} XP`}!`);
+      questToast(<><i className="bi bi-rocket-takeoff-fill" /> LEVEL {out.levelAfter} — {un ? <>unlocked <i className={`bi ${un.icon ?? 'bi-gift'}`} /> {un.name}</> : `+${out.xpGained} XP`}!</>);
       try { navigator.vibrate?.([80, 60, 80, 60, 200]); } catch { /* ignore */ }
     } else {
-      questToast(`🎉 +${out.xpGained} XP${un ? ` — unlocked ${un.emoji} ${un.name}` : ''}!`);
+      questToast(<><i className="bi bi-stars" /> +{out.xpGained} XP{un ? <> — unlocked <i className={`bi ${un.icon ?? 'bi-gift'}`} /> {un.name}</> : null}!</>);
       try { navigator.vibrate?.([60, 50, 120]); } catch { /* ignore */ }
     }
   }, [questToast]);
@@ -750,7 +751,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
     if (!file) return;
     resizeAvatarFile(file, dataUrl => {
       setAvatarUrl(dataUrl);
-      saveOptional('uq-stage-avatar-url', dataUrl);
+      if (!stageIdIsolated()) saveOptional('uq-stage-avatar-url', dataUrl);
       if (syncNow && me) {
         void api.stagePlayer(me.id, { avatarUrl: dataUrl });
       }
@@ -772,13 +773,13 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
         uqPlayerId: storedPlayerId(),
       });
       if (r.uqPlayer?.id) storeUqPlayerId(r.uqPlayer.id);
-      if (r.seatKey) localStorage.setItem('uq-stage-key', r.seatKey);
+      if (r.seatKey) stageIdSet('uq-stage-key', r.seatKey);
       setMyId(r.player.id);
-      localStorage.setItem('uq-stage-pid', r.player.id);
-      localStorage.setItem('uq-stage-name', r.player.name);
-      localStorage.setItem('uq-stage-color', r.player.color);
-      localStorage.setItem('uq-stage-avatar', r.player.avatar || avatar);
-      localStorage.setItem('uq-stage-micmode', r.player.micMode);
+      stageIdSet('uq-stage-pid', r.player.id);
+      stageIdSet('uq-stage-name', r.player.name);
+      stageIdSet('uq-stage-color', r.player.color);
+      stageIdSet('uq-stage-avatar', r.player.avatar || avatar);
+      stageIdSet('uq-stage-micmode', r.player.micMode);
       setStage(r.state);
       setJoined(true);
       // New join → run the avatar → mic setup wizard
@@ -808,7 +809,9 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   const autoJoinTried = useRef(false);
   useEffect(() => {
     if (autoJoinTried.current || !stage?.active || joined || busy) return;
-    if (!myId || !name.trim()) return;
+    // demo runs identity-isolated: pid/name stay empty by design — the fake
+    // host assigns the Tony persona, so don't gate the auto-join on them
+    if (!stageIdIsolated() && (!myId || !name.trim())) return;
     autoJoinTried.current = true;
     void doJoin();
   }, [stage, joined, busy, myId, name]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -816,8 +819,8 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   // Post-join setup wizard helpers
   const pickSetupAvatar = (emoji: string, url: string | null) => {
     setAvatar(emoji); setAvatarUrl(url);
-    localStorage.setItem('uq-stage-avatar', emoji);
-    if (url) saveOptional('uq-stage-avatar-url', url); else localStorage.removeItem('uq-stage-avatar-url');
+    stageIdSet('uq-stage-avatar', emoji);
+    if (url) { if (!stageIdIsolated()) saveOptional('uq-stage-avatar-url', url); } else stageIdDel('uq-stage-avatar-url');
     if (me) void api.stagePlayer(me.id, { avatar: emoji, avatarUrl: url });
   };
   const surpriseAvatar = () => {
@@ -832,7 +835,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
   const pickSetupMic = (m: StageMicMode) => {
     if (!me) return;
     setMicMode(m);
-    localStorage.setItem('uq-stage-micmode', m);
+    stageIdSet('uq-stage-micmode', m);
     void api.stagePlayer(me.id, { micMode: m });
     if (m === 'none') {
       if (me.role !== 'audience') void api.stagePlayerRole(me.id, 'audience').catch(() => {});
@@ -1301,7 +1304,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
           onDone={url => {
             setDrawingAvatar(false);
             setAvatarUrl(url);
-            saveOptional('uq-stage-avatar-url', url);
+            if (!stageIdIsolated()) saveOptional('uq-stage-avatar-url', url);
             if (joined && me) void api.stagePlayer(me.id, { avatarUrl: url });
           }}
         />
@@ -1337,7 +1340,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
               questBarSwipeY.current = null;
             }}
           >
-            <span className="ms-icon">🤫</span>
+            <i className="bi bi-incognito ms-icon" aria-hidden="true" />
             <span className="ms-text">{shown?.text ?? 'Quests & rewards'}</span>
             {shown && <span className="ms-bonus">+{shown.bonus}</span>}
             <span className="ms-level-chip">
@@ -1398,16 +1401,16 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
           <div className={`stage-sheet${sheetClosing ? ' closing' : ''}`} onClick={e => e.stopPropagation()} {...sheetSwipe(() => closeSheet(() => setMissionSheet(false)))}>
             <div className="stage-sheet-grabber" />
             <div className="stage-sheet-head">
-              <h4>🗺️ Quests</h4>
+              <h4><i className="bi bi-map" /> Quests</h4>
               <button type="button" className="icon-btn" aria-label="Close quests" onClick={() => closeSheet(() => setMissionSheet(false))}><i className="bi bi-x-lg" /></button>
             </div>
             <div className="stage-quest-tabs" role="tablist" aria-label="Quest sections">
-              {([['missions', '🤫 Missions'], ['challenges', '🎯 Challenges'], ['unlocks', '🎁 Unlocks'], ['level', `⭐ Lv ${lv.level}`]] as const).map(([tab, label]) => (
+              {([['missions', 'bi-incognito', 'Missions'], ['challenges', 'bi-bullseye', 'Challenges'], ['unlocks', 'bi-gift', 'Unlocks'], ['level', 'bi-star-fill', `Lv ${lv.level}`]] as const).map(([tab, icon, label]) => (
                 <button
                   key={tab} type="button" role="tab" aria-selected={questTab === tab}
                   className={`stage-quest-tab${questTab === tab ? ' active' : ''}`}
                   onClick={() => setQuestTab(tab)}
-                >{label}</button>
+                ><i className={`bi ${icon}`} aria-hidden="true" /> {label}</button>
               ))}
             </div>
 
@@ -1418,7 +1421,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                 )}
                 {missionLog.map((m, i) => (
                   <div key={i} className={`stage-mission-row${m.done !== undefined ? ' done' : ''}`}>
-                    <span className="ms-status">{m.done === true ? '✅' : m.done === false ? '❌' : '🎯'}</span>
+                    <span className="ms-status">{m.done === true ? <i className="bi bi-check-circle-fill ms-ok" /> : m.done === false ? <i className="bi bi-x-circle-fill ms-miss" /> : <i className="bi bi-bullseye ms-live" />}</span>
                     <div className="ms-body">
                       <strong>{m.text}</strong>
                       <small>{m.done === true ? `Completed · +${m.bonus} party points` : m.done === false ? 'Not completed' : `Active · +${m.bonus} party points`}</small>
@@ -1428,7 +1431,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                 <div className="stage-avatar-sub">Secret missions</div>
                 {secrets.map(q => (
                   <div key={q.id} className={`stage-mission-row${q.claimed ? ' done' : ''}`}>
-                    <span className="ms-status">{q.claimed ? '✅' : q.done ? '🎁' : '❓'}</span>
+                    <span className="ms-status">{q.claimed ? <i className="bi bi-check-circle-fill ms-ok" /> : q.done ? <i className="bi bi-gift-fill ms-claim" /> : <i className="bi bi-question-circle-fill ms-secret" />}</span>
                     <div className="ms-body">
                       <strong>{q.claimed || q.done ? q.title : '???'}</strong>
                       <small>{q.claimed ? `Done · +${q.xp} XP` : q.done ? 'Done — claim your XP!' : q.hint}</small>
@@ -1444,9 +1447,11 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
 
             {questTab === 'challenges' && (
               <div role="tabpanel" aria-label="Challenges">
-                {qs.filter(q => q.kind === 'challenge').map(q => (
+                {qs.filter(q => q.kind === 'challenge').map(q => {
+                  const un = q.unlock ? UNLOCKS.find(u => u.id === q.unlock) : undefined;
+                  return (
                   <div key={q.id} className={`stage-mission-row stage-quest-row${q.claimed ? ' done' : ''}`}>
-                    <span className="ms-status">{q.claimed ? '✅' : q.done ? '🎁' : '🎯'}</span>
+                    <span className="ms-status">{q.claimed ? <i className="bi bi-check-circle-fill ms-ok" /> : q.done ? <i className="bi bi-gift-fill ms-claim" /> : <i className="bi bi-bullseye ms-live" />}</span>
                     <div className="ms-body">
                       <strong>{q.title}</strong>
                       <div
@@ -1455,13 +1460,14 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                         aria-valuenow={Math.min(q.progress, q.goal)}
                         aria-label={`${q.title} progress`}
                       ><i style={{ width: `${Math.min(100, (q.progress / q.goal) * 100)}%` }} /></div>
-                      <small>{Math.min(Math.round(q.progress), q.goal)}/{q.goal} · +{q.xp} XP{q.unlock ? ` · unlocks ${UNLOCKS.find(u => u.id === q.unlock)?.emoji ?? ''} ${UNLOCKS.find(u => u.id === q.unlock)?.name ?? ''}` : ''}</small>
+                      <small>{Math.min(Math.round(q.progress), q.goal)}/{q.goal} · +{q.xp} XP{un ? <> · unlocks <i className={`bi ${un.icon ?? 'bi-gift'}`} /> {un.name}</> : null}</small>
                     </div>
                     {q.done && !q.claimed && (
                       <button type="button" className="btn small" onClick={() => claimQuestNow(q.id)}>Claim</button>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1482,12 +1488,12 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                           onClick={() => equipQuestItem(u)}
                           title={open ? (on ? 'Unequip' : 'Equip') : `Locked: ${u.req.text}`}
                         >
-                          <span className="stage-quest-item-icon">{u.emoji ?? '🎁'}</span>
+                          <span className="stage-quest-item-icon"><i className={`bi ${u.icon ?? 'bi-gift'}`} /></span>
                           <strong>{u.name}</strong>
                           {open
-                            ? <small>{on ? 'Equipped ✓' : 'Tap to equip'}</small>
+                            ? <small>{on ? <>Equipped <i className="bi bi-check2" /></> : 'Tap to equip'}</small>
                             : (<>
-                                <small>🔒 {u.req.text}</small>
+                                <small><i className="bi bi-lock-fill" /> {u.req.text}</small>
                                 <span className="stage-quest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${u.name} unlock progress`}><i style={{ width: `${pct}%` }} /></span>
                               </>)}
                         </button>
@@ -1516,7 +1522,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                             >
                               <span className={`stage-frame-swatch avatar-frame-${f.id}`} />
                               <strong>{f.label}</strong>
-                              <small>{open ? (on ? 'Equipped ✓' : 'Tap to equip') : `🔒 ${f.unlockHint}`}</small>
+                              <small>{open ? (on ? <>Equipped <i className="bi bi-check2" /></> : 'Tap to equip') : <><i className="bi bi-lock-fill" /> {f.unlockHint}</>}</small>
                             </button>
                           );
                         })}
@@ -1533,7 +1539,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
             {questTab === 'level' && (
               <div role="tabpanel" aria-label="Level">
                 <div className="stage-quest-level">
-                  <div className="stage-quest-level-badge">⭐ {lv.level}</div>
+                  <div className="stage-quest-level-badge"><i className="bi bi-star-fill" /> {lv.level}</div>
                   <div
                     className="stage-quest-progress big" role="progressbar"
                     aria-valuemin={0} aria-valuemax={lv.next} aria-valuenow={lv.into}
@@ -1642,7 +1648,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                       title="Remove custom avatar"
                       onClick={() => {
                         void api.stagePlayer(me.id, { avatarUrl: null });
-                        localStorage.removeItem('uq-stage-avatar-url');
+                        stageIdDel('uq-stage-avatar-url');
                         setAvatarUrl(null);
                       }}
                     >
@@ -1657,8 +1663,8 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                       title={`${c.name} ${c.species} — ${c.title}`}
                       onClick={() => {
                         void api.stagePlayer(me.id, { avatar: c.emoji, avatarUrl: c.video });
-                        localStorage.setItem('uq-stage-avatar', c.emoji);
-                        saveOptional('uq-stage-avatar-url', c.video);
+                        stageIdSet('uq-stage-avatar', c.emoji);
+                        if (!stageIdIsolated()) saveOptional('uq-stage-avatar-url', c.video);
                         setAvatar(c.emoji); setAvatarUrl(c.video);
                       }}
                     >
@@ -1672,8 +1678,8 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                       className={`stage-av-btn${!me.avatarUrl && me.avatar === a ? ' active' : ''}`}
                       onClick={() => {
                         void api.stagePlayer(me.id, { avatar: a, avatarUrl: null });
-                        localStorage.setItem('uq-stage-avatar', a);
-                        localStorage.removeItem('uq-stage-avatar-url');
+                        stageIdSet('uq-stage-avatar', a);
+                        stageIdDel('uq-stage-avatar-url');
                         setAvatar(a); setAvatarUrl(null);
                       }}
                     >
@@ -1732,7 +1738,7 @@ export function StagePhone({ songs, onClose, theme, themePref, onToggleTheme, on
                       onClick={() => {
                         const n = profileName.trim();
                         void api.stagePlayer(me.id, { name: n }).then(() => {
-                          localStorage.setItem('uq-stage-name', n);
+                          stageIdSet('uq-stage-name', n);
                           setName(n);
                         }).catch(() => {});
                       }}

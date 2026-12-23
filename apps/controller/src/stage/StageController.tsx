@@ -18,7 +18,7 @@ import { roomUrl } from '../config';
 import { ask } from '@uq-stage/shared';
 import type { RelaySocket } from '@uq-stage/shared';
 import type { RoomInfo } from '../lib/useRoomPreview';
-import { setStageSocket, type Song, type SongSummary } from '@uq-stage/shared';
+import { setStageIdentityIsolation, setStageSocket, type Song, type SongSummary } from '@uq-stage/shared';
 import { StagePhone } from '@uq-stage/shared';
 import { libraryRev, loadLibraryCache, saveLibraryCache } from './libraryCache';
 import { useT, t as tr } from '../i18n';
@@ -35,6 +35,7 @@ interface Props {
 }
 
 const PAGE = 50;
+const DEMO_CODE = 'DEMO';
 const PAGE_WAVES = 4;
 const MAX_AUTO_RETRIES = 2;
 
@@ -93,19 +94,22 @@ export default function StageController({ room, name, socket, onLeave, theme, th
   }, [socket]);
 
   // seat + voter identity for the ported code's localStorage lookups
+  // (skipped in demo — the fake host's pid must not clobber the real seat)
+  const isDemo = room.code === DEMO_CODE;
   useEffect(() => {
     const stamp = () => {
-      if (socket.id) localStorage.setItem('uq-stage-pid', socket.id);
+      if (!isDemo && socket.id) localStorage.setItem('uq-stage-pid', socket.id);
     };
     stamp();
     socket.on('connect', stamp);
     return () => { socket.off('connect', stamp); };
-  }, [socket]);
+  }, [socket, isDemo]);
 
   useEffect(() => {
+    if (isDemo) return;
     localStorage.setItem('uq-stage-name', name);
     localStorage.setItem('usdx-voter-name', name);
-  }, [name]);
+  }, [name, isDemo]);
 
   // relay status → banners + fatal screens
   useEffect(() => {

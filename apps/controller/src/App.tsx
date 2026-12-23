@@ -4,6 +4,7 @@ import CookieConsent, { openCookieSettings } from './components/CookieConsent';
 // direct subpath — importing RelaySocket from the package index would pull
 // StagePhone into the entry chunk and defeat the lazy split below
 import { RelaySocket } from '@uq-stage/shared/relaySocket';
+import { setStageIdentityIsolation } from '@uq-stage/shared/stageIdentity';
 import type { RoomInfo } from './lib/useRoomPreview';
 import JoinScreen from './screens/JoinScreen';
 import InfoPage from './screens/InfoPage';
@@ -131,9 +132,13 @@ export default function App() {
     rememberLastRoom(room.code, name);
   }, []);
 
-  // ?demo=1 / /demo — scripted three-song set against a fake host, no relay
-  const startDemo = useCallback((name?: string) => {
-    const who = (name || localStorage.getItem('uq-stage-name') || 'Guest').slice(0, 24);
+  // ?demo=1 / /demo — scripted three-song set against a fake host, no relay.
+  // The phone is identity-isolated while the demo runs so it can neither
+  // inherit the stored profile (name, selfie photo, seat) nor write back
+  // over it; StageController releases the flag on unmount.
+  const startDemo = useCallback(() => {
+    const who = 'Tony';
+    setStageIdentityIsolation(true);
     socketRef.current?.disconnect();
     void loadDemoClient().then(({ makeDemoClient }) => {
       const socket = new RelaySocket('DEMO', who, undefined, makeDemoClient(who));
