@@ -1,11 +1,17 @@
 /** Generated at build time by scripts/gen-changelog.mjs — do not edit. */
 export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
-    "version": "v0.3.6",
+    "version": "v0.3.7",
     "commits": [
+      "CHANGELOG for v0.3.7 (#58)",
       "Ops, help overhaul, forget-me, demo Tony, real-host e2e (#56)",
       "Sync uq c0aabd9 — phone perf, cheer fallbacks, StagePhone split (#55)",
-      "CHANGELOG for v0.3.6 (#54)",
+      "CHANGELOG for v0.3.6 (#54)"
+    ]
+  },
+  {
+    "version": "v0.3.6",
+    "commits": [
       "Sync uq 39c3227 — quest bar: missions, challenges, unlocks, levels (#52)",
       "Menu: UltraQueue + Download UQ links under Host your own party",
       "chore: regen version + whatsnew for 218c7d2",
@@ -17,7 +23,10 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Release notes automation: CHANGELOG.md generator + tag-push workflow",
       "Per-seat DO storage + serialized joins + load/chaos harness",
       "README logo: current UQ STAGE wordmark + light variant",
-      "What's new menu page (build-time changelog) + privacy data map"
+      "What's new menu page (build-time changelog) + privacy data map",
+      "Chrome sharing + request-budget hardening",
+      "Share-card short links: KV store + /c/<id> unfurl page + Copy link button",
+      "Join card logo spacing; diagnostics moved into the Help page"
     ]
   },
   {
@@ -28,13 +37,6 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Room admission policy: host lock + join PIN, plus /api/stats (#28)",
       "Relay + DO reliability pass for party conditions (#26)",
       "Sync uq v0.4.63 (UQ_REF bump) (#25)"
-    ]
-  },
-  {
-    "version": "v0.3.4",
-    "commits": [
-      "Stage theme settings + remaining dark-mode leaks (#22)",
-      "Fix sync-uq.yml YAML: dedented multi-line strings broke the workflow (#21)"
     ]
   }
 ];

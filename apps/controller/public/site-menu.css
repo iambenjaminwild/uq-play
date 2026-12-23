@@ -99,7 +99,7 @@
   border-radius: 4px; padding: 3px 6px;
 }
 .site-menu-foot {
-  margin-top: 30px; text-align: center;
+  margin-top: 22px; text-align: center;
   font-size: .72rem; font-weight: 600;
   color: var(--text-muted, light-dark(#4d4079, #c3b8ec));
   font-variant-numeric: tabular-nums;
@@ -120,25 +120,26 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 8px;
+  justify-content: safe center;
+  gap: 6px;
   max-width: 460px;
   width: 100%;
   margin: 0 auto;
   padding: 24px 26px;
+  overflow-y: auto;
 }
-.site-menu-body .site-brand-row { margin-bottom: 30px; }
+.site-menu-body .site-brand-row { margin-bottom: 22px; }
 .site-menu-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  padding: 16px 18px;
+  padding: 12px 16px;
   border: 1px solid var(--border, light-dark(#ded6f4, #42317f));
   background: var(--surface, light-dark(#ffffff, #1f1343));
   color: var(--text, light-dark(#160d2e, #f5f2ff));
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   text-align: left;
   text-decoration: none;
@@ -157,7 +158,7 @@ a.site-menu-item:link, a.site-menu-item:visited {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 16px 0 2px;
+  margin: 10px 0 0;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .12em;
@@ -226,39 +227,135 @@ a.site-menu-item:link, a.site-menu-item:visited {
 }
 .report-text:focus { outline: 2px solid var(--accent-start, #7c3aed); border-color: transparent; }
 
-/* help page — searchable symptom list */
-.help-tabs { display: flex; gap: 8px; margin: 8px 0 12px; }
+/* secondary button style shared with the static pages (privacy forget-me) */
+.info-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 11px 20px;
+  border: 1px solid var(--border, light-dark(#ded6f4, #42317f));
+  border-radius: 10px;
+  background: var(--surface, light-dark(#ffffff, #1f1343));
+  color: var(--text, light-dark(#160d2e, #f5f2ff));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.info-back:hover { border-color: var(--accent-start, light-dark(#7c3aed, #8b5cf6)); }
+
+/* help page — segmented tab control (shadcn-style: muted track, raised
+   active segment) */
+.help-tabs {
+  display: flex;
+  gap: 3px;
+  margin: 8px 0 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: light-dark(#efeafb, #1f1343);
+}
 .help-tabs [role="tab"] {
   flex: 1;
   padding: 8px 10px;
-  border: 1px solid var(--border, #ded6f4);
-  border-radius: 10px;
+  border: none;
+  border-radius: 9px;
   background: transparent;
-  color: var(--text-muted, #4d4079);
+  color: light-dark(#4d4079, #c3b8ec);
   font: inherit; font-weight: 600;
   cursor: pointer;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .help-tabs [role="tab"].active {
-  border-color: var(--accent-start, #7c3aed);
-  color: var(--accent-start, #7c3aed);
+  background: var(--surface, light-dark(#ffffff, #2a1b52));
+  color: var(--text, light-dark(#160d2e, #f5f2ff));
+  box-shadow: 0 1px 3px rgba(20, 8, 50, .22);
 }
-.help-search { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
-.help-topics { display: flex; flex-direction: column; gap: 8px; }
+
+/* search field with leading icon */
+.help-search-wrap { position: relative; margin-bottom: 14px; }
+.help-search-wrap .icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  z-index: 1; /* input.field's clip-path gives it a stacking context */
+  transform: translateY(-50%);
+  color: var(--text-muted, light-dark(#4d4079, #c3b8ec));
+  pointer-events: none;
+}
+.help-search-wrap input.help-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 38px;
+}
+
+/* help topics — shadcn-style accordion: one container, hairline dividers,
+   chevron rotates on open */
+.help-topics {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border, light-dark(#ded6f4, #42317f));
+  border-radius: 12px;
+  background: var(--surface, transparent);
+  overflow: hidden;
+}
 .help-topic {
-  border: 1px solid var(--border, #ded6f4);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, light-dark(#ded6f4, #42317f));
 }
-.help-topic summary { font-weight: 600; cursor: pointer; }
-.help-topic-body { margin-top: 8px; position: relative; }
+.help-topic:last-child { border-bottom: none; }
+.help-topic summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color .15s ease;
+}
+.help-topic summary::-webkit-details-marker { display: none; }
+.help-topic summary::after {
+  content: '';
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  opacity: .4;
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='black'><path fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='black'><path fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/></svg>") center / contain no-repeat;
+  transition: transform .18s ease;
+}
+.help-topic[open] > summary { color: var(--accent-start, light-dark(#7c3aed, #a78bfa)); }
+.help-topic[open] > summary::after { transform: rotate(180deg); }
+.help-topic-body { position: relative; padding: 0 16px 14px; }
 .help-topic-body ol { margin: 6px 0; padding-left: 20px; }
 .help-topic-body li { margin: 4px 0; }
 .help-os { margin: 4px 0; padding-left: 16px; font-size: 13px; }
 .help-anchor {
-  position: absolute; right: 0; bottom: 0;
+  position: absolute; right: 14px; bottom: 10px;
   opacity: .35; text-decoration: none; font-weight: 700;
 }
 .help-anchor:hover { opacity: 1; }
+
+/* compact action buttons under the report form — the full-size .btn is for
+   primary CTAs, not a stack of utility links */
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 2px;
+}
+.help-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 12px;
+  letter-spacing: .03em;
+  clip-path: none;
+  border-radius: 9px;
+}
 .host-steps li { margin: 6px 0; }
 .help-link { margin-left: 8px; font-size: 12px; white-space: nowrap; }
 .err-code { display: block; opacity: .6; font-size: 11px; }

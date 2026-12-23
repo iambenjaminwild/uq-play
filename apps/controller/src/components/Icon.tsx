@@ -35,6 +35,7 @@ import send from 'bootstrap-icons/icons/send.svg?raw';
 import envelope from 'bootstrap-icons/icons/envelope.svg?raw';
 import share from 'bootstrap-icons/icons/share.svg?raw';
 import download from 'bootstrap-icons/icons/download.svg?raw';
+import search from 'bootstrap-icons/icons/search.svg?raw';
 
 const ICONS = {
   'moon-stars-fill': moonStarsFill,
@@ -69,6 +70,7 @@ const ICONS = {
   envelope,
   share,
   download,
+  search,
 } as const;
 
 export type IconName = keyof typeof ICONS;
