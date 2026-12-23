@@ -38,6 +38,9 @@ export const en = {
   'menu.whatsnew': "What's new",
   'menu.privacy': 'Privacy',
   'menu.licensing': 'Licensing',
+  'menu.host': 'Host your own party',
+  'menu.uq': 'UltraQueue',
+  'menu.download': 'Download UQ',
 
   /* ---------- info pages ---------- */
   'page.back': 'Back',

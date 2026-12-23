@@ -121,6 +121,13 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack }:
             <a className="site-menu-item" href="/licensing.html">
               <Icon name="file-text" size={20} /> {t('menu.licensing')}
             </a>
+            <div className="site-menu-sep"><span>{t('menu.host')}</span></div>
+            <a className="site-menu-item" href="https://ultraqueue.benjaminwild.co.uk/" target="_blank" rel="noopener">
+              <Icon name="boombox-fill" size={20} /> {t('menu.uq')}
+            </a>
+            <a className="site-menu-item" href="https://ultraqueue.benjaminwild.co.uk/download.html" target="_blank" rel="noopener">
+              <Icon name="download" size={20} /> {t('menu.download')}
+            </a>
             <div className="site-menu-foot">v{__APP_VERSION__} · {__APP_COMMIT__}</div>
           </div>
         </nav>

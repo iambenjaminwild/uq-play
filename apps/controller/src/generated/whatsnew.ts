@@ -3,6 +3,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.5",
     "commits": [
+      "chore: regen version + whatsnew for 218c7d2",
       "Stop killing the host socket on oversized messages",
       "Header back button on sub-pages + hide version during gameplay",
       "Sync: cheerEnabled field parity in stage-shared api.ts",
@@ -16,8 +17,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Share-card short links: KV store + /c/<id> unfurl page + Copy link button",
       "Join card logo spacing; diagnostics moved into the Help page",
       "Menu ALPHA tag + build info, invite-sheet swipe-down, page transitions",
-      "SEO discovery files: robots.txt, sitemap.xml, llms.txt",
-      "Stage chrome: share + mode-options in header, theme-safe static pages"
+      "SEO discovery files: robots.txt, sitemap.xml, llms.txt"
     ]
   },
   {
