@@ -1400,6 +1400,8 @@ export const api = {
     req<{ career: PlayerCareer; badges: CareerBadge[]; frames: AvatarFrameDef[] }>('GET', `/api/stage/career?name=${encodeURIComponent(name)}`),
   stageCareerFrame: (name: string, frame: AvatarFrameId) =>
     req<{ career: PlayerCareer; badges: CareerBadge[]; frames: AvatarFrameDef[] }>('POST', '/api/stage/career/frame', { name, frame }),
+  stageForget: (name: string) =>
+    req<{ ok: boolean; deleted: boolean }>('POST', '/api/stage/forget', { name }),
   stageSongRecord: (songId: string) =>
     req<{ record: SongStageRecord | null }>('GET', `/api/stage/records/${encodeURIComponent(songId)}`),
   stageTriviaStart: (count = 5, seconds = 14) =>
