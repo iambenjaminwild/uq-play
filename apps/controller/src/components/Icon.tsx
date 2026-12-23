@@ -31,6 +31,7 @@ import shieldLock from 'bootstrap-icons/icons/shield-lock.svg?raw';
 import fileText from 'bootstrap-icons/icons/file-text.svg?raw';
 import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw';
 import bug from 'bootstrap-icons/icons/bug.svg?raw';
+import download from 'bootstrap-icons/icons/download.svg?raw';
 
 const ICONS = {
   'moon-stars-fill': moonStarsFill,
@@ -61,6 +62,7 @@ const ICONS = {
   'file-text': fileText,
   'arrow-left': arrowLeft,
   bug,
+  download,
 } as const;
 
 export type IconName = keyof typeof ICONS;

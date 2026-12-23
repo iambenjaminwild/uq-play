@@ -145,10 +145,35 @@
   cursor: pointer;
   clip-path: var(--sl-para-sm, polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%));
 }
+/* page-level a:link/a:visited rules outrank the class alone — pin the color */
+a.site-menu-item:link, a.site-menu-item:visited {
+  color: var(--text, light-dark(#160d2e, #f5f2ff));
+}
 .site-menu-item:hover, .site-menu-item:focus-visible {
   border-color: var(--accent-start, light-dark(#7c3aed, #8b5cf6));
 }
 .site-menu-item .icon { color: var(--text-muted, light-dark(#4d4079, #c3b8ec)); }
+.site-menu-sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-muted, light-dark(#4d4079, #c3b8ec));
+}
+.site-menu-sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border, light-dark(#ded6f4, #42317f));
+}
+.site-menu-body > *:nth-child(8) { animation-delay: .35s; }
+.site-menu-body > *:nth-child(9) { animation-delay: .4s; }
+.site-menu-body > *:nth-child(10) { animation-delay: .45s; }
+.site-menu-body > *:nth-child(11) { animation-delay: .5s; }
 
 @media (prefers-reduced-motion: reduce) {
   .site-menu-full, .site-menu-full.closing, .site-menu-body > * { animation: none; }
