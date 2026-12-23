@@ -953,6 +953,41 @@ input.field::placeholder { color: var(--text-faint); font-weight: 500; }
   color: rgba(255,255,255,.55);
 }
 
+[data-theme='dark'] .stage-phone .stage-quest-item {
+  background: #0d0a1a;
+  color: #f5f0ff;
+  border: 1px solid rgba(245, 242, 255,.12);
+}
+
+[data-theme='dark'] .stage-phone .stage-quest-item small {
+  color: rgba(255,255,255,.55);
+}
+
+[data-theme='dark'] .stage-phone .stage-quest-tab {
+  background: rgba(245, 242, 255,.06);
+  color: #f5f0ff;
+  border: 1px solid rgba(245, 242, 255,.14);
+}
+
+[data-theme='dark'] .stage-phone .stage-quest-tab.active {
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+[data-theme='dark'] .stage-phone .stage-quest-gain {
+  background: rgba(245, 242, 255,.05);
+  color: #f5f0ff;
+}
+
+[data-theme='dark'] .stage-phone .stage-quest-toast {
+  background: #0d0a1a;
+  color: #f5f0ff;
+}
+
+[data-theme='dark'] .stage-phone .stage-frame-swatch {
+  background: rgba(245, 242, 255,.1);
+}
+
 [data-theme='dark'] .stage-phone .stage-profile-center-name {
   color: #f5f2ff;
 }
