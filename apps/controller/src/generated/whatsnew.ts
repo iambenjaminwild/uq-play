@@ -3,7 +3,8 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.6",
     "commits": [
-      "Ops + feedback + update-notify: secret rotation, runbook, /api/feedback, version check",
+      "Ops, help overhaul, forget-me, demo Tony, real-host e2e (#56)",
+      "Sync uq c0aabd9 — phone perf, cheer fallbacks, StagePhone split (#55)",
       "CHANGELOG for v0.3.6 (#54)",
       "Sync uq 39c3227 — quest bar: missions, challenges, unlocks, levels (#52)",
       "Menu: UltraQueue + Download UQ links under Host your own party",
@@ -16,8 +17,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
       "Release notes automation: CHANGELOG.md generator + tag-push workflow",
       "Per-seat DO storage + serialized joins + load/chaos harness",
       "README logo: current UQ STAGE wordmark + light variant",
-      "What's new menu page (build-time changelog) + privacy data map",
-      "Chrome sharing + request-budget hardening"
+      "What's new menu page (build-time changelog) + privacy data map"
     ]
   },
   {
