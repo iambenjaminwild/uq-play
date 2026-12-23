@@ -94,6 +94,7 @@
     ['/#/about', 'info', 'About UQ Stage'],
     ['/#/help', 'help', 'Help & joining'],
     ['/#/whatsnew', 'star', "What's new"],
+    ['/privacy.html', 'shield', 'Privacy'],
   ];
   for (var i = 0; i < items.length; i++) {
     var a = document.createElement('a');
@@ -125,15 +126,6 @@
     ea.innerHTML = icon(ext[j][1], 20) + ' ' + ext[j][2];
     body.appendChild(ea);
   }
-  var sep2 = document.createElement('div');
-  sep2.className = 'site-menu-sep';
-  sep2.innerHTML = '<span>Privacy</span>';
-  body.appendChild(sep2);
-  var priv = document.createElement('a');
-  priv.className = 'site-menu-item';
-  priv.href = '/privacy.html';
-  priv.innerHTML = icon('shield', 20) + ' Privacy';
-  body.appendChild(priv);
   var foot = document.createElement('div');
   foot.className = 'site-menu-foot';
   body.appendChild(foot);

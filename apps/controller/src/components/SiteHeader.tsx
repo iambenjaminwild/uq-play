@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useT } from '../i18n';
-import { forgetMe } from '../lib/forgetMe';
 
 export type InfoPageId = 'about' | 'help' | 'whatsnew' | 'host';
 
@@ -120,6 +119,9 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, u
             <button type="button" className="site-menu-item" onClick={() => page('whatsnew')}>
               <Icon name="star-fill" size={20} /> {t('menu.whatsnew')}
             </button>
+            <a className="site-menu-item" href="/privacy.html">
+              <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
+            </a>
             <div className="site-menu-sep"><span>{t('menu.host')}</span></div>
             <button type="button" className="site-menu-item" onClick={() => page('host')}>
               <Icon name="rocket-takeoff-fill" size={20} /> {t('menu.host.how')}
@@ -130,20 +132,6 @@ export default function SiteHeader({ theme, onToggleTheme, onOpenPage, onBack, u
             <a className="site-menu-item" href="https://ultraqueue.benjaminwild.co.uk/download.html" target="_blank" rel="noopener">
               <Icon name="download" size={20} /> {t('menu.download')}
             </a>
-            <div className="site-menu-sep"><span>{t('menu.privacy')}</span></div>
-            <a className="site-menu-item" href="/privacy.html">
-              <Icon name="shield-lock" size={20} /> {t('menu.privacy')}
-            </a>
-            <button
-              type="button"
-              className="site-menu-item"
-              onClick={() => {
-                if (!window.confirm(t('forget.confirm'))) return;
-                void forgetMe().then(() => location.reload());
-              }}
-            >
-              <Icon name="x-lg" size={20} /> {t('menu.forget')}
-            </button>
             <div className="site-menu-foot">v{__APP_VERSION__} · {__APP_COMMIT__}</div>
           </div>
         </nav>
