@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 dbg-e2e.mjs
 apps/controller/public/sitemap.xml
+uq-src/
