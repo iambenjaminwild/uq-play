@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const dir = join(fileURLToPath(import.meta.url), '../../apps/controller/dist/assets');
 
 const BUDGETS = [
-  { match: /^index-.*\.js$/, label: 'entry JS', kb: 110 },
+  { match: /^index-.*\.js$/, label: 'entry JS', kb: 118 },
   { match: /^StageController-.*\.js$/, label: 'stage JS (lazy)', kb: 58 },
   { match: /^StageScreens-.*\.js$/, label: 'stage screens JS (lazy)', kb: 25 },
   { match: /^demo-.*\.js$/, label: 'demo JS (lazy)', kb: 10 },

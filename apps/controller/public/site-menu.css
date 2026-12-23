@@ -225,3 +225,40 @@ a.site-menu-item:link, a.site-menu-item:visited {
   resize: vertical;
 }
 .report-text:focus { outline: 2px solid var(--accent-start, #7c3aed); border-color: transparent; }
+
+/* help page — searchable symptom list */
+.help-tabs { display: flex; gap: 8px; margin: 8px 0 12px; }
+.help-tabs [role="tab"] {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #ded6f4);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted, #4d4079);
+  font: inherit; font-weight: 600;
+  cursor: pointer;
+}
+.help-tabs [role="tab"].active {
+  border-color: var(--accent-start, #7c3aed);
+  color: var(--accent-start, #7c3aed);
+}
+.help-search { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
+.help-topics { display: flex; flex-direction: column; gap: 8px; }
+.help-topic {
+  border: 1px solid var(--border, #ded6f4);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.help-topic summary { font-weight: 600; cursor: pointer; }
+.help-topic-body { margin-top: 8px; position: relative; }
+.help-topic-body ol { margin: 6px 0; padding-left: 20px; }
+.help-topic-body li { margin: 4px 0; }
+.help-os { margin: 4px 0; padding-left: 16px; font-size: 13px; }
+.help-anchor {
+  position: absolute; right: 0; bottom: 0;
+  opacity: .35; text-decoration: none; font-weight: 700;
+}
+.help-anchor:hover { opacity: 1; }
+.host-steps li { margin: 6px 0; }
+.help-link { margin-left: 8px; font-size: 12px; white-space: nowrap; }
+.err-code { display: block; opacity: .6; font-size: 11px; }

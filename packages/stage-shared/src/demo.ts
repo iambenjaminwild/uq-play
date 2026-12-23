@@ -72,6 +72,10 @@ const BOTS: StagePlayer[] = [
 ];
 
 const PLAYER_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#a855f7', '#14b8a6'];
+/** The demo persona is fixed — it must never pick up the device owner's
+ *  stored name/avatar/photo, this is a scripted showcase, not a real seat. */
+const DEMO_NAME = 'Tony';
+const DEMO_AVATAR = '🤖';
 
 function baseState(): StageState {
   return {
@@ -150,11 +154,13 @@ export class DemoClient implements RelayLike {
 
   constructor(handlers: Handlers, name: string, avatar?: string) {
     this.handlers = handlers;
+    void name; void avatar; // demo always plays as the fixed Tony persona
     this.you = {
       id: this.playerId,
-      name: name.slice(0, 24) || 'Guest',
+      name: DEMO_NAME,
       color: PLAYER_COLORS[0],
-      avatar: avatar?.slice(0, 8) || '🎤',
+      avatar: DEMO_AVATAR,
+      avatarUrl: null,
       role: 'player',
       vip: false,
       ready: true,
@@ -320,9 +326,15 @@ export class DemoClient implements RelayLike {
         if (b.ready !== undefined) p.ready = !!b.ready;
         if (typeof b.micMode === 'string') p.micMode = b.micMode as StagePlayer['micMode'];
         if (typeof b.color === 'string') p.color = b.color;
-        if (typeof b.name === 'string' && b.name.trim()) p.name = b.name.trim().slice(0, 40);
-        if (typeof b.avatar === 'string') p.avatar = b.avatar.slice(0, 8);
-        if (b.avatarUrl !== undefined) p.avatarUrl = b.avatarUrl as string | null;
+        if (p.id === this.you.id) {
+          p.name = DEMO_NAME;
+          p.avatar = DEMO_AVATAR;
+          p.avatarUrl = null;
+        } else {
+          if (typeof b.name === 'string' && b.name.trim()) p.name = b.name.trim().slice(0, 40);
+          if (typeof b.avatar === 'string') p.avatar = b.avatar.slice(0, 8);
+          if (b.avatarUrl !== undefined) p.avatarUrl = b.avatarUrl as string | null;
+        }
         p.lastSeen = Date.now();
       }
       this.pushState();
@@ -378,12 +390,13 @@ export class DemoClient implements RelayLike {
     const pid = String(b.playerId ?? '') || this.playerId;
     let p = this.state.players.find(x => x.id === pid);
     if (!p) {
+      const isYou = pid === this.you.id;
       p = {
         id: pid,
-        name: String(b.name ?? 'Guest').slice(0, 40) || 'Guest',
+        name: isYou ? DEMO_NAME : String(b.name ?? 'Guest').slice(0, 40) || 'Guest',
         color: String(b.color ?? PLAYER_COLORS[this.state.players.length % PLAYER_COLORS.length]),
-        avatar: typeof b.avatar === 'string' ? b.avatar.slice(0, 8) : '🎤',
-        avatarUrl: (b.avatarUrl as string | null) ?? null,
+        avatar: isYou ? DEMO_AVATAR : typeof b.avatar === 'string' ? b.avatar.slice(0, 8) : '🎤',
+        avatarUrl: isYou ? null : (b.avatarUrl as string | null) ?? null,
         role: 'player',
         vip: false,
         ready: true,

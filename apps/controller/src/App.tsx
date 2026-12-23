@@ -10,6 +10,7 @@ import InfoPage from './screens/InfoPage';
 import SiteHeader, { type InfoPageId } from './components/SiteHeader';
 import { useT } from './i18n';
 import { diagnosticsBundle, recordDiagEvent } from './lib/diagnostics';
+import { rememberLastRoom } from './lib/forgetMe';
 import { checkNow, deployedVersion, markUpdateSeen, onDeployedVersion, startUpdateWatch, updateAvailable } from './lib/updateCheck';
 
 // the stage bundle is ~350 KB of source (StagePhone + stage.css) — on
@@ -32,6 +33,12 @@ function codeFromPath(): string | null {
   return CODE_PATH_RE.exec(location.pathname)?.[1] ?? null;
 }
 
+/** Info pages get real URLs — /help, /host — so hosts, the TV and replies
+ *  can link straight to them (SPA fallback serves index.html). */
+const PAGE_PATHS: Record<string, InfoPageId> = {
+  '/about': 'about', '/help': 'help', '/whatsnew': 'whatsnew', '/host': 'host',
+};
+
 export default function App() {
   const t = useT();
   const [themePref, setThemePrefState] = useState<'auto' | 'light' | 'dark'>(() => {
@@ -46,27 +53,40 @@ export default function App() {
     return { kind: 'join', prefill: c ?? undefined };
   });
   const socketRef = useRef<RelaySocket | null>(null);
-  const [infoPage, setInfoPage] = useState<InfoPageId | null>(null);
+  const [infoPage, setInfoPage] = useState<InfoPageId | null>(
+    () => PAGE_PATHS[location.pathname] ?? null,
+  );
 
   // menu pages are hash-routable (#/about, #/help) so the static pages
   // (privacy/licensing) can deep-link into them
   useEffect(() => {
-    const onHash = () => {
+    const onRoute = () => {
       const h = location.hash;
       setInfoPage(
-        h === '#/about' ? 'about' : h === '#/help' ? 'help' : h === '#/whatsnew' ? 'whatsnew' : null,
+        PAGE_PATHS[location.pathname]
+          ?? (h === '#/about' ? 'about' : h === '#/help' ? 'help' : h === '#/whatsnew' ? 'whatsnew' : h === '#/host' ? 'host' : null),
       );
     };
-    onHash();
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    onRoute();
+    window.addEventListener('hashchange', onRoute);
+    window.addEventListener('popstate', onRoute);
+    return () => {
+      window.removeEventListener('hashchange', onRoute);
+      window.removeEventListener('popstate', onRoute);
+    };
   }, []);
 
   const closeInfoPage = useCallback(() => {
-    if (location.hash === '#/about' || location.hash === '#/help' || location.hash === '#/whatsnew') {
+    if (PAGE_PATHS[location.pathname]) history.pushState(null, '', '/');
+    if (location.hash.startsWith('#/')) {
       history.replaceState(null, '', location.pathname + location.search);
     }
     setInfoPage(null);
+  }, []);
+
+  const openInfoPage = useCallback((p: InfoPageId) => {
+    setInfoPage(p);
+    history.pushState(null, '', `/${p}`);
   }, []);
 
   useEffect(() => {
@@ -108,6 +128,7 @@ export default function App() {
     // the host's LAN code, which is meaningless to a remote guest; the relay
     // code they typed is the room they're actually in
     history.replaceState(null, '', `/${room.code}#?code=${room.code}`);
+    rememberLastRoom(room.code, name);
   }, []);
 
   // ?demo=1 / /demo — scripted three-song set against a fake host, no relay
@@ -203,7 +224,7 @@ export default function App() {
         <SiteHeader
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenPage={setInfoPage}
+          onOpenPage={openInfoPage}
           onBack={infoPage ? closeInfoPage : undefined}
           updateDot={showUpdateBanner}
         />
