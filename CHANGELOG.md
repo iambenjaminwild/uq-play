@@ -2,8 +2,18 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
-## Unreleased
+## v0.3.6 — 2026-12-23
 
+- Sync uq 39c3227 — quest bar: missions, challenges, unlocks, levels (#52)
+- Menu: UltraQueue + Download UQ links under Host your own party
+- chore: regen version + whatsnew for 218c7d2
+- Stop killing the host socket on oversized messages
+- Header back button on sub-pages + hide version during gameplay
+- Sync: cheerEnabled field parity in stage-shared api.ts
+- Sync uq ce5ad28: smart playlists + shake-to-cheer
+- PIN brute-force hardening + card copy fix
+- Release notes automation: CHANGELOG.md generator + tag-push workflow
+- Per-seat DO storage + serialized joins + load/chaos harness
 - README logo: current UQ STAGE wordmark + light variant
 - What's new menu page (build-time changelog) + privacy data map
 - Chrome sharing + request-budget hardening
