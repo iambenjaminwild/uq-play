@@ -3,6 +3,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.7",
     "commits": [
+      "Menu: drop Forget me item + PRIVACY section, keep Privacy in main list (#60)",
       "UI fixes: declutter menu, shadcn-style help tabs/accordion, compact actions (#59)",
       "CHANGELOG for v0.3.7 (#58)",
       "Ops, help overhaul, forget-me, demo Tony, real-host e2e (#56)",

@@ -9,6 +9,7 @@
     "./relaySocket": "./src/relaySocket.ts",
     "./consent": "./src/consent.ts",
     "./stage.css": "./src/stage.css",
+    "./stageIdentity": "./src/stageIdentity.ts",
     "./demo": "./src/demo.ts"
   },
   "dependencies": {

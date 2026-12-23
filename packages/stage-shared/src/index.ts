@@ -9,3 +9,4 @@ export { getSocket } from './useParty';
 export { RelaySocket, type RelayLike, type ClientFactory } from './relaySocket';
 export { ask, type SongSummary } from './reqPaths';
 export { setOptionalConsentSaver } from './consent';
+export { setStageIdentityIsolation } from './stageIdentity';
