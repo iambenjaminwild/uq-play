@@ -622,6 +622,18 @@ display: flex; align-items: center; gap: 12px;
 flex: 1; min-width: 0; display: flex; flex-direction: column;
 }
 
+.stage-phone-me-card .grow .muted.small {
+overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.stage-phone .stage-me-actions {
+display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+}
+
+.stage-phone .stage-me-actions .btn.small {
+padding: 6px 9px;
+}
+
 .stage-phone .stage-ready-big {
 width: 100%; padding: 18px; border-radius: 18px;
   border: 2px solid var(--border); background: var(--bg2); color: var(--text);
@@ -4632,6 +4644,26 @@ background: #f3ecfa; border-color: var(--border); color: #260a3d;
 border-color: #7900e8; background: color-mix(in srgb, #7900e8 10%, #f3ecfa);
 }
 
+.stage-phone .stage-sing-roomcode {
+display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(10, 6, 24, .72); border: 1px solid rgba(255,255,255,.22);
+  color: #cfc6e8; font-size: .75rem; font-weight: 700; letter-spacing: .08em;
+  backdrop-filter: blur(8px);
+}
+
+.stage-phone .stage-sing-roomcode strong {
+color: #fff; letter-spacing: .22em; font-size: .9rem;
+}
+
+.stage-phone-root .stage-cheer-btn {
+background: #f3ecfa; border-color: var(--border); color: #260a3d;
+}
+
+.stage-phone-root .stage-cheer-btn.active {
+border-color: #7900e8;
+}
+
 .stage-phone-root .muted {
 color: #806d91;
 }
@@ -4959,6 +4991,28 @@ color: #f87171;
 
 .stage-phone .stage-seat-remove:hover {
 background: rgba(239,68,68,.15);
+}
+
+.stage-phone .stage-seat-actions {
+display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+}
+
+.stage-phone .stage-seat-actions .icon-btn {
+font-size: 1rem; padding: 6px;
+}
+
+.stage-phone .stage-seat-actions .icon-btn.danger {
+color: #ef4444;
+}
+
+.stage-phone .stage-seat-rename {
+display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0;
+}
+
+.stage-phone .stage-seat-rename input {
+flex: 1; min-width: 0; padding: 6px 10px; border-radius: 8px;
+  background: var(--bg3, rgba(255,255,255,.08)); border: 1px solid var(--border); color: var(--text, #fff);
+  font-size: 0.875rem;
 }
 
 .stage-phone-root .stage-mode-cap-pill {
