@@ -26,3 +26,31 @@ export function CoverImg({ songId, kind = 'cover', className, alt = '' }: {
   if (!src) return null;
   return <img src={src} alt={alt} className={className} />;
 }
+
+/**
+ * RowCover — song-list thumbnail. mediaUrl() returns '' on a cache miss and
+ * primes the relay fetch, so a plain <img> shows nothing until some *other*
+ * state change re-renders the row (the "covers only appear once I tap the
+ * song" bug). Unlike useCover this listener only re-renders when THIS row's
+ * cover lands — important when hundreds of rows are mounted and covers fill
+ * in one at a time.
+ */
+export function RowCover({ songId, hasCover, className, size = 44 }: {
+  songId: string;
+  hasCover: boolean;
+  className?: string;
+  size?: number;
+}) {
+  const [src, setSrc] = useState(() => (hasCover ? mediaUrl(songId, 'cover') : ''));
+  useEffect(() => {
+    if (!hasCover || src) return;
+    return onCoverCacheChange(() => {
+      const hit = mediaUrl(songId, 'cover');
+      if (hit) setSrc(hit);
+    });
+  }, [songId, hasCover, src]);
+  if (!src) {
+    return <span className={`${className} ph`}><i className="bi bi-music-note" /></span>;
+  }
+  return <img src={src} alt="" className={className} width={size} height={size} decoding="async" />;
+}

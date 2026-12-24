@@ -38,7 +38,7 @@ if (!existsSync(join(SRC, 'StagePhone.tsx'))) {
 // copied verbatim — do not hand-edit; port by patching HERE instead
 const VERBATIM = [
   'StagePhone.tsx', 'StageScreens.tsx', 'stagePhoneBits.tsx',
-  'StageUqLivePhone.tsx', 'StageSingingCanvas.tsx',
+  'StageUqLivePhone.tsx', 'StageSingingCanvas.tsx', 'stageTrackMix.ts',
   'StageModeOptions.tsx', 'stageEngine.ts', 'stagePitch.ts', 'stageSfx.ts',
   'stageSongs.ts', 'uqCharacters.ts', 'chartUtils.ts', 'a11y.ts', 'voter.ts',
   'shareCard.ts', 'voiceRange.ts', 'stageQuests.ts', 'liveTel.ts',
@@ -139,6 +139,31 @@ applyPatchScreens('join-fallback', `      {!joined || !me ? (
             </div>
           </main>
         ) : stage?.playStyle === 'manual' ? (`);
+
+// Relay covers: mediaUrl() returns '' on a cache miss and primes the fetch,
+// so a plain <img src={mediaUrl(...)}> renders nothing until some unrelated
+// re-render ("covers only appear when I tap the song"). Swap each cover img
+// for a component that subscribes to the cache fill — RowCover re-renders
+// only when ITS song's cover lands (cheap with hundreds of rows mounted).
+applyPatchScreens('rowcover-import', `import {
+  api,
+  mediaUrl,
+} from './api';`,
+  `import {
+  api,
+  mediaUrl,
+} from './api';
+import { CoverImg, RowCover } from './covers';`);
+applyPatchScreens('rowcover-decl', `  const cov = song.hasCover ? mediaUrl(song.id, 'cover', 128) : null;`, ``);
+applyPatchScreens('rowcover-img', `      {cov ? (
+        <img src={cov} alt="" className="stage-phone-song-thumb" width={44} height={44} decoding="async" />
+      ) : (
+        <span className="stage-phone-song-thumb ph"><i className="bi bi-music-note" /></span>
+      )}`, `      <RowCover songId={song.id} hasCover={song.hasCover} className="stage-phone-song-thumb" />`);
+applyPatchScreens('spotle-art', `<img src={mediaUrl(art.id, 'cover')} alt="" className="stage-spotle-art" />`,
+  `<CoverImg songId={art.id} className="stage-spotle-art" />`);
+applyPatchScreens('vote-thumb', `<img src={mediaUrl(opt.songId, 'cover')} alt="" className="stage-phone-vote-thumb" />`,
+  `<CoverImg songId={opt.songId} className="stage-phone-vote-thumb" />`);
 writeFileSync(ssc, ssSrc);
 
 // 3. Cookie consent: the avatar image cache is optional storage — only

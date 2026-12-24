@@ -21,6 +21,8 @@ export interface Song {
   author: string;
   bpm: number | null;
   lengthMs: number | null;
+  /** chart-end duration estimate in ms — present when #LENGTH is absent */
+  estLengthMs?: number | null;
   startMs: number | null;
   endMs: number | null;
   previewStartMs: number | null;
@@ -336,6 +338,8 @@ export type StageMode = 'karaoke' | 'duets' | 'duel' | 'battle' | 'minigames' | 
 export type StageMiniGameKind = 'trivia' | 'pass-the-mic' | 'blind-bars' | 'finish-lyric' | 'medley';
 export type StageDifficulty = 'easy' | 'medium' | 'hard';
 export type StageMicMode = 'phone' | 'tv-1' | 'tv-2' | 'tv-3' | 'tv-4' | 'none';
+/** Vocal track mix while singing — instrumental/guide are mid/side vocal-reduce until stems land. */
+export type StageTrackMode = 'original' | 'instrumental' | 'guide';
 export type StagePlayStyle = 'party' | 'manual';
 export type StagePlayerRole = 'player' | 'audience';
 
@@ -495,6 +499,8 @@ export interface StageSettings {
   micMonitorEnabled: boolean;
   micMonitorVolume: number;
   songPreviewEnabled: boolean;
+  /** Default vocal mix while singing (per-song override via stageStart; practice defaults to guide) */
+  trackMode?: StageTrackMode;
   uiSfxEnabled?: boolean;
   partyAwardsEnabled: boolean;
   audienceTwistsEnabled: boolean;
@@ -741,6 +747,8 @@ export interface StageState {
   surprisesLeft?: number;
   /** Active song is a practice run */
   practice?: boolean;  uqLive: UqLiveState | null;
+  /** Resolved vocal mix for the current song */
+  trackMode?: StageTrackMode;
 }
 export type UqLiveScene = 'intro' | 'podiums' | 'wheel' | 'pick-song' | 'challenge' | 'finale-vote' | 'finale-sing' | 'finale-reveal' | 'champion' | 'ended';
 export type UqLiveJackpotLevel = 'easy' | 'medium' | 'hard' | 'impossible';
@@ -1348,6 +1356,8 @@ export const api = {
     countdownMs?: number;
     /** Solo practice run — slowed + loopable, nothing counts toward the night */
     practice?: boolean;
+    /** Per-song vocal mix override (original / instrumental / guide) */
+    trackMode?: StageTrackMode;
   }) => req<StageState>('POST', '/api/stage/start', body),
   stagePause: (paused: boolean) => req<StageState>('POST', '/api/stage/pause', { paused }),
   stageFinish: (body: { songId: string; title: string; artist: string; entries: StageResultEntry[] }) =>
@@ -1531,7 +1541,8 @@ export function primeCover(songId: string, kind: 'cover' | 'background' = 'cover
     });
 }
 
-export function mediaUrl(songId: string, kind: 'audio' | 'cover' | 'background' | 'video'): string {
+export function mediaUrl(songId: string, kind: 'audio' | 'cover' | 'background' | 'video', _w?: number): string {
+  // _w matches the LAN app's ?w= thumb param — relay covers are already ~160px
   if (kind === 'audio' || kind === 'video') return '';
   const key = coverKey(songId, kind);
   const hit = coverCache.get(key);
