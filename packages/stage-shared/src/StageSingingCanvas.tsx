@@ -15,7 +15,8 @@ import {
   type StageTwistEvent,
   type StageTwistKind,
 } from './api';
-import { attachTrackMix, type TrackMixHandle } from './stageTrackMix';
+import { ensureTrackMix, type CensorAudioMode, type TrackMixHandle } from './stageTrackMix';
+import { censorWindowsSec, inCensorWindow } from './chartUtils';
 import { getSocket } from './useParty';
 import type { StageModeOptions } from './api';
 import {
@@ -62,10 +63,14 @@ interface StageSingingCanvasProps {
   hidePitch?: boolean;
   /** Server timestamp when this song started — lets a refreshed TV tab resume mid-song */
   startedAt?: number | null;
+  /** Room code shown in the HUD so dropped players can rejoin (hidden in stream mode) */
+  roomCode?: string | null;
   /** Practice run — slowed playback + phrase looping, no leaderboard impact */
   practice?: boolean;
   /** Vocal track mix for this song (resolved server-side; practice defaults to guide) */
   trackMode?: StageTrackMode;
+  /** Censor masked '*' lyric syllables in the audio: silence or bleep */
+  censorAudio?: CensorAudioMode;
   onChangeTrackMode?: (mode: StageTrackMode) => void;
   /** All room players for Pass-the-Mic relay */
   allPlayers?: StagePlayer[];
@@ -135,6 +140,7 @@ export function StageSingingCanvas({
   startedAt,
   practice = false,
   trackMode = 'original',
+  censorAudio = 'off',
   onChangeTrackMode,
   allPlayers,
   localMicRef,
@@ -143,6 +149,7 @@ export function StageSingingCanvas({
   onPauseToggle,
   onFinish,
   onExit,
+  roomCode,
 }: StageSingingCanvasProps) {
   const [chart, setChart] = useState<EditableSongChart | null>(null);
   const [err, setErr] = useState('');
@@ -338,6 +345,7 @@ export function StageSingingCanvas({
       .then(ch => {
         if (!alive) return;
         setChart(ch);
+        censorWinRef.current = censorWindowsSec(ch.phrases, ch.bpm, ch.gapMs);
         const tracks = buildStageTracks(ch);
         tracksRef.current = tracks;
         const chartHasParts = !!ch.duet && ch.phrases.some(p => p.part === 2);
@@ -373,6 +381,18 @@ export function StageSingingCanvas({
     return () => { alive = false; };
   }, [song.id, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Mid-song join: seat any singer the server added after the chart loaded.
+  useEffect(() => {
+    const tracks = tracksRef.current;
+    if (!tracks) return;
+    const eff = rawSingers.map(s => (splitDuet ? s : { ...s, part: 1 as const }));
+    setSingers(prev => {
+      const fresh = eff.filter(s => !prev.some(x => x.playerId === s.playerId));
+      return fresh.length ? [...prev, ...fresh] : prev;
+    });
+    for (const s of eff) scorerRef.current?.addSinger(s, tracks.track1, tracks.track2);
+  }, [rawSingers, splitDuet]);
+
   // Listen to Socket.IO phone pitches, VIP playback commands, and audience reactions
   useEffect(() => {
     const sock = getSocket();
@@ -391,6 +411,15 @@ export function StageSingingCanvas({
         audioRef.current.currentTime = 0;
         if (videoRef.current) videoRef.current.currentTime = Math.max(0, -(chart?.videoGapS ?? 0));
         void audioRef.current.play().catch(() => {});
+      } else if (cmd.action === 'pause') {
+        // Act on the socket event immediately — waiting for the stage.paused
+        // state round-trip makes pause feel like it needs several presses.
+        audioRef.current?.pause();
+        videoRef.current?.pause();
+        if (censorOnRef.current) { censorOnRef.current = false; mixRef.current?.setCensor(false); }
+      } else if (cmd.action === 'resume') {
+        if (audioRef.current) void audioRef.current.play().catch(() => {});
+        if (videoRef.current && videoRef.current.readyState >= 2) void videoRef.current.play().catch(() => {});
       } else if (cmd.action === 'skip') {
         finishOnce();
       }
@@ -475,12 +504,16 @@ export function StageSingingCanvas({
   const mixRef = useRef<TrackMixHandle | null>(null);
   const trackModeRef = useRef(trackMode);
   trackModeRef.current = trackMode;
+  const censorAudioRef = useRef(censorAudio);
+  censorAudioRef.current = censorAudio;
+  const censorWinRef = useRef<[number, number][]>([]);
+  const censorOnRef = useRef(false);
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
     const ensure = () => {
-      if (!mixRef.current) mixRef.current = attachTrackMix(a, trackModeRef.current);
-      else mixRef.current.resume();
+      mixRef.current ??= ensureTrackMix(a, trackModeRef.current, censorAudioRef.current);
+      mixRef.current?.resume();
     };
     a.addEventListener('play', ensure);
     if (!a.paused) ensure();
@@ -489,6 +522,10 @@ export function StageSingingCanvas({
   useEffect(() => {
     mixRef.current?.setMode(trackMode);
   }, [trackMode]);
+  useEffect(() => {
+    mixRef.current?.setCensorMode(censorAudio);
+    if (censorAudio === 'off' && censorOnRef.current) { censorOnRef.current = false; mixRef.current?.setCensor(false); }
+  }, [censorAudio]);
   useEffect(() => () => { mixRef.current?.close(); mixRef.current = null; }, []);
 
   // Keep audio & video play/pause synchronized with `paused`
@@ -499,6 +536,7 @@ export function StageSingingCanvas({
     if (paused) {
       a.pause();
       v?.pause();
+      if (censorOnRef.current) { censorOnRef.current = false; mixRef.current?.setCensor(false); }
     } else if (chart) {
       a.play()
         .then(() => setAutoplayBlocked(false))
@@ -827,6 +865,12 @@ export function StageSingingCanvas({
       if (a && !a.paused && !pausedRef.current && scorerRef.current && tracksRef.current) {
         const rawT = a.currentTime;
         const evalT = Math.max(0, rawT - latencyRef.current / 1000);
+
+        // Censor masked '*' syllables — duck/beep only inside their windows
+        {
+          const on = censorAudioRef.current !== 'off' && censorWinRef.current.length > 0 && inCensorWindow(censorWinRef.current, rawT);
+          if (on !== censorOnRef.current) { censorOnRef.current = on; mixRef.current?.setCensor(on); }
+        }
 
         // Practice loop: jump back to the region start while it repeats
         const loop = loopRegionRef.current;
@@ -1542,6 +1586,11 @@ export function StageSingingCanvas({
         })()}
 
         <div className="stage-sing-ctrls">
+          {roomCode && (
+            <span className="stage-sing-roomcode" title="Join on your phone">
+              <i className="bi bi-qr-code" /> <span>JOIN</span> <strong>{roomCode}</strong>
+            </span>
+          )}
           <button
             type="button"
             className="stage-ctrl-btn"
@@ -1789,8 +1838,11 @@ export function StageSingingCanvas({
               type="button"
               className="stage-big-btn"
               onClick={() => {
-                setAutoplayBlocked(false);
-                void audioRef.current?.play().catch(() => {});
+                // Only clear the gate once audio actually starts — a rejected
+                // play() (bad file, flaky activation) must keep the gate up.
+                void audioRef.current?.play()
+                  .then(() => setAutoplayBlocked(false))
+                  .catch(() => setAutoplayBlocked(true));
                 void videoRef.current?.play().catch(() => {});
               }}
             >

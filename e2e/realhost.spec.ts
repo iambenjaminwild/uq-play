@@ -80,7 +80,7 @@ test.describe('real uq host', () => {
 
     // both phones reach the stage lobby — the VIP sees the seats list,
     // the second phone waits on the VIP to start the show
-    await expect(p1.getByText(/room seats/i)).toBeVisible({ timeout: 20000 });
+    await expect(p1.getByText(/room (seats|players)/i)).toBeVisible({ timeout: 20000 });
     await expect(p2.getByText(/waiting for the/i)).toBeVisible({ timeout: 20000 });
     await expect(p1.getByText('Bob')).toBeVisible();
 
@@ -96,7 +96,7 @@ test.describe('real uq host', () => {
     // singing phase — the lobby UI must leave both phones as the real
     // host's state broadcast lands over the relay
     await expect(p2.getByText(/waiting for the/i)).toBeHidden({ timeout: 30000 });
-    await expect(p1.getByText(/room seats/i)).toBeHidden({ timeout: 30000 });
+    await expect(p1.getByText(/room (seats|players)/i)).toBeHidden({ timeout: 30000 });
     // host state confirms the same song is live end-to-end (countdown is a
     // real server-side timer — poll past it)
     let phase = '';
