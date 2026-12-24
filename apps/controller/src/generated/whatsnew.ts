@@ -3,6 +3,7 @@ export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
     "version": "v0.3.8",
     "commits": [
+      "sync uq @0015cbb — iOS search-zoom fix + chart BPM disambiguation (#72)",
       "chore: bump version to 0.3.8 (#70)",
       "fix(stage): phone song select — covers over relay, smart playlists, sync uq (#69)",
       "help: add reconnecting/mic-drops/name rules + host restart/songs/TV-lag topics; favicon.ico (#68)",
