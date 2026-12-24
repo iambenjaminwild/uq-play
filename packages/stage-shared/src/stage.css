@@ -205,6 +205,33 @@ display: flex; align-items: center; gap: 6px; font-size: 0.9062rem; margin-botto
 display: block; font-size: 0.75rem; color: rgba(255,255,255,.68); line-height: 1.35;
 }
 
+.stage-phone .stage-wip-pill {
+font-size: 0.625rem; padding: 1px 7px; border-radius: 999px; margin-left: 6px;
+  background: rgba(148,163,184,.28); color: #e2e8f0;
+  font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+  vertical-align: middle; display: inline-block;
+}
+
+.stage-phone-vote-card.wip {
+opacity: .58; filter: grayscale(.5);
+}
+
+.stage-phone-vote-card.wip:active {
+opacity: .8;
+}
+
+.stage-phone .stage-mode-bigcard.wip {
+opacity: .58; filter: grayscale(.55);
+}
+
+.stage-phone .stage-mode-bigcard.wip:hover:not(:disabled) {
+opacity: .85; filter: grayscale(.25);
+}
+
+.stage-phone .stage-light .stage-wip-pill {
+background: rgba(100,116,139,.22); color: #334155;
+}
+
 .stage-phone .stage-mode-banner {
 display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }

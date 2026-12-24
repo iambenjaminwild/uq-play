@@ -6,6 +6,7 @@ import {
   api,
   mediaUrl,
 } from './api';
+import { CoverImg, RowCover } from './covers';
 import type {
   QueueItem,
   Song,
@@ -13,6 +14,7 @@ import type {
   StagePlayer,
   StageState,
   StageTournamentMatch,
+  StageTrackMode,
   StageTwistKind,
 } from './api';
 import { useLiveTel, useMicReading } from './liveTel';
@@ -33,6 +35,25 @@ import { CARD_BACKGROUNDS, equippedUnlock } from './stageQuests';
 import type { QuestStore } from './stageQuests';
 import { StageUqLivePhone } from './StageUqLivePhone';
 import type { ModeOptionsTab } from './StageModeOptions';
+
+/** VIP "End" — two-tap confirm that force-closes the session for everyone:
+ *  wipes the room and shuts the TV stage (closeTV → fresh lobby on reopen). */
+function EndSessionButton({ onEnd }: { onEnd: () => void }) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`btn small${armed ? ' danger' : ''}`}
+      title="End the session for everyone — wipes the room and closes the TV stage"
+      onClick={() => {
+        if (!armed) { setArmed(true); window.setTimeout(() => setArmed(false), 3500); return; }
+        onEnd();
+      }}
+    >
+      {armed ? 'End session?' : <><i className="bi bi-power" /> End</>}
+    </button>
+  );
+}
 import { getSocket } from './useParty';
 
 const LiveLyricCard = memo(function LiveLyricCard() {
@@ -88,17 +109,15 @@ const PhoneSongRow = memo(function PhoneSongRow({ song, active, onMirror, onQueu
   onMirror: (patch: { songId?: string | null }) => void;
   onQueue: (song: SelectSong) => void;
 }) {
-  const cov = song.hasCover ? mediaUrl(song.id, 'cover') : null;
+  // w=128 thumb keeps the row cheap — the raw cover can be megabytes; lazy
+  // loading is unreliable inside iOS nested scroll containers, so always load.
+
   return (
     <div
       className={`stage-phone-song-row${active ? ' active' : ''}`}
       onClick={() => onMirror({ songId: song.id })}
     >
-      {cov ? (
-        <img src={cov} alt="" className="stage-phone-song-thumb" loading="lazy" />
-      ) : (
-        <span className="stage-phone-song-thumb ph"><i className="bi bi-music-note" /></span>
-      )}
+      <RowCover songId={song.id} hasCover={song.hasCover} className="stage-phone-song-thumb" />
       <span className="grow">
         <strong>{song.selectTitle}</strong>
         <span className="muted small">{song.artist}{song.year ? ` · ${song.year}` : ''}</span>
@@ -342,6 +361,8 @@ export interface PhoneCtx {
   setQueuedNotice: React.Dispatch<React.SetStateAction<string>>;
   playFormat: 'solo' | 'duet';
   setPlayFormat: React.Dispatch<React.SetStateAction<'solo' | 'duet'>>;
+  songTrackMode: StageTrackMode | null;
+  setSongTrackMode: React.Dispatch<React.SetStateAction<StageTrackMode | null>>;
   singerPool: StagePlayer[];
   singer1Id: string;
   setSinger1Id: React.Dispatch<React.SetStateAction<string>>;
@@ -497,6 +518,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
     setModeOpts,
     setName,
     setPlayFormat,
+    setSongTrackMode,
     setProfileName,
     setQuery,
     setQueueDrag,
@@ -524,6 +546,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
     setSinger2Id,
     smartListId,
     songs,
+    songTrackMode,
     sortBy,
     stage,
     startPhoneMic,
@@ -829,6 +852,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               </strong>
               <span className="muted small">Room {code || stage.code} · Tap avatar to edit profile</span>
             </div>
+            {isVip && <EndSessionButton onEnd={() => { void api.stageCloseTv(); setJoined(false); }} />}
             <button
               type="button"
               className="btn small"
@@ -1100,9 +1124,12 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               {mv ? (
                 <div className={`stage-phone-vote-clock${secs <= 5 ? ' urgent' : ''}`}>{mv.winnerMode ? 'GO!' : `${secs}s`}</div>
               ) : (
-                <button type="button" className="btn small" onClick={() => setModeOpts(stage.mode === 'battle' ? 'battle' : 'singing')}>
-                  <i className="bi bi-sliders" /> Options
-                </button>
+                <span style={{ display: 'inline-flex', gap: 6 }}>
+                  {isVip && <EndSessionButton onEnd={() => { void api.stageCloseTv(); setJoined(false); }} />}
+                  <button type="button" className="btn small" onClick={() => setModeOpts(stage.mode === 'battle' ? 'battle' : 'singing')}>
+                    <i className="bi bi-sliders" /> Options
+                  </button>
+                </span>
               )}
             </div>
 
@@ -1121,13 +1148,13 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                     key={m.id}
                     type="button"
                     disabled={!canTap || !!mv?.winnerMode}
-                    className={`stage-phone-vote-card${picked ? ' picked' : ''}`}
+                    className={`stage-phone-vote-card${picked ? ' picked' : ''}${m.wip ? ' wip' : ''}`}
                     onClick={() => {
                       if (mv) {
                         void api.stageModeVoteCast(me.id, me.name, m.id);
                       } else if (isVip) {
                         if (m.id === 'uqlive') {
-                          void api.stageUqLive('start');
+                          void api.stageUqLive('start', { playerId: me.id });
                           return;
                         }
                         void api.stageMode(m.id, stage.difficulty);
@@ -1144,7 +1171,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                     <div className="stage-phone-vote-top">
                       <span className="stage-phone-vote-thumb ph"><i className={`bi ${m.icon}`} /></span>
                       <div className="grow" style={{ textAlign: 'left' }}>
-                        <strong>{m.name}</strong>
+                        <strong>{m.name}{m.wip && <span className="stage-wip-pill">WIP</span>}</strong>
                         <span className="muted small">{m.desc}</span>
                         <span className="stage-mode-cap-pill sm"><i className="bi bi-people-fill" /> {m.playersLabel}</span>
                       </div>
@@ -1302,7 +1329,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                 : undefined;
               return (
                 <div className="stage-phone-match-pill hot" style={{ textAlign: 'center' }}>
-                  {art && <img src={mediaUrl(art.id, 'cover')} alt="" className="stage-spotle-art" />}
+                  {art && <CoverImg songId={art.id} className="stage-spotle-art" />}
                   ✓ {myAns.guess ? `Locked in: ${myAns.guess}` : 'Answer locked in!'} Eyes on the TV…
                 </div>
               );
@@ -1421,7 +1448,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   >
                     <div className="stage-phone-vote-top">
                       {opt.hasCover ? (
-                        <img src={mediaUrl(opt.songId, 'cover')} alt="" className="stage-phone-vote-thumb" />
+                        <CoverImg songId={opt.songId} className="stage-phone-vote-thumb" />
                       ) : (
                         <span className="stage-phone-vote-thumb ph"><i className="bi bi-music-note-beamed" /></span>
                       )}
@@ -1947,9 +1974,9 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                         <button
                           type="button"
                           className="btn small"
-                          onClick={() => setVisibleCount(v => v + 150)}
+                          onClick={() => setVisibleCount(v => v + 400)}
                         >
-                          Load +150 more ({(playableSongs.length - visibleCount).toLocaleString()} left)
+                          Load +400 more ({(playableSongs.length - visibleCount).toLocaleString()} left)
                         </button>
                         <button
                           type="button"
@@ -2007,6 +2034,23 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                         </select>
                       </label>
                     )}
+                  </div>
+                  <div className="stage-format-toggle compact" role="group" aria-label="Vocal track">
+                    {([
+                      ['original', 'bi-mic-fill', 'Original'],
+                      ['instrumental', 'bi-mic-mute-fill', 'Instrumental'],
+                      ['guide', 'bi-mic', 'Guide'],
+                    ] as const).map(([m, icon, label]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={(songTrackMode ?? stage.settings.trackMode) === m ? 'active' : ''}
+                        title={m === 'instrumental' ? 'Vocal reduce (rough)' : m === 'guide' ? 'Quiet vocal under the mix' : 'Full vocals'}
+                        onClick={() => setSongTrackMode(m)}
+                      >
+                        <i className={`bi ${icon}`} /> {label}
+                      </button>
+                    ))}
                   </div>
                 </>
               )}
@@ -2335,6 +2379,23 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   <i className="bi bi-skip-forward-fill" /> Finish
                 </button>
               </div>
+              <div className="actions" style={{ margin: '8px 0 0', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {([
+                  ['original', 'bi-mic-fill', 'Original'],
+                  ['instrumental', 'bi-mic-mute-fill', 'Instrumental'],
+                  ['guide', 'bi-mic', 'Guide'],
+                ] as const).map(([m, icon, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`btn small${(stage.trackMode ?? stage.settings.trackMode) === m ? ' primary' : ''}`}
+                    title={m === 'instrumental' ? 'Vocal reduce (rough, mid/side)' : m === 'guide' ? 'Quiet vocal under the mix' : 'Full vocals'}
+                    onClick={() => void api.stageSettings({ trackMode: m })}
+                  >
+                    <i className={`bi ${icon}`} /> {label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </main>
@@ -2577,7 +2638,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                       type="button"
                       className="btn"
                       style={{ width: '100%', justifyContent: 'center' }}
-                      onClick={() => void api.stageStart({ songId: stage.results!.songId, singers: stage.activeSingers })}
+                      onClick={() => void api.stageStart({ songId: stage.results!.songId, singers: stage.activeSingers, trackMode: stage.trackMode ?? undefined })}
                     >
                       <i className="bi bi-arrow-repeat" /> Sing Again
                     </button>
