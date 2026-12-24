@@ -115,6 +115,39 @@ export const PLAYER_TOPICS: HelpTopic[] = [
       { text: 'Tell the host — they can also share a LAN QR if you\'re on the same Wi-Fi as them.' },
     ],
   },
+  {
+    id: 'reconnecting',
+    q: 'Stuck on "Reconnecting…"',
+    tags: ['reconnecting', 'connecting', 'loading', 'stuck', 'spinner', 'frozen', 'refresh'],
+    cause: 'Your phone lost its connection to the host — a network blip, or the host app restarted.',
+    steps: [
+      { text: 'Give it a few seconds — brief drops reconnect on their own and your seat is saved.' },
+      { text: 'If it keeps spinning, reload the page — you rejoin straight into your seat.' },
+      { text: 'Check the preview under the room-code box: "offline" means the host app itself is down, and the room waits ~5 minutes.' },
+      { text: 'Still stuck after 5 minutes? The room has closed — ask the host for the code again.' },
+    ],
+  },
+  {
+    id: 'mic-drops',
+    q: 'Mic cuts out mid-song',
+    tags: ['mic', 'microphone', 'disconnect', 'cuts', 'drops', 'sleep', 'lock', 'screen', 'background', 'battery'],
+    cause: 'Phones suspend the mic when the tab is backgrounded or the screen locks — battery savers throttle it too.',
+    steps: [
+      { text: 'Keep this page open and the screen awake while you sing — locking the phone mutes the mic.' },
+      { text: 'Turn off Low Power Mode (iPhone) or Battery Saver (Android) for the party.' },
+      { text: 'If it already cut out, come back to the tab — the mic resumes as soon as the page is visible again.' },
+    ],
+  },
+  {
+    id: 'name-rejected',
+    q: 'My name was rejected or won\'t save',
+    tags: ['name', 'rejected', 'taken', 'invalid', 'duplicate', 'save'],
+    cause: 'Names are capped at 16 printable characters, and duplicate names in the same room get flagged.',
+    steps: [
+      { text: 'Keep it to 1–16 visible characters — emoji and symbols count double on some keyboards.' },
+      { text: 'If the name is taken, another player in the room claimed it — add a number or an emoji.' },
+    ],
+  },
 ];
 
 export const HOST_TOPICS: HelpTopic[] = [
@@ -145,6 +178,39 @@ export const HOST_TOPICS: HelpTopic[] = [
     steps: [
       { text: 'Use it when the relay is unreachable or the party is on the same Wi-Fi — phones scan it and connect straight to the host.' },
       { text: 'Guests on cellular still need the relay — LAN only covers same-network phones.' },
+    ],
+  },
+  {
+    id: 'host-restart',
+    q: 'Guests stuck on "Reconnecting" after the app restarted',
+    tags: ['host', 'restart', 'reconnecting', 'reboot', 'nas', 'server', 'proxy', 'tunnel'],
+    cause: 'The room survives ~5 minutes of host downtime — past that it expires and everyone needs the code again.',
+    steps: [
+      { text: 'A quick restart is fine — the room stays alive ~5 minutes and guests keep their seats automatically.' },
+      { text: 'If the app runs behind a tunnel or reverse proxy, make sure that also came back after a reboot — the app can be healthy locally while guests still see reconnecting.' },
+      { text: 'If the room expired, re-open the stage page and share the new code/QR.' },
+    ],
+  },
+  {
+    id: 'host-songs',
+    q: 'Songs missing or the library looks empty',
+    tags: ['host', 'songs', 'library', 'empty', 'scan', 'rescan', 'missing', 'usdx', 'ultrastar'],
+    cause: 'The host only lists songs it has indexed from its configured song folder.',
+    steps: [
+      { text: 'Point the app\'s song folder at your files — each song needs its .txt plus a matching audio file (mp3/ogg).' },
+      { text: 'Hit "Rescan song folder" in the app after adding new songs, then reload the stage page.' },
+      { text: 'Entries with a broken or missing .txt are skipped — check the scan output for skipped folders.' },
+    ],
+  },
+  {
+    id: 'host-tv-lag',
+    q: 'TV lyrics stutter or the stage page lags',
+    tags: ['host', 'tv', 'lag', 'stutter', 'fps', 'slow', 'performance', 'jitter'],
+    cause: 'The stage page renders lyrics and effects live in a browser on the host machine.',
+    steps: [
+      { text: 'Run the stage page in Chrome or Edge with hardware acceleration enabled.' },
+      { text: 'Close heavy tabs and apps on the host — the page shares the machine.' },
+      { text: 'Still laggy? Restart the app and re-open the stage page.' },
     ],
   },
 ];
