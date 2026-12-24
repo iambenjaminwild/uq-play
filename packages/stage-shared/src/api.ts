@@ -508,8 +508,15 @@ export interface StageSettings {
   surpriseKinds?: Record<StageSurpriseKind, boolean>;
   missionsEnabled: boolean;
   queueEngine?: 'auto' | 'stage' | 'usdx';
+  /** Audio censoring of masked '*' lyric syllables during singing */
+  censorAudio?: 'off' | 'mute' | 'beep';
   crowdGamesEnabled?: boolean;
   maxPlayers: number;
+  /** Streamer mode — obscures the lobby join code/QR on the TV */
+  streamMode?: 'off' | 'blur' | 'hide';
+  /** Kid/work parties: no photo avatars, joined-seat reactions only, typed
+   *  trivia answers hidden on the TV until the reveal */
+  safeMode?: boolean;
   /** Shake-to-cheer — motion/clap cheers feed the crowd energy meter */
   cheerEnabled?: boolean;
 }
@@ -1335,6 +1342,7 @@ export const api = {
   stageJoin: (body: { code?: string; playerId?: string; name: string; color?: string; avatar?: string; avatarUrl?: string | null; micMode?: StageMicMode; role?: StagePlayerRole; bypassCode?: boolean; uqPlayerId?: string | null }) =>
     req<{ ok: boolean; player: StagePlayer; seatKey?: string; overflowReason?: 'full' | 'in-progress' | null; state: StageState; uqPlayer?: Player | null }>('POST', '/api/stage/join', body),
   stageLeave: (playerId: string) => req<StageState>('POST', '/api/stage/leave', { playerId }),
+  stageAddSinger: (playerId: string) => req<StageState>('POST', '/api/stage/singers/add', { playerId }),
   stageEnsureSingers: (opts?: { mics?: number }) => req<StageState>('POST', '/api/stage/ensure-singers', { mics: opts?.mics ?? 2 }),
   stageUqBots: (bots: { name: string; avatar: string; avatarUrl: string | null }[]) =>
     req<StageState>('POST', '/api/stage/uq-bots', { bots }),
