@@ -38,7 +38,7 @@ import type { ModeOptionsTab } from './StageModeOptions';
 
 /** VIP "End" — two-tap confirm that force-closes the session for everyone:
  *  wipes the room and shuts the TV stage (closeTV → fresh lobby on reopen). */
-function EndSessionButton({ onEnd }: { onEnd: () => void }) {
+export function EndSessionButton({ onEnd }: { onEnd: () => void }) {
   const [armed, setArmed] = useState(false);
   return (
     <button
@@ -138,7 +138,7 @@ const PhoneSongRow = memo(function PhoneSongRow({ song, active, onMirror, onQueu
 
 /* Host player-management row — rename, kick, seat moves. Local state keeps the
  * inline name editor + the two-tap kick confirm off the big screen's props. */
-const SeatRow = memo(function SeatRow({ id, avatar, name, vip, aud, isSelf, canStepUp, onRole, onError }: {
+export const SeatRow = memo(function SeatRow({ id, avatar, name, vip, aud, isSelf, canStepUp, readOnly, onRole, onError }: {
   id: string;
   avatar: string;
   name: string;
@@ -146,6 +146,8 @@ const SeatRow = memo(function SeatRow({ id, avatar, name, vip, aud, isSelf, canS
   aud?: boolean;
   isSelf?: boolean;
   canStepUp?: boolean;
+  /** non-VIP guests get a view-only roster — no rename/kick/role controls */
+  readOnly?: boolean;
   onRole: (role: 'player' | 'audience') => void;
   onError: (msg: string) => void;
 }) {
@@ -177,10 +179,12 @@ const SeatRow = memo(function SeatRow({ id, avatar, name, vip, aud, isSelf, canS
         <span>{avatar || '🎤'} <strong>{name}</strong>{isSelf ? ' (you)' : ''}{vip ? ' 👑' : ''}{aud ? <em className="muted small"> Audience</em> : null}</span>
       )}
       <span className="stage-seat-actions">
-        <button type="button" className="icon-btn" title="Rename" onClick={() => { setDraft(name); setEditing(true); }}>
-          <i className="bi bi-pencil" />
-        </button>
-        {!isSelf && (
+        {!readOnly && (
+          <button type="button" className="icon-btn" title="Rename" onClick={() => { setDraft(name); setEditing(true); }}>
+            <i className="bi bi-pencil" />
+          </button>
+        )}
+        {!isSelf && !readOnly && (
           <button
             type="button"
             className={`icon-btn${armKick ? ' danger' : ''}`}
@@ -194,7 +198,7 @@ const SeatRow = memo(function SeatRow({ id, avatar, name, vip, aud, isSelf, canS
             <i className={`bi ${armKick ? 'bi-person-x-fill' : 'bi-person-x'}`} />
           </button>
         )}
-        {!isSelf && (
+        {!isSelf && !readOnly && (
           <button
             type="button"
             className={`btn small${aud ? ' primary' : ''}`}
