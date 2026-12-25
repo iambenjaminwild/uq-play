@@ -2,6 +2,12 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.13 — 2026-12-25
+
+- chore: bump version to 0.3.13 (#86)
+- Sync uq v0.7.2 (#85)
+- CHANGELOG for v0.3.12 (#84)
+
 ## v0.3.12 — 2026-12-25
 
 - chore: bump version to 0.3.12 (#83)
