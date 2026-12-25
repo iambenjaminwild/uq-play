@@ -1523,18 +1523,19 @@ color: #38d9a9;
 }
 
 .stage-phone-subtabs {
-display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
+display: flex;
+  margin: 0 -16px 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 .stage-phone .stage-subtab {
-padding: 9px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--fg);
+flex: 1;
+  padding: 7px 6px 9px;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted, var(--fg));
   font-weight: 700;
   font-size: 0.8125rem;
   cursor: pointer;
@@ -1542,12 +1543,13 @@ padding: 9px 12px;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-bottom: -1px;
 }
 
 .stage-phone .stage-subtab.active {
-background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+background: none;
+  border-bottom-color: var(--accent);
+  color: var(--fg);
 }
 
 .stage-phone .stage-queue-num {
@@ -2578,6 +2580,11 @@ display: inline-flex;
   border: 1px solid rgba(250, 204, 21, 0.45);
   color: #fde047;
   vertical-align: middle;
+}
+
+.stage-phone .stage-sing-song > .grow > .stage-record-pill {
+display: flex; width: fit-content; max-width: 100%;
+  margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .stage-phone .stage-record-callout {
@@ -3994,6 +4001,16 @@ transform: translateX(22px);
 opacity: .45; cursor: not-allowed;
 }
 
+.stage-phone .stage-light .mo-switch,
+.stage-phone-root .mo-switch {
+background: rgba(38,10,61,.16); border-color: rgba(38,10,61,.28);
+}
+
+.stage-phone .stage-light .mo-switch.on,
+.stage-phone-root .mo-switch.on {
+background: #22c55e; border-color: #22c55e;
+}
+
 .stage-phone .stage-steps {
 display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600;
 }
@@ -4586,6 +4603,42 @@ background: #dcfce7; border-color: #22c55e; color: #15803d;
 
 .stage-phone-root .btn.small {
 background: #f3ecfa; border: 1px solid var(--border); color: #260a3d;
+}
+
+.stage-phone-root .stage-mo-drawer {
+background: #fff; color: #260a3d; border-color: rgba(38,10,61,.16);
+}
+
+.stage-phone-root .stage-mo-head {
+border-bottom-color: rgba(38,10,61,.12);
+}
+
+.stage-phone-root .stage-mo-head strong {
+color: #260a3d; font-style: italic;
+}
+
+.stage-phone-root .stage-mo-tabs {
+border-bottom-color: rgba(38,10,61,.1);
+}
+
+.stage-phone-root .stage-mo-tab {
+background: #f3ecfa; border-color: rgba(38,10,61,.14); color: #584d78; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+.stage-phone-root .stage-mo-tab.active {
+background: #260a3d; color: #fff;
+}
+
+.stage-phone-root .stage-mo-label strong {
+color: #260a3d;
+}
+
+.stage-phone-root .stage-mo-label span {
+color: #806d91;
+}
+
+.stage-phone-root .stage-mo-drawer .stage-hdr-btn {
+color: #260a3d; border-color: rgba(38,10,61,.16); background: #f3ecfa;
 }
 
 .stage-phone-search {
@@ -5654,6 +5707,49 @@ position: absolute; inset: 0; z-index: 1;
 .stage-phone .uqlive-root.gl-true .uqlive-sting,
 .stage-phone .uqlive-root.gl-true .uqlive-bumper {
 position: relative; z-index: 5;
+}
+
+.stage-phone .stage-mg-lobby-card {
+display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 18px 14px; border-radius: 16px; text-align: center;
+  background: linear-gradient(160deg, rgba(139,92,246,.14), rgba(236,72,153,.10));
+  border: 1.5px solid rgba(139,92,246,.4);
+}
+
+.stage-phone .stage-mg-lobby-card strong {
+font-size: 1.2rem;
+}
+
+.stage-phone .stage-mg-lobby-emoji {
+font-size: 2.2rem;
+}
+
+.stage-phone .stage-mg-lobby-roster,
+.stage-phone .stage-mg-lobby-seats {
+display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 10px 0;
+}
+
+.stage-phone .stage-mg-lobby-seat {
+display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+  border: 1.5px solid rgba(148,163,184,.4); color: rgba(148,163,184,.95);
+  background: rgba(148,163,184,.08);
+}
+
+.stage-phone .stage-mg-lobby-seat .bi-hourglass-split {
+opacity: .7;
+}
+
+.stage-phone .stage-mg-lobby-seat.in {
+border-color: rgba(74,222,128,.6); color: #4ade80; background: rgba(74,222,128,.12);
+}
+
+.stage-phone .stage-mg-lobby-count {
+text-align: center; font-size: .95rem; color: rgba(255,255,255,.85); font-weight: 600;
+}
+
+.stage-phone .stage-big-btn.ready {
+background: linear-gradient(135deg, #22c55e, #16a34a) !important;
 }
 
 @keyframes stage-boot-in {

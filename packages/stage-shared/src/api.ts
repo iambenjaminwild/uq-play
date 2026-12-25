@@ -333,7 +333,7 @@ export interface EditableSongChart {
   rawTxt: string;
 }
 
-export type StagePhase = 'menu' | 'lobby' | 'intro' | 'mode-select' | 'minigame-pick' | 'trivia' | 'select' | 'battle-vote' | 'bracket' | 'countdown' | 'singing' | 'results' | 'awards' | 'uqlive';
+export type StagePhase = 'menu' | 'lobby' | 'intro' | 'mode-select' | 'minigame-pick' | 'minigame-lobby' | 'trivia' | 'select' | 'battle-vote' | 'bracket' | 'countdown' | 'singing' | 'results' | 'awards' | 'uqlive';
 export type StageMode = 'karaoke' | 'duets' | 'duel' | 'battle' | 'minigames' | 'uqlive' | 'practice';
 export type StageMiniGameKind = 'trivia' | 'pass-the-mic' | 'blind-bars' | 'finish-lyric' | 'medley';
 export type StageDifficulty = 'easy' | 'medium' | 'hard';
@@ -519,6 +519,8 @@ export interface StageSettings {
   safeMode?: boolean;
   /** Shake-to-cheer — motion/clap cheers feed the crowd energy meter */
   cheerEnabled?: boolean;
+  /** Whole-TV UI scale for big rooms (1 / 1.15 / 1.3) */
+  tvTextScale?: number;
 }
 
 export interface StageModeVote {
@@ -741,6 +743,7 @@ export interface StageState {
   battleVote: StageBattleVote | null;
   tournament: StageTournament | null;
   activeMiniGame?: StageMiniGameKind | null;
+  minigameLobby?: { kind: StageMiniGameKind; ready: Record<string, true> } | null;
   trivia?: StageTriviaState | null;
   awards?: StageAwardsState | null;
   medley?: StageMedleyState | null;
@@ -1430,6 +1433,9 @@ export const api = {
     req<StageState>('POST', '/api/stage/trivia/guess', { playerId, name, guess }),
   stageTriviaReveal: () => req<StageState>('POST', '/api/stage/trivia/reveal', {}),
   stageTriviaNext: (seconds = 14) => req<StageState>('POST', '/api/stage/trivia/next', { seconds }),
+  stageMiniGameReady: (playerId: string, ready: boolean) =>
+    req<StageState>('POST', '/api/stage/minigame/ready', { playerId, ready }),
+  stageMiniGameBegin: () => req<StageState>('POST', '/api/stage/minigame/begin', {}),
   stageMiniGameEnd: () => req<StageState>('POST', '/api/stage/minigame/end', {}),
   stageQrUrl: (code: string) => `/api/stage/qr.png?code=${encodeURIComponent(code)}`,
   stageJoinInfo: () => req<{ code: string; joinUrl: string; lanUrl?: string | null; relay?: RelayJoinInfo | null }>('GET', '/api/stage/join-info'),
