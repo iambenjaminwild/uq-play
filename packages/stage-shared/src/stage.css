@@ -574,6 +574,63 @@ flex-shrink: 0; display: flex; align-items: center; justify-content: space-betwe
   border-bottom: 1px solid var(--border); background: var(--bg2);
 }
 
+.stage-phone-head-actions {
+display: flex; align-items: center; gap: 10px;
+}
+
+.stage-phone-head .icon-btn,
+.stage-phone .stage-head-btn {
+display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 12px;
+  font-size: 1.15rem; color: var(--text);
+  background: var(--bg3); border: 1px solid var(--border); cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage-phone-head .icon-btn:hover,
+.stage-phone .stage-head-btn:hover {
+background: color-mix(in srgb, var(--accent) 14%, var(--bg3)); color: var(--accent);
+}
+
+.stage-phone .stage-settings-rows {
+display: flex; flex-direction: column; gap: 8px;
+}
+
+.stage-phone .stage-settings-row {
+display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+  font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation;
+}
+
+.stage-phone .stage-settings-row:hover {
+border-color: var(--accent);
+}
+
+.stage-phone .stage-settings-row.static {
+cursor: default;
+}
+
+.stage-phone .stage-settings-row.static:hover {
+border-color: var(--border);
+}
+
+.stage-phone .stage-settings-row-label {
+display: inline-flex; align-items: center; gap: 10px;
+}
+
+.stage-phone .stage-settings-row-label i {
+color: var(--accent); font-size: 1.05rem;
+}
+
+.stage-phone .stage-settings-row-meta {
+display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; font-size: 0.8125rem;
+}
+
+.stage-phone .stage-settings-row.end {
+justify-content: center;
+}
+
 .stage-phone-body {
 flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: 18px 16px calc(28px + env(safe-area-inset-bottom, 0px));
@@ -2757,6 +2814,25 @@ min-height: 110px;
   justify-content: center;
 }
 
+.stage-phone .stage-settings-body {
+padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(74vh / var(--tvzoom, 1));
+  overflow-y: auto;
+}
+
+.stage-phone .stage-settings-group {
+background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .stage-phone .stage-career-head {
 display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
@@ -3961,6 +4037,38 @@ color: #4ade80;
 color: #fca5a5;
 }
 
+.stage-phone .stage-settings-tabs {
+display: flex; gap: 6px; padding: 4px; margin-bottom: 12px;
+  background: rgba(255,255,255,.05); border-radius: 14px;
+  position: sticky; top: -12px; z-index: 5;
+}
+
+.stage-phone .stage-settings-tab {
+flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 8px; border: none; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: .88rem;
+}
+
+.stage-phone .stage-settings-tab.active {
+background: rgba(139,92,246,.3); color: #fff;
+}
+
+.stage-phone .stage-settings-body {
+scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent;
+}
+
+.stage-phone .stage-settings-body::-webkit-scrollbar {
+width: 10px;
+}
+
+.stage-phone .stage-settings-body::-webkit-scrollbar-thumb {
+background: rgba(255,255,255,.25); border-radius: 999px;
+}
+
+.stage-phone .stage-settings-body::-webkit-scrollbar-track {
+background: rgba(255,255,255,.05); border-radius: 999px;
+}
+
 .stage-phone .setting-row.toggle input[type="checkbox"] {
 appearance: none; -webkit-appearance: none;
   width: 52px; height: 30px; border-radius: 999px; flex-shrink: 0;
@@ -4215,6 +4323,7 @@ background: #fff; color: var(--st-text); border: 1px solid var(--st-line);
 
 .stage-phone .stage-light .modal .muted,
 .stage-phone .stage-light .modal .small.muted,
+.stage-phone .stage-light .stage-settings-nav button,
 .stage-phone .stage-light .setting-row .muted {
 color: var(--st-muted);
 }
@@ -4233,6 +4342,10 @@ background: var(--st-card); border: 1px solid var(--st-line); color: var(--st-te
 
 .stage-phone .stage-light .chip.active {
 background: rgba(124,58,237,.16); border-color: #7c3aed; color: #5b21b6;
+}
+
+.stage-phone .stage-light .stage-settings-nav button.on {
+background: rgba(124,58,237,.14); color: #5b21b6;
 }
 
 .stage-phone .stage-light .modal input[type="text"],
@@ -4976,8 +5089,97 @@ color: #b45309; border-right-color: rgba(180,83,9,.4);
 color: #92600a;
 }
 
+.stage-phone .stage-light .stage-settings-modal .modal-head {
+background: #f3ecfa; border-bottom: 1px solid rgba(38,10,61,.14);
+}
+
+.stage-phone .stage-light .stage-settings-modal .modal-head h3 {
+color: #260a3d; font-style: italic; font-weight: 900;
+}
+
+.stage-phone .stage-light .stage-settings-modal .modal-head .icon-btn {
+color: #260a3d;
+}
+
+.stage-phone .stage-tv-root .stage-settings-modal {
+border-radius: 0;
+}
+
+.stage-phone .stage-light .stage-settings-group {
+background: #f3ecfa; border: 1px solid rgba(38,10,61,.12); border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.stage-phone .stage-light .stage-settings-tabs {
+background: #f3ecfa; border-radius: 0;
+}
+
+.stage-phone .stage-light .stage-settings-tab {
+color: #806d91; border-radius: 0;
+}
+
+.stage-phone .stage-light .stage-settings-tab.active {
+background: #260a3d; color: #fff;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
 .stage-phone .stage-light .setting-row.toggle input[type="checkbox"]:checked {
 background: #7900e8; border-color: #7900e8;
+}
+
+.stage-phone .stage-light .stage-settings-body::-webkit-scrollbar-thumb {
+background: rgba(38,10,61,.25);
+}
+
+.stage-phone .stage-light .stage-settings-body::-webkit-scrollbar-track {
+background: rgba(38,10,61,.05);
+}
+
+.stage-phone .stage-light .stage-settings-body {
+scrollbar-color: rgba(38,10,61,.35) transparent;
+}
+
+.stage-phone .stage-light .stage-settings-modal .chip.active {
+background: #260a3d; border-color: #260a3d; color: #fff;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); border-radius: 0;
+}
+
+.stage-phone .stage-tv-root:not(.stage-light) .stage-settings-group {
+border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.stage-phone .stage-tv-root:not(.stage-light) .stage-settings-tab.active {
+clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.stage-phone .stage-tv-root:not(.stage-light) .stage-settings-modal .chip.active {
+clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); border-radius: 0;
+}
+
+.stage-phone .stage-tv-root:not(.stage-light) .stage-settings-tabs {
+border-radius: 0;
+}
+
+.stage-phone .stage-tv-root .stage-settings-body {
+height: min(72vh, 620px);
+}
+
+.stage-phone .stage-tv-root .stage-settings-group,
+.stage-phone .stage-tv-root .stage-settings-body > .setting-row {
+animation: settingsIn .28s cubic-bezier(.2,.8,.3,1) both;
+}
+
+.stage-phone .stage-tv-root .stage-settings-group:nth-of-type(2) {
+animation-delay: .05s;
+}
+
+.stage-phone .stage-tv-root .stage-settings-group:nth-of-type(3) {
+animation-delay: .1s;
+}
+
+.stage-phone .stage-tv-root .stage-settings-tab {
+transition: background .2s ease, color .2s ease;
 }
 
 .stage-phone .stage-tv-root input[type="range"] {

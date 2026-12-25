@@ -357,9 +357,7 @@ export default function StageController({ room, name, socket, onLeave, theme, th
       <StagePhone
         songs={lib.songs}
         onClose={onLeave}
-        theme={theme}
         themePref={themePref}
-        onToggleTheme={onToggleTheme}
         onThemePref={onThemePref}
         onShareLink={shareCardLink}
         headerActions={
