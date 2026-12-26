@@ -145,6 +145,11 @@ width: 56px; height: 64px; border-radius: 14px;
   box-shadow: 0 6px 18px rgba(253,224,71,.22);
 }
 
+.stage-phone .stage-count-badge {
+font-size: 0.8125rem; padding: 2px 10px; border-radius: 999px;
+  background: rgba(236,72,153,.24); color: #f9a8d4;
+}
+
 .stage-phone .stage-avatar {
 width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
   background: var(--pcol, #ec4899); color: #fff;
@@ -631,6 +636,22 @@ display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-w
 justify-content: center;
 }
 
+.stage-phone .stage-theme-pick {
+display: flex; gap: 6px;
+}
+
+.stage-phone .stage-theme-pick button {
+display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 36px; border-radius: 10px;
+  font-size: 1.05rem; color: var(--muted);
+  background: var(--bg3); border: 1.5px solid var(--border); cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage-phone .stage-theme-pick button.active {
+background: var(--accent); border-color: var(--accent); color: #fff;
+}
+
 .stage-phone-body {
 flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: 18px 16px calc(28px + env(safe-area-inset-bottom, 0px));
@@ -800,6 +821,18 @@ font-size: 0.625rem; font-weight: 900; padding: 3px 7px; border-radius: 999px;
 flex-shrink: 0; padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border); background: var(--bg2);
   display: flex; flex-direction: column; gap: 10px;
+}
+
+.stage-phone-launch-actions {
+display: flex; align-items: stretch; gap: 8px;
+}
+
+.stage-phone-launch-actions .btn.small {
+flex-shrink: 0; white-space: nowrap;
+}
+
+.stage-phone-launch-actions .stage-big-btn {
+padding-inline: 10px; overflow: hidden; text-overflow: ellipsis;
 }
 
 .stage-phone-launch-singers {
@@ -2448,8 +2481,23 @@ width: 100%;
 display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-top: 6px;
   padding: 0 2px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.stage-phone-count-row .stage-count-txt {
+overflow: hidden; text-overflow: ellipsis;
+}
+
+.stage-phone-count-row .stage-hidden-note {
+flex-shrink: 0;
+}
+
+.stage-phone-count-row .link-btn {
+flex-shrink: 0; padding: 0; font-size: 0.75rem;
 }
 
 .stage-phone-more-bar {
@@ -2998,6 +3046,14 @@ font-size: 0.625rem; padding: 1px 7px;
 
 .stage-phone .stage-aud-pill {
 margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.4); color: #bae6fd;
+}
+
+.stage-phone .stage-count-badge.full {
+background: rgba(239,68,68,.2); border-color: rgba(239,68,68,.5); color: #fecaca;
+}
+
+.stage-phone .stage-count-badge.aud {
+background: rgba(56,189,248,.16); border-color: rgba(56,189,248,.4); color: #bae6fd;
 }
 
 .stage-phone .stage-seat-col {
@@ -4234,6 +4290,14 @@ background: #fff; color: #1e1233; border: none;
   box-shadow: 0 4px 14px rgba(30,8,60,.25);
 }
 
+.stage-phone .stage-light .stage-count-badge {
+background: rgba(124,58,237,.14); color: #5b21b6;
+}
+
+.stage-phone .stage-light .stage-count-badge.aud {
+background: #fff; color: var(--st-muted); border: 1px solid var(--st-line);
+}
+
 .stage-phone .stage-light .stage-ready-tag {
 color: var(--st-muted);
 }
@@ -4491,6 +4555,10 @@ background: var(--st-card);
 
 .stage-phone .stage-light .stage-eyebrow {
 color: #7900e8;
+}
+
+.stage-phone .stage-light .stage-count-badge {
+color: #5c10ae;
 }
 
 .stage-phone .stage-mode-bigcard.active,
@@ -5442,6 +5510,13 @@ display: flex; gap: 8px; align-items: center;
 
 .stage-phone .stage-profile-name-row input {
 flex: 1; min-width: 0;
+  padding: 12px 14px; border-radius: 12px;
+  font-size: 1rem; font-weight: 700; color: #260a3d;
+  background: #fff; border: 1.5px solid var(--border);
+}
+
+.stage-phone .stage-profile-name-row input:focus {
+border-color: var(--accent); outline: none;
 }
 
 .stage-phone-setup {
@@ -5806,12 +5881,16 @@ border-radius: 0; border: none;
 transform: scale(.97);
 }
 
+.stage-phone .stage-avatar-strip.unified {
+gap: 10px; padding: 10px 2px 14px;
+}
+
 .stage-phone .stage-avatar-strip.unified .stage-av-btn {
-width: 50px; height: 50px; font-size: 1.4rem;
+width: 62px; height: 62px; font-size: 1.7rem;
 }
 
 .stage-phone .stage-avatar-strip.unified .stage-av-btn.uqchar {
-width: 54px; height: 54px; border-radius: 50%;
+width: 64px; height: 64px; border-radius: 50%;
 }
 
 .stage-phone .stage-avatar-strip.unified .stage-av-btn.uqchar img {
