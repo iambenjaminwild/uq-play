@@ -57,6 +57,8 @@ export const HelloPayload = z.object({
   /** host only — HMAC token issued by POST /api/rooms */
   token: z.string().max(512).optional(),
   appVersion: z.string().max(40).optional(),
+  /** host only — stage feature contract; echoed to phones in host-status */
+  caps: z.array(z.string().max(64)).max(64).optional(),
 });
 export type HelloPayload = z.infer<typeof HelloPayload>;
 
@@ -164,6 +166,8 @@ export type PingPayload = z.infer<typeof PingPayload>;
 /** host-status: relay → phones. Host went away or came back. */
 export const HostStatusPayload = z.object({
   online: z.boolean(),
+  /** host feature contract — absent on hosts that predate caps */
+  caps: z.array(z.string()).optional(),
 });
 export type HostStatusPayload = z.infer<typeof HostStatusPayload>;
 

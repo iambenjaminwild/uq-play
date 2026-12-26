@@ -208,7 +208,8 @@ interface StageCmdRes {
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   if (!currentSocket) throw new Error('stage socket not connected');
-  const res = await ask(currentSocket, 'stage/cmd', { method, path: url, body });
+  const pin = localStorage.getItem('uq-host-pin');
+  const res = await ask(currentSocket, 'stage/cmd', { method, path: url, body, ...(pin ? { pin } : {}) });
   if (!res.ok) {
     if (res.status === 403 && res.error === 'host-pin')
       window.dispatchEvent(new CustomEvent('uq-need-pin'));

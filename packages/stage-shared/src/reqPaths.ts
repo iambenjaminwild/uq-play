@@ -131,7 +131,8 @@ export interface ReqMap {
    * REST response body verbatim — anything else is rejected.
    */
   'stage/cmd': {
-    req: { method: string; path: string; body?: unknown };
+    /** `pin` is forwarded to the host as x-uq-pin so PIN-gated routes work over the relay */
+    req: { method: string; path: string; body?: unknown; pin?: string };
     res: { ok: boolean; status?: number; error?: string; body?: unknown };
   };
 }
