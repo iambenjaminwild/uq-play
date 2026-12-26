@@ -522,6 +522,9 @@ export interface StageSettings {
   cheerEnabled?: boolean;
   /** Whole-TV UI scale for big rooms (1 / 1.15 / 1.3) */
   tvTextScale?: number;
+  /** Family mode — composes safeMode + censor beep + instrumental mix;
+   *  guarded settings can't be weakened until it's PIN-unlocked */
+  familyMode?: boolean;
 }
 
 export interface StageModeVote {
@@ -731,6 +734,8 @@ export interface StageState {
   mode: StageMode;
   difficulty: StageDifficulty;
   settings: StageSettings;
+  /** Host feature contract — absent on older/relay hosts; gate new UI on it */
+  caps?: string[];
   modeVote: StageModeVote | null;
   players: StagePlayer[];
   carousel: StageCarouselState;
