@@ -33,10 +33,24 @@ jobs:
           git checkout -b "changelog/$TAG"
           git add CHANGELOG.md
           git commit -m "CHANGELOG for $TAG" || { echo "no changelog diff"; exit 0; }
-          git push -u origin "changelog/$TAG"
+          git push -u origin "changelog/$TAG" --force-with-lease
           gh pr create --repo iambenjaminwild/uq-play --base main \
             --title "CHANGELOG for $TAG" \
             --body "Regenerated from commit history by \`release.yml\` for **$TAG**." || true
+      - name: Publish GitHub release from tag notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The annotated tag body is the release notes source of truth —
+          # What's New in the app reads the same annotations at build time.
+          NOTES=$(git for-each-ref "refs/tags/$TAG" --format='%(contents)')
+          [ -z "$NOTES" ] && NOTES="Release $TAG"
+          if gh release view "$TAG" --repo iambenjaminwild/uq-play >/dev/null 2>&1; then
+            printf '%s' "$NOTES" | gh release edit "$TAG" --repo iambenjaminwild/uq-play --notes-file -
+          else
+            printf '%s' "$NOTES" | gh release create "$TAG" --repo iambenjaminwild/uq-play --notes-file - --title "$TAG"
+          fi
       - name: Post notes on open UQ_REF sync PRs
         env:
           GH_TOKEN: ${{ github.token }}

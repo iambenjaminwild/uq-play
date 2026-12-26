@@ -120,3 +120,21 @@ cd worker && npx vitest run # DO integration tests (miniflare)
   `(http.request.uri.path eq "/ws/phone" or starts_with(http.request.uri.path, "/api/rooms"))`,
   requests `100` per `1 minute` per IP → block. The zone rule can't be set
   from wrangler — it's a one-time dashboard step.
+
+## Releasing
+
+Tag the version bump commit with an **annotated** tag carrying the release
+notes — the tag body is the single source of truth:
+
+```sh
+git tag -a vX.Y.Z -m "UQ Play vX.Y.Z — headline" -m "- note one
+- note two
+- note three"
+git push origin vX.Y.Z
+```
+
+On tag push, `release.yml` publishes (or edits) the GitHub release from the
+tag body via `--notes-from-tag`, regenerates `CHANGELOG.md`, and posts the
+notes on open sync PRs. The in-app **What's new** page reads the same
+annotations at build time (`scripts/gen-changelog.mjs`); lightweight tags
+fall back to filtered commit subjects, which read poorly — always annotate.
