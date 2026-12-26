@@ -2,6 +2,13 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.14 — 2026-12-26
+
+- Sync uq v0.7.4 (#90)
+- chore: bump version to 0.3.14 (#89)
+- stage: settings sheet + room players popup (uq sync) (#88)
+- CHANGELOG for v0.3.13 (#87)
+
 ## v0.3.13 — 2026-12-25
 
 - chore: bump version to 0.3.13 (#86)
