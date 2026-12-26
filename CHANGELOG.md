@@ -2,6 +2,12 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.16 — 2026-12-26
+
+- chore: bump version to 0.3.16 (#101)
+- Sync uq v0.7.6 — extract the stage contract to a single synced source (#100)
+- CHANGELOG for v0.3.15 (#95)
+
 ## v0.3.15 — 2026-12-26
 
 - chore: bump version to 0.3.15 (#94)
