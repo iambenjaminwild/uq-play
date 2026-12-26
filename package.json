@@ -29,9 +29,9 @@
     "@playwright/test": "^1.66.1",
     "@types/ws": "^8.18.1",
     "tsx": "^4.20.6",
-    "typescript": "~5.8.3",
+    "typescript": "~7.1.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.45.0",
+    "wrangler": "^4.177.0",
     "ws": "^8.18.3",
     "@cloudflare/vitest-plugin": "^1.13.0"
   },
