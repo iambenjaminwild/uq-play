@@ -1,27 +1,25 @@
 /** Generated at build time by scripts/gen-changelog.mjs — do not edit. */
 export const WHATS_NEW: { version: string; commits: string[] }[] = [
   {
-    "version": "v0.3.12",
+    "version": "v0.3.15",
     "commits": [
-      "CHANGELOG for v0.3.12 (#84)",
-      "chore: bump version to 0.3.12 (#83)",
-      "Sync uq v0.7.1 (#82)",
-      "CHANGELOG for v0.3.11 (#81)"
+      "Relay carries the stage caps contract + host PIN through the room",
+      "Stage settings sheet + room players popup (synced from uq v0.7.5)"
     ]
   },
   {
-    "version": "v0.3.11",
+    "version": "v0.3.16",
     "commits": [
-      "chore: bump version to 0.3.11 (#80)",
-      "Sync uq v0.7.0 (#79)",
-      "CHANGELOG for v0.3.10 (#78)"
+      "Stage contract is a single synced source — protocol types, caps and song/track mix consumed from uq's stage-shared package instead of copied fragments"
     ]
   },
   {
-    "version": "v0.3.10",
+    "version": "v0.3.14",
     "commits": [
-      "chore: bump version to 0.3.10 (#77)",
-      "Sync uq v0.6.9 (#76)"
+      "Sync uq v0.7.4 (#90)",
+      "chore: bump version to 0.3.14 (#89)",
+      "stage: settings sheet + room players popup (uq sync) (#88)",
+      "CHANGELOG for v0.3.13 (#87)"
     ]
   }
 ];

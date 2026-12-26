@@ -22,6 +22,19 @@ const keep = (s) =>
 const MAX_VERSIONS = 3;
 const MAX_PER_VERSION = 15;
 
+/** Release notes for a tag: prefer the annotated tag body's bullet list —
+ *  real release notes written at tag time (`git tag -a v… -m … -m "- item"`).
+ *  Falls back to filtered commit subjects for lightweight tags. */
+const tagNotes = (tag) => {
+  const body = git(`for-each-ref refs/tags/${tag} --format='%(contents)'`);
+  const lines = body.split('\n')
+    .map(l => l.trim())
+    .filter(l => /^[-*•]\s+/.test(l))
+    .map(l => l.replace(/^[-*•]\s+/, '').trim())
+    .filter(keep);
+  return lines.slice(0, MAX_PER_VERSION);
+};
+
 let releases = [];
 const tags = git(`tag --list 'v*' --sort=-creatordate`).split('\n').filter(Boolean);
 for (let i = 0; i < Math.min(tags.length, MAX_VERSIONS); i++) {
@@ -30,8 +43,9 @@ for (let i = 0; i < Math.min(tags.length, MAX_VERSIONS); i++) {
   const range = i === 0
     ? (tags[1] ? `${tags[1]}..HEAD` : 'HEAD~20..HEAD')
     : (tags[i + 1] ? `${tags[i + 1]}..${tags[i]}` : `${tags[i]}~20..${tags[i]}`);
-  const commits = git(`log ${range} --format=%s --no-merges`)
-    .split('\n').filter(keep).slice(0, MAX_PER_VERSION);
+  const commits = tagNotes(tags[i]).length ? tagNotes(tags[i])
+    : git(`log ${range} --format=%s --no-merges`)
+      .split('\n').filter(keep).slice(0, MAX_PER_VERSION);
   if (commits.length) releases.push({ version: tags[i], commits });
 }
 if (!releases.length) {
