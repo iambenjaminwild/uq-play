@@ -50,7 +50,7 @@ jobs:
           ref: ${{ steps.target.outputs.tag }}
           path: uq-src
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: ${{ !steps.target.outputs.skip }}
         with:
           node-version: 22
