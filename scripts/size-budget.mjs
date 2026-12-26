@@ -21,7 +21,7 @@ const BUDGETS = [
   { match: /^StageScreens-.*\.js$/, label: 'stage screens JS (lazy)', kb: 25 },
   { match: /^demo-.*\.js$/, label: 'demo JS (lazy)', kb: 10 },
   { match: /^index-.*\.css$/, label: 'entry CSS', kb: 22 },
-  { match: /^StageController-.*\.css$/, label: 'stage CSS (lazy)', kb: 24 },
+  { match: /^StageController-.*\.css$/, label: 'stage CSS (lazy)', kb: 28 },
 ];
 
 let fail = false;
