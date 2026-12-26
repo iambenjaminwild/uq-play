@@ -419,7 +419,8 @@ export class Room extends DurableObject<Env> {
         return m?.role === 'host' && m.authed;
       });
       if (info && !anotherHost) {
-        this.broadcastPhones(envelope('host-status', { online: false }));
+        const caps = (await this.ctx.storage.get<string[]>('hostCaps')) ?? [];
+        this.broadcastPhones(envelope('host-status', { online: false, caps }));
         await this.ctx.storage.put('hostConnected', false);
       }
     } else if (meta.playerId) {
@@ -472,8 +473,12 @@ export class Room extends DurableObject<Env> {
       ws.serializeAttachment(meta);
       const info = await this.info();
       if (info) {
+        const caps = Array.isArray(msg.payload.caps)
+          ? msg.payload.caps.filter((c): c is string => typeof c === 'string').slice(0, 64)
+          : [];
         await this.ctx.storage.put('hostConnected', true);
-        this.broadcastPhones(envelope('host-status', { online: true }));
+        await this.ctx.storage.put('hostCaps', caps);
+        this.broadcastPhones(envelope('host-status', { online: true, caps }));
       }
       this.touchHostMsg();
       sendJson(ws, envelope('joined', {
