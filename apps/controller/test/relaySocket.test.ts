@@ -205,6 +205,18 @@ describe('RelaySocket lifecycle', () => {
     expect(actions).toEqual([['stage:twist', { kind: 'retro' }]]);
   });
 
+  it('echoes the host __ping probe as action __pong (pitch latency compensation)', () => {
+    const { socket, handlers, join, sent } = makeSocket();
+    socket.connect(); join();
+    const spy = vi.fn();
+    socket.on('__ping', spy);
+    handlers().onMessage?.(envelope('action', { name: '__ping', data: { t: 12345 } }));
+    const pongs = sent.filter(m => m.type === 'action' && (m.payload as any).name === '__pong');
+    expect(pongs).toHaveLength(1);
+    expect((pongs[0].payload as any).data).toEqual({ t: 12345 });
+    expect(spy).not.toHaveBeenCalled(); // wire concern — not a UI event
+  });
+
   it('disconnect() rejects pending requests and stops the client', async () => {
     const { socket, client, join } = makeSocket();
     socket.connect(); join();

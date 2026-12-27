@@ -223,6 +223,12 @@ export class RelaySocket {
         break;
       case 'action': {
         const p = m.payload;
+        // host's per-player RTT probe for pitch timestamp compensation —
+        // echo straight back, it's a wire concern not a UI event
+        if (p?.name === '__ping') {
+          this.client.send(envelope('action', { name: '__pong', data: p.data }));
+          break;
+        }
         if (p?.name) this.fire(p.name, p.data);
         break;
       }
