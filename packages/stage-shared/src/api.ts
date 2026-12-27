@@ -945,6 +945,16 @@ export const api = {
   stageMiniGameReady: (playerId: string, ready: boolean) =>
     req<StageState>('POST', '/api/stage/minigame/ready', { playerId, ready }),
   stageMiniGameBegin: () => req<StageState>('POST', '/api/stage/minigame/begin', {}),
+  stageHitListTeam: (playerId: string, teamId: string | null) =>
+    req<StageState>('POST', '/api/stage/hitlist/team', { playerId, teamId }),
+  stageHitListBuzz: (playerId: string, latencyMs?: number) =>
+    req<StageState>('POST', '/api/stage/hitlist/buzz', { playerId, latencyMs }),
+  stageHitListAnswer: (playerId: string, songGuess: string, artistGuess: string) =>
+    req<StageState>('POST', '/api/stage/hitlist/answer', { playerId, songGuess, artistGuess }),
+  stageHitListSkip: (playerId: string) =>
+    req<StageState>('POST', '/api/stage/hitlist/skip', { playerId }),
+  stageHitListReveal: () => req<StageState>('POST', '/api/stage/hitlist/reveal', {}),
+  stageHitListNext: () => req<StageState>('POST', '/api/stage/hitlist/next', {}),
   stageMiniGameEnd: () => req<StageState>('POST', '/api/stage/minigame/end', {}),
   stageQrUrl: (code: string) => `/api/stage/qr.png?code=${encodeURIComponent(code)}`,
   stageJoinInfo: () => req<{ code: string; joinUrl: string; lanUrl?: string | null; relay?: RelayJoinInfo | null }>('GET', '/api/stage/join-info'),
