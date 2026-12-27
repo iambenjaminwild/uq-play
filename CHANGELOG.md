@@ -2,14 +2,21 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.17 — 2026-12-27
+
+- chore: bump version to 0.3.17 (#108)
+- Sync uq v0.9.0 (#107)
+- chore: release notes pipeline — annotated tags feed What's New + releases (#104)
+- CHANGELOG for v0.3.16 (#102)
+- chore: bump version to 0.3.16 (#101)
+- Sync uq v0.7.6 — extract the stage contract to a single synced source (#100)
+- CHANGELOG for v0.3.15 (#95)
+
 ## v0.3.16 — 2026-12-26
 
 - chore: bump version to 0.3.16 (#101)
 - Sync uq v0.7.6 — extract the stage contract to a single synced source (#100)
 - CHANGELOG for v0.3.15 (#95)
-
-## v0.3.15 — 2026-12-26
-
 - chore: bump version to 0.3.15 (#94)
 - Sync uq v0.7.5 (#93)
 - relay: carry stage caps contract + host PIN through the room (#92)
