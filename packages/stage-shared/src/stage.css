@@ -530,12 +530,13 @@ position: relative; z-index: 2; flex-shrink: 0;
 }
 
 .stage-phone .stage-lyric-cur {
-font-size: calc(clamp(24px, 4.2vw, 46px) * var(--uq-text-scale, 1)); font-weight: 900; line-height: 1.25;
+font-size: calc(clamp(24px, 4.2vw, 46px) * var(--uq-text-scale, 1) * var(--lyricfit, 1)); font-weight: 900; line-height: 1.25;
+  overflow-wrap: break-word;
   text-shadow: 0 4px 18px rgba(0,0,0,.85);
 }
 
 .stage-phone .stage-lyric-next {
-margin-top: 6px; font-size: calc(clamp(16px, 2.2vw, 24px) * var(--uq-text-scale, 1)); font-weight: 600;
+margin-top: 6px; font-size: calc(clamp(16px, 2.2vw, 24px) * var(--uq-text-scale, 1) * var(--lyricfit, 1)); font-weight: 600;
   color: rgba(255,255,255,.55); text-shadow: 0 2px 10px rgba(0,0,0,.8);
 }
 
@@ -572,6 +573,15 @@ height: 14px;
 
 .stage-phone .stage-mic-bar > div {
 height: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ec4899); transition: width 40ms linear;
+}
+
+.stage-phone .stage-mic-health {
+flex-basis: 100%; font-size: 0.75rem; font-weight: 600; color: #facc15;
+}
+
+.stage-phone .stage-mic-health.clipping,
+.stage-phone .stage-mic-health.feedback {
+color: #f87171;
 }
 
 .stage-phone-root {
@@ -1182,6 +1192,20 @@ background: #dc2626; color: #fff; border-color: #dc2626;
 background: #b91c1c;
 }
 
+.stage-phone .stage-intermission {
+position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8,10,18,.92); backdrop-filter: blur(8px);
+}
+
+.stage-phone-intermission {
+position: sticky; top: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px; font-weight: 700; font-size: 0.9375rem;
+  background: linear-gradient(90deg, rgba(30,27,75,.96), rgba(49,46,129,.96));
+  border-bottom: 1px solid rgba(165,180,252,.45); color: #ddd6fe;
+}
+
 .stage-phone-battle-head {
 display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
@@ -1559,7 +1583,7 @@ font-size: 1.25rem;
 
 .stage-phone .stage-lyric-inst {
 color: #7dd3fc !important;
-  font-size: 1.125rem !important;
+  font-size: calc(1.125rem * var(--lyricfit, 1)) !important;
 }
 
 .stage-phone .stage-mic-toast {
@@ -2322,7 +2346,7 @@ margin-top: 8px;
 }
 
 .stage-phone .stage-lyric-row.compact .stage-lyric-cur {
-font-size: calc(clamp(20px, 3.2vw, 34px) * var(--uq-text-scale, 1));
+font-size: calc(clamp(20px, 3.2vw, 34px) * var(--uq-text-scale, 1) * var(--lyricfit, 1));
 }
 
 .stage-phone .stage-part-pill {
@@ -6114,6 +6138,174 @@ text-align: center; font-size: .95rem; color: rgba(255,255,255,.85); font-weight
 
 .stage-phone .stage-big-btn.ready {
 background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+}
+
+html.obs-mode,
+html.obs-mode .stage-phone body,
+html.obs-mode .stage-phone #root {
+background: transparent !important;
+  background-color: transparent !important;
+}
+
+.stage-phone .obs-overlay {
+position: fixed;
+  left: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: inherit;
+}
+
+.stage-phone .obs-card {
+min-width: 300px;
+  max-width: 460px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(8, 10, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  color: #f2f4f8;
+}
+
+.stage-phone .obs-tag {
+font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #8ab4ff;
+  margin-bottom: 6px;
+}
+
+.stage-phone .obs-singers {
+display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.stage-phone .obs-singer {
+display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.stage-phone .obs-dot {
+width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.stage-phone .obs-streak {
+font-size: 11px;
+  font-weight: 800;
+  color: #ffc94d;
+}
+
+.stage-phone .obs-lyric {
+margin-top: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.stage-phone .obs-pitch {
+display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stage-phone .stage-ghost-chip {
+display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.stage-phone-lyric-hd {
+display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.stage-phone-lyric-hd:disabled {
+cursor: default;
+}
+
+.stage-phone .stage-lyric-sheet {
+margin-top: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stage-phone .stage-sheet-line {
+padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.55;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.stage-phone .stage-sheet-line.past {
+opacity: 0.3;
+}
+
+.stage-phone .stage-sheet-line.cur {
+opacity: 1;
+  background: color-mix(in srgb, var(--accent, #7c5cff) 22%, transparent);
+  font-weight: 800;
+}
+
+.stage-phone .stage-sheet-part {
+display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.14);
+  vertical-align: 2px;
+}
+
+.stage-phone .challenge-banner {
+border-color: rgba(250, 204, 21, 0.3);
+}
+
+.stage-phone .challenge-pill {
+background: rgba(250, 204, 21, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+@media (max-width: 480px) {
+.stage-phone .challenge-banner {
+flex-direction: column; align-items: stretch;
+}
 }
 
 @keyframes stage-boot-in {
