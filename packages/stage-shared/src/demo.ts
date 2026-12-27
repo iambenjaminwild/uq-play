@@ -93,6 +93,7 @@ function baseState(): StageState {
         medley: { songs: 4, sliceSec: 45, filter: 'all' },
         finishLyric: { everyNth: 3, vocals: 'faint', songs: 3 },
         blindBars: { difficulty: 'standard' },
+        hitlist: { teamMode: 'teams', chartSongs: 8 },
         battle: { voteSecs: 20, optionsPerVote: 2, bracketSize: 4 },
         singing: { difficulty: 'medium', autoRotate: true, noFail: true },
       },
