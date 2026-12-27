@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
   mediaUrl,
@@ -18,6 +18,7 @@ import {
 import { ensureTrackMix, type CensorAudioMode, type TrackMixHandle } from './stageTrackMix';
 import { censorWindowsSec, inCensorWindow } from './chartUtils';
 import { getSocket } from './useParty';
+import { loadGhostTraces, saveGhostTraces, type GhostTrace } from './stageGhost';
 import type { StageModeOptions } from './api';
 import {
   buildStageTracks,
@@ -212,6 +213,9 @@ export function StageSingingCanvas({
   const phonePitchRef = useRef<Map<string, { midi: number | null; rms: number; latencyMs: number; at: number }>>(new Map());
   const micMetaRef = useRef<Map<string, { vol: number; lost: boolean }>>(new Map());
   const trailRef = useRef<Map<string, { x: number; y: number; hit: boolean; t: number }[]>>(new Map());
+  const ghostRecRef = useRef<Map<string, { t: number; p: number }[]>>(new Map());
+  const ghostRef = useRef<Map<string, GhostTrace>>(new Map());
+  const [ghostFor, setGhostFor] = useState<{ name: string; score: number }[]>([]);
   const particlesRef = useRef<Particle[]>([]);
   const finishedRef = useRef(false);
   const latencyRef = useRef(latencyMs);
@@ -741,6 +745,29 @@ export function StageSingingCanvas({
 
       if (isResting || blindActiveRef.current) ctx.globalAlpha = 1;
 
+      // Ghost replay — faint previous-best trace behind the live ribbon
+      if (practice) {
+        const g = ghostRef.current.get(singer.name);
+        if (g?.pts.length) {
+          ctx.save();
+          ctx.strokeStyle = singer.color || '#ffffff';
+          ctx.globalAlpha = 0.26;
+          ctx.lineWidth = 2;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          let started = false;
+          for (const [gt, gp] of g.pts) {
+            if (gt < winStart || gt > winEnd) { started = false; continue; }
+            const gx = xForTime(gt);
+            const gy = yForPitch(Math.max(minP, Math.min(maxP, gp)));
+            if (!started) { ctx.moveTo(gx, gy); started = true; }
+            else ctx.lineTo(gx, gy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // Playhead vertical sweep bar
       const px = xForTime(t);
       if (px >= laneX + padX && px <= laneX + laneW - padX) {
@@ -755,6 +782,15 @@ export function StageSingingCanvas({
       }
 
       // Live vocal pitch ribbon & glowing head dot
+      // (also records the ~12 Hz ghost trace persisted on song end)
+      if (score?.foldedPitch != null) {
+        const rec = ghostRecRef.current.get(singer.playerId) ?? [];
+        const last = rec[rec.length - 1];
+        if (!last || t - last.t >= 0.08) {
+          rec.push({ t, p: score.foldedPitch });
+          ghostRecRef.current.set(singer.playerId, rec);
+        }
+      }
       const trail = trailRef.current.get(singer.playerId) ?? [];
       if (score?.foldedPitch != null && px >= laneX + padX && px <= laneX + laneW - padX) {
         const clampedP = Math.max(minP, Math.min(maxP, score.foldedPitch));
@@ -1448,6 +1484,48 @@ export function StageSingingCanvas({
 
   const lyricsHidden = finishLyricActive || activeTwist?.kind === 'lyrics-vanish';
 
+  // Lyric reflow: the lyric footer is flex-shrink:0, so at high TV text scale
+  // wrapped lines can grow it past the viewport. Measure the rendered height
+  // and shrink --lyricfit until the block fits its share of the screen.
+  const lyricsStageRef = useRef<HTMLElement | null>(null);
+  const lyricFitKey =
+    activeLyricRows.map(r => r.phrase.text).join('\n') + '|' + (nextPhrase?.text ?? '') +
+    '|' + (instrumentalBreak ? '1' : '') + '|' + (lyricsHidden ? '1' : '') + '|' + textScale;
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = lyricsStageRef.current;
+      if (!el) return;
+      const parentH = el.parentElement?.clientHeight ?? window.innerHeight;
+      const budget = Math.max(140, parentH * 0.42);
+      el.style.setProperty('--lyricfit', '1');
+      for (let f = 1; f > 0.5 && el.scrollHeight > budget; f -= 0.06) {
+        el.style.setProperty('--lyricfit', f.toFixed(2));
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [lyricFitKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ghost replay — practice runs load the stored previous-best traces; every
+  // completed run persists its recorded trace keyed by singer name on unmount.
+  useEffect(() => {
+    if (practice) {
+      ghostRef.current = loadGhostTraces(song.id);
+      setGhostFor(singers.flatMap(s => {
+        const g = ghostRef.current.get(s.name);
+        return g ? [{ name: s.name, score: g.score }] : [];
+      }));
+    }
+    return () => {
+      if (!ghostRecRef.current.size || !scorerRef.current) return;
+      const totals = new Map(scorerRef.current.getLiveScores().map(sc => [sc.playerId, sc.total]));
+      const names = new Map(singers.map(s => [s.playerId, s.name]));
+      saveGhostTraces(song.id, ghostRecRef.current, names, totals);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.id]);
+
   return (
     <div
       className={`stage-sing-root${isDuet ? ' is-duet' : ''}${isHeadToHead ? ' is-versus' : ''}`}
@@ -1705,6 +1783,11 @@ export function StageSingingCanvas({
             >
               <i className="bi bi-arrow-repeat" /> {loopRegion ? 'Looping' : 'Loop phrase'}
             </button>
+            {ghostFor.length > 0 && (
+              <span className="stage-ghost-chip" title="Faint trace on the lanes — your previous best run on this device">
+                <i className="bi bi-ghost" /> {ghostFor.map(g => `${g.name} ${g.score.toLocaleString()}`).join(' · ')}
+              </span>
+            )}
           </div>
         )}
       </header>
@@ -1880,7 +1963,7 @@ export function StageSingingCanvas({
       </div>
 
       {/* Bottom Karaoke Word-by-Word Lyrics Bar */}
-      <footer className={`stage-lyrics-stage${lyricsHidden ? ' finish-lyric-blank' : ''}${activeTwist?.kind === 'golden-rush' ? ' golden-rush' : ''}`}>
+      <footer ref={lyricsStageRef} className={`stage-lyrics-stage${lyricsHidden ? ' finish-lyric-blank' : ''}${activeTwist?.kind === 'golden-rush' ? ' golden-rush' : ''}`}>
         {leadIn && (
           <div className="stage-lyric-leadin" aria-label="Next line starting">
             {[1, 2, 3].map(d => <span key={d} className={`lead-dot${leadIn.lit >= d ? ' lit' : ''}`} />)}

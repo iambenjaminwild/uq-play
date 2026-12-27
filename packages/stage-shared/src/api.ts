@@ -864,6 +864,7 @@ export const api = {
   stageMode: (mode: StageMode, difficulty?: StageDifficulty) =>
     req<StageState>('POST', '/api/stage/mode', { mode, difficulty }),
   stagePhase: (phase: StagePhase) => req<StageState>('POST', '/api/stage/phase', { phase }),
+  stageLastSong: (on: boolean) => req<StageState>('POST', '/api/stage/last-song', { on }),
   stageUqLive: (action: string, body: Record<string, unknown> = {}) =>
     req<{ ok?: boolean; error?: string; first?: boolean; correct?: boolean }>('POST', `/api/stage/uqlive/${action}`, body),
   stageCarousel: (patch: Partial<StageCarouselState>) =>

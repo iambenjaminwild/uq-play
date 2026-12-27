@@ -1,7 +1,7 @@
 /** Phase screens for the stage phone — the big phase ternary extracted from
  *  StagePhone.tsx so the controller bundle lazy-loads it as a separate chunk.
  *  All shared state/actions arrive via the `ctx` bag built in StagePhone. */
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
   mediaUrl,
@@ -17,7 +17,8 @@ import type {
   StageTrackMode,
   StageTwistKind,
 } from './api';
-import { useLiveTel, useMicReading } from './liveTel';
+import { useLiveTel, useMicReading, subscribeMic, getMicReading } from './liveTel';
+import { beatToSec } from './chartUtils';
 import { midiToNoteName } from './stagePitch';
 import type { SelectSong } from './stageSongs';
 import { stageIdSet } from './stageIdentity';
@@ -29,6 +30,7 @@ import {
   REACTIONS,
   SMART_PLAYLISTS,
   AvMedia,
+  micHealth,
 } from './stagePhoneBits';
 import { UQ_CHARACTERS } from './uqCharacters';
 import { CARD_BACKGROUNDS, equippedUnlock } from './stageQuests';
@@ -56,30 +58,82 @@ export function EndSessionButton({ onEnd }: { onEnd: () => void }) {
 }
 import { getSocket } from './useParty';
 
-const LiveLyricCard = memo(function LiveLyricCard() {
+const LiveLyricCard = memo(function LiveLyricCard({ songId }: { songId?: string | null }) {
   const t = useLiveTel(x => x);
-  if (!t?.lyric) return null;
+  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<{ t: number; end: number; text: string; part: 1 | 2 | 'both' }[] | null>(null);
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // Full lyric sheet: fetch the chart once expanded, convert phrases to
+  // second-anchored lines, keep the current line centred while it plays.
+  useEffect(() => { setSheet(null); }, [songId]);
+  useEffect(() => {
+    if (!open || !songId || sheet) return;
+    let alive = true;
+    api.songChart(songId).then(ch => {
+      if (!alive) return;
+      setSheet(ch.phrases.filter(p => p.notes.length).map(ph => {
+        const n0 = ph.notes[0];
+        const nL = ph.notes[ph.notes.length - 1];
+        return {
+          t: beatToSec(n0.start, ch.bpm, ch.gapMs),
+          end: beatToSec(nL.start + nL.duration, ch.bpm, ch.gapMs),
+          text: ph.notes.map(n => n.text).join(''),
+          part: ph.part,
+        };
+      }));
+    }).catch(() => { if (alive) setSheet([]); });
+    return () => { alive = false; };
+  }, [open, songId, sheet]);
+
+  const posS = t?.posS ?? 0;
+  const curIdx = sheet ? sheet.findIndex(l => posS <= l.end) : -1;
+  useEffect(() => {
+    if (open && curIdx >= 0) rowRefs.current[curIdx]?.scrollIntoView({ block: 'center' });
+  }, [open, curIdx]);
+
+  if (!songId && !t?.lyric && !open) return null;
   return (
-    <div className="stage-phone-lyric-card">
-      <div className="muted small">NOW SINGING</div>
-      {t.lyricWords?.length ? (
-        <div className="stage-phone-lyric-line">
-          {t.lyricWords.map((w, i) => {
-            const sung = t.posS > w.e + 0.05;
-            const singing = !sung && t.posS >= w.s - 0.05;
-            return (
-              <span key={i} className={`plw${sung ? ' sung' : singing ? ' singing' : ''}`}>{w.t}</span>
-            );
-          })}
+    <div className={`stage-phone-lyric-card${open ? ' expanded' : ''}`}>
+      <button type="button" className="stage-phone-lyric-hd" disabled={!songId}
+        onClick={() => setOpen(v => !v)} title={open ? 'Back to the current line' : 'Open the full lyric sheet'}>
+        <span className="muted small">NOW SINGING</span>
+        {songId && <i className={`bi ${open ? 'bi-chevron-up' : 'bi-music-note-list'}`} />}
+      </button>
+      {open ? (
+        <div className="stage-lyric-sheet">
+          {!sheet ? <div className="muted small">Loading lyrics…</div>
+            : sheet.length === 0 ? <div className="muted small">No lyric lines in this chart.</div>
+            : sheet.map((l, i) => (
+              <div key={i} ref={el => { rowRefs.current[i] = el; }}
+                className={`stage-sheet-line${i === curIdx ? ' cur' : ''}${l.end < posS ? ' past' : ''}`}>
+                {l.part !== 'both' && <span className="stage-sheet-part">{l.part === 1 ? 'P1' : 'P2'}</span>}
+                {l.text}
+              </div>
+            ))}
         </div>
-      ) : (
-        <strong>{t.lyric}</strong>
-      )}
-      {t.lyricStart != null && t.lyricEnd != null && t.lyricEnd > t.lyricStart && (
-        <div className="stage-phone-lyric-progress">
-          <div style={{ width: `${Math.round(Math.max(0, Math.min(1, (t.posS - t.lyricStart) / (t.lyricEnd - t.lyricStart))) * 100)}%` }} />
-        </div>
-      )}
+      ) : t ? (
+        <>
+          {t.lyricWords?.length ? (
+            <div className="stage-phone-lyric-line">
+              {t.lyricWords.map((w, i) => {
+                const sung = t.posS > w.e + 0.05;
+                const singing = !sung && t.posS >= w.s - 0.05;
+                return (
+                  <span key={i} className={`plw${sung ? ' sung' : singing ? ' singing' : ''}`}>{w.t}</span>
+                );
+              })}
+            </div>
+          ) : (
+            <strong>{t.lyric || 'Instrumental…'}</strong>
+          )}
+          {t.lyricStart != null && t.lyricEnd != null && t.lyricEnd > t.lyricStart && (
+            <div className="stage-phone-lyric-progress">
+              <div style={{ width: `${Math.round(Math.max(0, Math.min(1, (t.posS - t.lyricStart) / (t.lyricEnd - t.lyricStart))) * 100)}%` }} />
+            </div>
+          )}
+        </>
+      ) : null}
     </div>
   );
 });
@@ -224,8 +278,36 @@ const MicMeterRow = memo(function MicMeterRow({ onStop }: { onStop: () => void }
       <div className="stage-mic-bar"><div style={{ width: `${Math.min(100, Math.round(rms * 420))}%` }} /></div>
       <strong>{midiToNoteName(midi)}</strong>
       <button type="button" className="btn small" onClick={onStop}>Stop</button>
+      <MicHealth />
     </div>
   );
+});
+
+/* Rolling ~2 s window of mic readings → quiet / clipping / feedback hints.
+ *  Subscribes imperatively so the 60 Hz stream never re-renders — state is
+ *  re-evaluated at 4 Hz off the buffered window. */
+const MicHealth = memo(function MicHealth({ muted }: { muted?: boolean }) {
+  const bufRef = useRef<{ rms: number; midi: number | null }[]>([]);
+  const [health, setHealth] = useState<ReturnType<typeof micHealth>>(null);
+  useEffect(() => {
+    if (muted) { bufRef.current = []; setHealth(null); return; }
+    const buf = bufRef.current;
+    buf.length = 0;
+    const off = subscribeMic(() => {
+      const r = getMicReading();
+      buf.push({ rms: r.rms, midi: r.midi });
+      if (buf.length > 120) buf.shift();
+    });
+    const tick = window.setInterval(() => setHealth(micHealth(buf)), 250);
+    return () => { off(); window.clearInterval(tick); buf.length = 0; };
+  }, [muted]);
+  if (!health) return null;
+  const text = health === 'feedback'
+    ? 'Feedback? Move the phone away from the TV.'
+    : health === 'clipping'
+      ? 'Clipping — back off the mic or lower Boost.'
+      : "Can't hear you — get closer or raise Boost.";
+  return <div className={`stage-mic-health ${health}`}>{text}</div>;
 });
 
 const VoxMicLevel = memo(function VoxMicLevel({ muted }: { muted: boolean }) {
@@ -638,6 +720,11 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
   } = ctx;
   return (
     <>
+      {joined && stage?.intermission && (
+        <div className="stage-phone-intermission" role="status">
+          <i className="bi bi-cup-hot-fill" /> Intermission — back in ~{Math.max(1, Math.ceil((stage.intermission.endsAt - Date.now()) / 60000))} min
+        </div>
+      )}
       {!joined || !me ? (
         // Relay flow: seat claim is automatic — while it runs (or once it's
         // been attempted and the seat just isn't in the snapshot yet) show a
@@ -942,6 +1029,16 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               <span className="muted small">Room {code || stage.code} · tap avatar to edit</span>
             </div>
             <span className="stage-me-actions">
+              {isVip && (
+                <button
+                  type="button"
+                  className={`stage-hdr-btn${stage.lastSongTonight ? ' active' : ''}`}
+                  title="Flag the next sung song as the night's finale — results sweep into the awards"
+                  onClick={() => void api.stageLastSong(!stage.lastSongTonight)}
+                >
+                  <i className="bi bi-moon-stars-fill" />
+                </button>
+              )}
               {isVip && <EndSessionButton onEnd={() => { void api.stageCloseTv(); setJoined(false); }} />}
               <button
                 type="button"
@@ -1265,7 +1362,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               </div>
             )}
             <div className="stage-phone-vote-cards">
-              {MODE_OPTIONS.map(m => {
+              {MODE_OPTIONS.filter(m => !(stage.settings.disabledModes ?? []).includes(m.id)).map(m => {
                 const picked = mv ? myVote === m.id : stage.mode === m.id;
                 const canTap = !!mv || isVip;
                 return (
@@ -2352,6 +2449,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
           {amSingingWithPhone && (
             <div className="stage-vox-controls">
               <VoxMicLevel muted={micMuted} />
+              <MicHealth muted={micMuted || !micStreaming} />
               <PitchGuide muted={micMuted} />
 
               <div className="actions" style={{ justifyContent: 'center', margin: '10px 0 0', flexWrap: 'wrap' }}>
@@ -2400,7 +2498,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
             </div>
           )}
 
-          <LiveLyricCard />
+          <LiveLyricCard songId={stage.playingSongId} />
           <LiveScores />
 
           {/* Audience Emoji Reactions */}
@@ -2569,6 +2667,28 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                     );
                   })}
                 </div>
+              </div>
+            );
+          })()}
+
+          {/* Audience skip vote — majority of non-singing players (min 2) skips the song */}
+          {!amSinging && stage.phase === 'singing' && (() => {
+            const votes = Object.keys(stage.skipVotes ?? {}).length;
+            const need = stage.skipVotesNeed ?? 2;
+            const mine = !!(stage.skipVotes ?? {})[me.id];
+            return (
+              <div className="settings-card stage-twist-card">
+                <h4 className="settings-card-title">⏭️ Not feeling this one?</h4>
+                <button
+                  type="button"
+                  className={`stage-twist-btn${mine ? ' picked' : ''}`}
+                  disabled={mine}
+                  onClick={() => getSocket().emit('stage:skip-vote', { voterId: me.id })}
+                >
+                  <span>⏭️</span>
+                  <strong>{mine ? 'Vote counted!' : 'Vote to skip'}</strong>
+                  <small>{votes}/{need} needed</small>
+                </button>
               </div>
             );
           })()}
@@ -2753,6 +2873,9 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               <div className="stage-eyebrow">RESULTS</div>
               <h3 style={{ margin: '4px 0 2px' }}>{stage.results.title}</h3>
               <p className="muted small" style={{ margin: '0 0 12px' }}>{stage.results.artist}</p>
+              {!!stage.results.finalSong && (
+                <div className="stage-phone-match-pill" style={{ marginBottom: 10 }}>🌙 Final song of the night!</div>
+              )}
               {stage.results.recordBroken && (
                 <div className="stage-phone-match-pill win" style={{ marginBottom: 10 }}>
                   🎉 NEW ALL-TIME STAGE RECORD!

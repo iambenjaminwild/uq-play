@@ -211,6 +211,8 @@ export interface StageSettings {
   /** Family mode — composes safeMode + censor beep + instrumental mix;
    *  guarded settings can't be weakened until it's PIN-unlocked */
   familyMode?: boolean;
+  /** Feature flags — disabled modes vanish from mode-select; /api/stage/mode 409s */
+  disabledModes?: StageMode[];
 }
 
 export interface StageModeVote {
@@ -331,6 +333,8 @@ export interface StageResults {
   recordBroken?: boolean;
   previousRecord?: StageSongRecordHint | null;
   prediction?: StagePredictionResult | null;
+  /** Flagged final song of the night — TV sweeps into the awards */
+  finalSong?: boolean;
 }
 
 export interface StageCarouselState {
@@ -452,6 +456,14 @@ export interface StageState {
   practice?: boolean;  uqLive: UqLiveState | null;
   /** Resolved vocal mix for the current song */
   trackMode?: StageTrackMode;
+  /** Host-called intermission — every screen shows "back in N min" until endsAt */
+  intermission?: { endsAt: number } | null;
+  /** VIP flagged the next sung song as the night's finale */
+  lastSongTonight?: boolean;
+  /** Audience skip votes for the current song, keyed by voter id */
+  skipVotes?: Record<string, true>;
+  /** Votes required to force a skip (majority of non-singers, min 2) */
+  skipVotesNeed?: number;
 }
 export type UqLiveScene = 'intro' | 'podiums' | 'wheel' | 'pick-song' | 'challenge' | 'finale-vote' | 'finale-sing' | 'finale-reveal' | 'champion' | 'ended';
 export type UqLiveJackpotLevel = 'easy' | 'medium' | 'hard' | 'impossible';
