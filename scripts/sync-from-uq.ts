@@ -166,6 +166,28 @@ applyPatchScreens('vote-thumb', `<img src={mediaUrl(opt.songId, 'cover')} alt=""
   `<CoverImg songId={opt.songId} className="stage-phone-vote-thumb" />`);
 writeFileSync(ssc, ssSrc);
 
+// 2b. uq's chartUtils delegates parsing to the uq-core WASM when ?core=wasm is
+//     set — the worker bundle ships no wasm and uqCore.ts isn't synced, so
+//     strip the import + delegate (TS parse stays the only path here).
+const cu = join(DST, 'chartUtils.ts');
+let cuSrc = readFileSync(cu, 'utf8');
+const applyPatchCu = (name: string, anchor: string, replacement: string) => {
+  if (cuSrc.indexOf(anchor) !== cuSrc.lastIndexOf(anchor)) {
+    throw new Error(`sync patch "${name}": anchor is ambiguous — tighten it`);
+  }
+  if (!cuSrc.includes(anchor)) {
+    throw new Error(`sync patch "${name}": anchor not found — uq's chartUtils moved, update sync-from-uq.ts`);
+  }
+  cuSrc = cuSrc.replace(anchor, replacement);
+  console.log(`  ✓ patch ${name} (chartUtils)`);
+};
+applyPatchCu('wasm-import', `import { parseUltWasm } from './uqCore';\n`, '');
+applyPatchCu('wasm-delegate', `  // ?core=wasm — the Rust uq-core port when loaded (uqCore.ts).
+  const w = parseUltWasm(txt, durationS);
+  if (w) return w;
+`, '');
+writeFileSync(cu, cuSrc);
+
 // 3. Cookie consent: the avatar image cache is optional storage — only
 //    persisted under "accept all". Rewire every uq-stage-avatar-url write to
 //    saveOptional so revoking consent actually stops the writes.
