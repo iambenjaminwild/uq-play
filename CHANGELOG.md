@@ -2,6 +2,24 @@
 
 Generated from commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.23 — 2026-12-28
+
+- chore: bump version to 0.3.23 (#129)
+- Sync uq v0.16.0 (#128)
+- chore: bump version to 0.3.22 (#126)
+
+## v0.3.22 — 2026-12-28
+
+- Sync uq v0.13.0 (#125)
+
+## v0.3.21 — 2026-12-28
+
+- chore: bump version to 0.3.21 (#122)
+- Sync uq v0.12.0 (#121)
+- Sync uq v0.11.0 (#120)
+- fix(relay): echo host __ping probes as __pong (#119)
+- CHANGELOG for v0.3.20 (#118)
+
 ## v0.3.20 — 2026-12-27
 
 - chore: bump version to 0.3.20 (#117)
