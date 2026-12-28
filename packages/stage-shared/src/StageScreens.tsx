@@ -1500,6 +1500,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
               const hlOpts = stage?.settings.modeOptions?.hitlist;
               const teamMode = hlOpts?.teamMode ?? 'teams';
               const picks = lobby.hitlistPicks ?? {};
+              const teamNames = lobby.hitlistNames ?? {};
               const cols = stage?.collections ?? [];
               const activeCol = cols.find(c => c.id === stage?.carousel.collection) ?? cols[0];
               const tooSmall = (activeCol?.songIds.length ?? 0) < 12;
@@ -1524,23 +1525,59 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                     )}
                     {tooSmall && <span className="stage-hl-warn">needs 12+ songs</span>}
                   </div>
+                  <div className="stage-hl-col">
+                    <span className="muted small">Teams</span>
+                    {isVip ? (
+                      <div className="stage-hl-modes">
+                        {([['solo', 'Everyone solo'], ['pairs', 'Pairs'], ['teams', 'Pick sides']] as const).map(([m, label]) => (
+                          <button
+                            key={m}
+                            type="button"
+                            className={`stage-chip${teamMode === m ? ' active' : ''}`}
+                            onClick={() => void api.stageSettings({ modeOptions: { hitlist: { teamMode: m } } })}
+                          >{label}</button>
+                        ))}
+                      </div>
+                    ) : (
+                      <strong>{teamMode === 'solo' ? 'Everyone solo' : teamMode === 'pairs' ? 'Pairs' : 'Pick sides'}</strong>
+                    )}
+                  </div>
                   {teamMode === 'teams' && (
                     <div className="stage-hl-teams">
                       {HITLIST_TEAMS.map(t => {
                         const mine = picks[me.id] === t.id;
                         const count = Object.values(picks).filter(x => x === t.id).length;
+                        const members = players.filter(p => picks[p.id] === t.id).map(p => p.name);
                         return (
-                          <button
+                          <div
                             key={t.id}
-                            type="button"
                             className={`stage-hl-team${mine ? ' in' : ''}`}
                             style={{ '--tcol': t.color } as React.CSSProperties}
-                            onClick={() => void api.stageHitListTeam(me.id, mine ? null : t.id)}
                           >
-                            <strong>{t.name}</strong>
-                            <span className="muted small">{count || 'No'} player{count === 1 ? '' : 's'}</span>
-                            {mine && <i className="bi bi-check-circle-fill" />}
-                          </button>
+                            <button
+                              type="button"
+                              className="stage-hl-team-pick"
+                              onClick={() => void api.stageHitListTeam(me.id, mine ? null : t.id)}
+                            >
+                              <strong>{teamNames[t.id] ?? t.name}</strong>
+                              <span className="muted small">{members.length ? members.join(' · ') : `${count || 'No'} player${count === 1 ? '' : 's'}`}</span>
+                              {mine && <i className="bi bi-check-circle-fill" />}
+                            </button>
+                            {(mine || isVip) && (
+                              <input
+                                className="stage-hl-team-name"
+                                defaultValue={teamNames[t.id] ?? ''}
+                                placeholder="Team name…"
+                                maxLength={28}
+                                aria-label={`Name ${t.name}`}
+                                onBlur={e => {
+                                  const v = e.target.value.trim();
+                                  if (v !== (teamNames[t.id] ?? '')) void api.stageHitListName(me.id, t.id, v || null);
+                                }}
+                                onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                              />
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -1986,6 +2023,9 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
         };
         const myTeam = hl.teams.find(t => t.playerIds.includes(me.id)) ?? null;
         const myAns = myTeam ? r.answers[myTeam.id] : undefined;
+        const crowdAns = !myTeam ? r.crowdGuesses?.[me.id] : undefined;
+        const crowdGuesses = Object.values(r.crowdGuesses ?? {});
+        const crowdHits = crowdGuesses.filter(g => g.song).length;
         const isBuzz = r.kind === 'buzzer' || r.kind === 'intros';
         const lockUntil = myTeam ? (r.lockouts[myTeam.id] ?? 0) : 0;
         const lockedOut = lockUntil > voteNowMs;
@@ -1994,6 +2034,11 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
         const secsLeft = Math.max(0, Math.ceil(((r.buzzEndsAt ?? r.endsAt ?? 0) - voteNowMs) / 1000));
         const sortedTeams = [...hl.teams].sort((a, b) => b.score - a.score);
         const myRank = myTeam ? sortedTeams.findIndex(t => t.id === myTeam.id) + 1 : 0;
+        const duelTeam = r.duelTurn ? hl.teams.find(t => t.id === r.duelTurn) ?? null : null;
+        const myTurn = !r.duelTurn || myTeam?.id === r.duelTurn;
+        const sendTyping = myTeam
+          ? (song: string, artist: string) => void api.stageHitListTyping(me.id, song, artist)
+          : undefined;
         const colIds = (() => {
           const col = stage.collections?.find(c => c.id === hl.collectionId);
           return col ? new Set(col.songIds) : null;
@@ -2016,6 +2061,9 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   {myRank === 1 ? '👑 YOUR TEAM WON!' : myTeam ? `#${myRank} — ${myTeam.name}` : 'Final Standings'}
                 </h2>
                 {myTeam && <p className="muted">Final score: {myTeam.score.toLocaleString()} pts</p>}
+                {!myTeam && hl.crowd && hl.crowd.plays > 0 && (
+                  <p className="muted">👥 The crowd called {hl.crowd.hits} of {hl.crowd.plays} guesses</p>
+                )}
                 <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
                   {sortedTeams.map((t, i) => (
                     <div key={t.id} className="stage-mg-lobby-seat in" style={{ borderLeft: `4px solid ${t.color}` }}>
@@ -2046,7 +2094,7 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                 {myRank > 0 && <span className="muted small"> · #{myRank}</span>}
               </div>
             )}
-            {!myTeam && <p className="muted small" style={{ textAlign: 'center' }}>You&apos;re in the audience — watch the TV!</p>}
+            {!myTeam && <p className="muted small" style={{ textAlign: 'center' }}>Playing along with the crowd — no points, just glory!</p>}
 
             {r.revealed ? (
               <div className="settings-card" style={{ textAlign: 'center' }}>
@@ -2060,11 +2108,31 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   </p>
                 )}
                 {!myAns && myTeam && <p className="muted">Your team didn&apos;t answer</p>}
+                {crowdAns && (
+                  <p>
+                    {crowdAns.song || crowdAns.artist ? '🎉 You called it!' : 'Not this time!'}
+                    {crowdAns.song ? ' 🎵' : ''}{crowdAns.artist ? ' 🎤' : ''}
+                  </p>
+                )}
+                {crowdGuesses.length > 0 && (
+                  <p className="muted small">👥 The crowd: {crowdHits} of {crowdGuesses.length} called the song</p>
+                )}
+              </div>
+            ) : !myTeam ? (
+              <div className="settings-card">
+                <div className="stage-eyebrow" style={{ textAlign: 'center' }}>
+                  {crowdAns ? '✓ GUESS IN' : `👥 PLAY ALONG — TYPE THE SONG + ARTIST · ${secsLeft}s`}
+                </div>
+                {crowdAns ? (
+                  <p style={{ textAlign: 'center' }}>“{crowdAns.songGuess ?? '—'}” / “{crowdAns.artistGuess ?? '—'}”</p>
+                ) : (
+                  <HitListPad songs={colSongs} deadline={r.endsAt} onSubmit={submitAnswer} />
+                )}
               </div>
             ) : iHoldBuzz ? (
               <div className="settings-card">
                 <div className="stage-eyebrow" style={{ textAlign: 'center' }}>🔔 YOUR BUZZ — {secsLeft}s!</div>
-                <HitListPad songs={colSongs} deadline={r.buzzEndsAt} onSubmit={submitAnswer} />
+                <HitListPad songs={colSongs} deadline={r.buzzEndsAt} onSubmit={submitAnswer} onType={sendTyping} />
               </div>
             ) : isBuzz ? (
               <>
@@ -2083,10 +2151,21 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   {holdTeam ? `${holdTeam.name} is answering…` : `Clip rolling — ${secsLeft}s`}
                 </p>
               </>
+            ) : duelTeam && !myTurn ? (
+              <div className="settings-card" style={{ textAlign: 'center' }}>
+                <div className="stage-eyebrow">HEAD-TO-HEAD</div>
+                <h3 style={{ margin: '6px 0' }}>
+                  <span className="stage-hl-myteam-dot" style={{ background: duelTeam.color, display: 'inline-block', width: 10, height: 10, borderRadius: 10, marginRight: 6 }} />
+                  {duelTeam.name} {myAns ? 'missed it — ' : ''}is on the clock…
+                </h3>
+                <p className="muted small">
+                  {myAns ? 'If they miss or skip, it comes to you!' : 'Get ready — a miss or a skip hands it to your team!'}
+                </p>
+              </div>
             ) : (
               <div className="settings-card">
                 <div className="stage-eyebrow" style={{ textAlign: 'center' }}>
-                  {myAns ? '✓ ANSWER LOCKED' : `TYPE THE SONG + ARTIST — ${secsLeft}s`}
+                  {myAns ? '✓ ANSWER LOCKED' : duelTeam ? `HEAD-TO-HEAD — YOUR TURN · ${secsLeft}s` : `TYPE THE SONG + ARTIST — ${secsLeft}s`}
                 </div>
                 {myAns ? (
                   <p style={{ textAlign: 'center' }}>
@@ -2094,10 +2173,10 @@ export default function PhoneScreens({ ctx }: { ctx: PhoneCtx }) {
                   </p>
                 ) : (
                   <>
-                    <HitListPad songs={colSongs} deadline={r.endsAt} onSubmit={submitAnswer} />
+                    <HitListPad songs={colSongs} deadline={r.endsAt} onSubmit={submitAnswer} onType={sendTyping} />
                     {r.kind === 'chart' && myTeam && myTeam.skips > 0 && (
                       <button type="button" className="btn small" style={{ width: '100%' }} onClick={() => void api.stageHitListSkip(me.id)}>
-                        <i className="bi bi-skip-forward-fill" /> Skip this one (1 per game)
+                        <i className="bi bi-skip-forward-fill" /> {duelTeam ? 'Pass it over (1 per game)' : 'Skip this one (1 per game)'}
                       </button>
                     )}
                   </>
@@ -3420,16 +3499,22 @@ function SpotleGuess({ songs, onGuess }: { songs: Song[]; onGuess: (guess: strin
 }
 
 /** The Hit List — typed song + artist answer pad with collection suggestions. */
-function HitListPad({ songs, deadline, onSubmit }: {
+function HitListPad({ songs, deadline, onSubmit, onType }: {
   songs: { title: string; artist: string }[];
   deadline?: number | null;
   onSubmit: (song: string, artist: string) => void;
+  onType?: (song: string, artist: string) => void;
 }) {
   const [song, setSong] = useState('');
   const [artist, setArtist] = useState('');
   const titles = useMemo(() => [...new Set(songs.map(s => s.title.trim()).filter(Boolean))].sort(), [songs]);
   const artists = useMemo(() => [...new Set(songs.map(s => s.artist.trim()).filter(Boolean))].sort(), [songs]);
   const left = deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : null;
+  useEffect(() => {
+    if (!onType || (!song.trim() && !artist.trim())) return;
+    const t = window.setTimeout(() => onType(song.trim(), artist.trim()), 220);
+    return () => window.clearTimeout(t);
+  }, [song, artist, onType]);
   return (
     <form
       className="stage-hl-pad"
@@ -3446,7 +3531,6 @@ function HitListPad({ songs, deadline, onSubmit }: {
         autoComplete="off"
         autoCapitalize="words"
         list="stage-hl-titles"
-        autoFocus
       />
       <datalist id="stage-hl-titles">
         {titles.map(t => <option key={t} value={t} />)}
@@ -3463,7 +3547,7 @@ function HitListPad({ songs, deadline, onSubmit }: {
       <datalist id="stage-hl-artists">
         {artists.map(a => <option key={a} value={a} />)}
       </datalist>
-      <button type="submit" className="stage-big-btn" disabled={!song.trim() && !artist.trim()}>
+      <button type="submit" className="stage-big-btn gold" disabled={!song.trim() && !artist.trim()}>
         <i className="bi bi-lock-fill" /> Lock it in{left != null ? ` (${left}s)` : ''}
       </button>
     </form>
