@@ -5706,6 +5706,7 @@ color: var(--st-text); background: var(--st-card);
 color: #260a3d;
 }
 
+.stage-phone .stage-light .stage-hl-team-name,
 .stage-phone-root .stage-hl-team-name {
 background:#fff;
   color:#260a3d;
