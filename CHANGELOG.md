@@ -1,83 +1,91 @@
 # Changelog
 
-Generated from commit history by `scripts/changelog.mjs` (release workflow).
+Generated from release notes + commit history by `scripts/changelog.mjs` (release workflow).
+
+## v0.3.23 — 2026-12-28
+
+- Sync uq v0.16.0 — Hit List on phones: Sing It Back bonus round (hear a section, sing it back karaoke-style, TV scores pitch vs chart notes up to 600 pts), kind accents and proportional score bars, crowd tally, reveal quips, worst-line ribbons and tips; Tony now calls duel steals and buzzer lockouts; in-app roadmap removed (website-only now)
+- Stage JS lazy-chunk budget raised 68 → 69 KB gz for the synced sing-back scorer + karaoke replay
+
+## v0.3.22 — 2026-12-28
+
+- Sync uq v0.13.0 — Studio epic on the host side (publish/render queue, per-page workspaces, video clip editor) plus stage phone parity updates
+- Sync patch: strip the uqCore WASM delegate from chartUtils — uq parses charts through WASM behind ?core=wasm, but the worker bundle ships no wasm so the TS parser stays the only path
+
+## v0.3.21 — 2026-12-28
+
+- Sync uq v0.12.0 — stage phone sources from the v0.12.0 host
+- Sync uq v0.11.0 — hitlist naming + typed request-path bindings
+- Relay fix: phones now echo host `__ping` probes as `__pong` — per-player RTT is real instead of falling back to the relay estimate, which fixes mic latency calibration for pitch timestamps
 
 ## v0.3.20 — 2026-12-27
 
-- chore: bump version to 0.3.20 (#117)
 - Sync uq v0.10.0 (#116)
-- CHANGELOG for v0.3.19 (#115)
 
 ## v0.3.19 — 2026-12-27
 
-- chore: bump version to 0.3.19 (#114)
 - Sync uq v0.9.2 (#113)
-- CHANGELOG for v0.3.18 (#112)
 
 ## v0.3.18 — 2026-12-27
 
-- chore: bump version to 0.3.18 (#111)
-- Sync uq v0.9.1 (#110)
-- CHANGELOG for v0.3.17 (#109)
+- Stage wire-contract: hostRestartedAt for host-restart restore
+- Phone: "host restarted — your seat was saved" on the seat-saved banner
+- Singing canvas gap-hold: short pitch transport gaps no longer erase held notes
+- Stage CSS token sync
 
 ## v0.3.17 — 2026-12-27
 
-- chore: bump version to 0.3.17 (#108)
-- Sync uq v0.9.0 (#107)
-- chore: release notes pipeline — annotated tags feed What's New + releases (#104)
-- CHANGELOG for v0.3.16 (#102)
-- chore: bump version to 0.3.16 (#101)
-- Sync uq v0.7.6 — extract the stage contract to a single synced source (#100)
-- CHANGELOG for v0.3.15 (#95)
+- Sync uq v0.9.0 — stage-shared picks up the party batch: intermission + finale ritual, per-mode feature flags, audience skip votes, room score, challenge of the week, mic input-health hints, ghost replay in practice, expandable lyric sheet
+- Sync fix: stageGhost module added to the verbatim list; stageLastSong binding ported to the manual api surface
 
 ## v0.3.16 — 2026-12-26
 
-- chore: bump version to 0.3.16 (#101)
-- Sync uq v0.7.6 — extract the stage contract to a single synced source (#100)
-- CHANGELOG for v0.3.15 (#95)
-- chore: bump version to 0.3.15 (#94)
-- Sync uq v0.7.5 (#93)
-- relay: carry stage caps contract + host PIN through the room (#92)
-- CHANGELOG for v0.3.14 (#91)
+- Stage contract is a single synced source — protocol types, caps and song/track mix consumed from uq's stage-shared package instead of copied fragments
+
+## v0.3.15 — 2026-12-26
+
+- Relay carries the stage caps contract + host PIN through the room
+- Stage settings sheet + room players popup (synced from uq v0.7.5)
 
 ## v0.3.14 — 2026-12-26
 
 - Sync uq v0.7.4 (#90)
-- chore: bump version to 0.3.14 (#89)
 - stage: settings sheet + room players popup (uq sync) (#88)
-- CHANGELOG for v0.3.13 (#87)
 
 ## v0.3.13 — 2026-12-25
 
-- chore: bump version to 0.3.13 (#86)
-- Sync uq v0.7.2 (#85)
-- CHANGELOG for v0.3.12 (#84)
+- Stage TV elements stay reachable on resize and Large/Huge text scale
+- Phone mic drops self-heal (~1s) with an on-phone warning toast
+- iOS 'interrupted' AudioContext handled; TV signal-lost grace 2.5s
 
 ## v0.3.12 — 2026-12-25
 
-- chore: bump version to 0.3.12 (#83)
-- Sync uq v0.7.1 (#82)
-- CHANGELOG for v0.3.11 (#81)
+- Trivia screen follows TV light/dark theme
+- Auto-advance after each reveal (~9s countdown on the TV)
+- Game settings gear in the mini-game ready lobby
+- UQ STAGE wordmark + light-context color fixes
 
 ## v0.3.11 — 2026-12-25
 
-- chore: bump version to 0.3.11 (#80)
 - Sync uq v0.7.0 (#79)
-- CHANGELOG for v0.3.10 (#78)
 
 ## v0.3.10 — 2026-12-24
 
-- chore: bump version to 0.3.10 (#77)
-- Sync uq v0.6.9 (#76)
+- **Mid-song jump-in** — late joiners can start singing mid-round ("Jump in — sing this song too!")
+- **Queue management** — remove songs; pick singer + duet/1v1 partner when queueing
+- **Player management** — room roster on the controller: rename, kick, move roles, add TV-mic players
+- **"Everyone" launch format** — all mic'd players sing together (up to 4)
+- **Mic fixes** — same-name USB mics disambiguated, instant pause/resume, mic revive on control events, USB mic picker on the phone
+- **Join/ready clarity** — step labels, "I'm Ready to Sing!", players-ready count, room-code validation
+- Room code shown on the TV during songs; light-theme button fixes
 
 ## v0.3.9 — 2026-12-24
 
-- sync uq @fccfc7c — song-select fixes + compact launch bar (v0.6.5) (#73)
-- sync uq @0015cbb — iOS search-zoom fix + chart BPM disambiguation (#72)
+- Sync uq @0015cbb — iOS search-zoom fix + BPM disambiguation by @iambenjaminwild in https://github.com/iambenjaminwild/uq-play/pull/72
+- sync uq @fccfc7c — song-select fixes + compact launch bar (v0.6.5) by @iambenjaminwild in https://github.com/iambenjaminwild/uq-play/pull/73
 
 ## v0.3.8 — 2026-12-24
 
-- chore: bump version to 0.3.8 (#70)
 - fix(stage): phone song select — covers over relay, smart playlists, sync uq (#69)
 - help: add reconnecting/mic-drops/name rules + host restart/songs/TV-lag topics; favicon.ico (#68)
 - demo: recover from stale chunks — reload once when imports 404 (#66)
@@ -87,13 +95,11 @@ Generated from commit history by `scripts/changelog.mjs` (release workflow).
 - stage: demo identity isolation + quest sheet icons/light theming (uq@f2a5fa3) (#61)
 - Menu: drop Forget me item + PRIVACY section, keep Privacy in main list (#60)
 - UI fixes: declutter menu, shadcn-style help tabs/accordion, compact actions (#59)
-- CHANGELOG for v0.3.7 (#58)
 
 ## v0.3.7 — 2026-12-23
 
 - Ops, help overhaul, forget-me, demo Tony, real-host e2e (#56)
 - Sync uq c0aabd9 — phone perf, cheer fallbacks, StagePhone split (#55)
-- CHANGELOG for v0.3.6 (#54)
 
 ## v0.3.6 — 2026-12-23
 
@@ -153,22 +159,3 @@ Generated from commit history by `scripts/changelog.mjs` (release workflow).
 - hardening: CSP on assets, positive-path rate limits, version on /api/health, drift-guard + deploy CI, CSS pruning, dependabot
 - PWA install + 'you're up' queue alerts
 - sync: carry cookie-consent avatar gating as StagePhone patches
-- cookie banner: use surface-2 so it's visible in light mode
-- controller: cookie consent banner + settings, footer version, drop old UQ logo
-- Bug sweep: host rate bucket, req-id rejection, auto-kick + fatal guards
-- stage.css: bigger add-to-queue + icon (synced from uq styles)
-- Phone parity fixes: icon font, carousel sync, auto-kick, keyframes scoping
-- protocol: allow 'host-offline' error code (sent when host socket is temporarily down)
-- fix: phones dying on host blips + relay socket flap guards
-- join + relay polish: code shake, reconnect overlay, faster load
-- fix: room-code entry blocked on the last letter
-- PR4: unit tests, Playwright smoke, stage-emulator fake host
-- PR3: port the real StagePhone controller onto the relay
-- PR2: RelaySocket shim + typed req paths + REQ-PATHS.md
-- PR1: join screen + name field with live room preview
-- Replace emoji with Bootstrap Icons; 4-char codes; room-bound tokens
-- Rebrand to UQ STAGE + light-first visual refresh + custom domain
-- Add controller app shell (join page + mic test)
-- Add docs and CI
-- Add Room Durable Object relay, host auth, and tests
-- Scaffold + versioned wire protocol

@@ -1,57 +1,31 @@
-/** Writes apps/controller/src/generated/whatsnew.ts — commit subjects grouped
- *  by release tag — so the menu's "What's new" page can show real release
- *  notes. Regenerated at build time; falls back to recent history when the
- *  checkout has no tags (shallow CI clones). */
-import { execSync } from 'node:child_process';
+/** Writes apps/controller/src/generated/whatsnew.ts from the committed
+ *  CHANGELOG.md — the durable release-notes source. CI deploys run in
+ *  shallow clones without tags, so git-based generation fell back to a
+ *  bare 'dev' section; the committed file works everywhere and shows the
+ *  full release history. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const changelog = path.join(root, 'CHANGELOG.md');
 const out = path.join(root, 'apps/controller/src/generated/whatsnew.ts');
 
-const git = (args) => {
-  try { return execSync(`git ${args}`, { cwd: root }).toString().trim(); }
-  catch { return ''; }
-};
-
-// drop noise: version bumps, merge PRs, dependabot, one-word chore messages
-const keep = (s) =>
-  !/^(merge\b|bump|wip\b|fixup|squash|v\d+\.\d+|build\(deps)/i.test(s) && s.length > 8;
-
-const MAX_VERSIONS = 3;
-const MAX_PER_VERSION = 15;
-
-/** Release notes for a tag: prefer the annotated tag body's bullet list —
- *  real release notes written at tag time (`git tag -a v… -m … -m "- item"`).
- *  Falls back to filtered commit subjects for lightweight tags. */
-const tagNotes = (tag) => {
-  const body = git(`for-each-ref refs/tags/${tag} --format='%(contents)'`);
-  const lines = body.split('\n')
-    .map(l => l.trim())
-    .filter(l => /^[-*•]\s+/.test(l))
-    .map(l => l.replace(/^[-*•]\s+/, '').trim())
-    .filter(keep);
-  return lines.slice(0, MAX_PER_VERSION);
-};
-
-let releases = [];
-const tags = git(`tag --list 'v*' --sort=-creatordate`).split('\n').filter(Boolean);
-for (let i = 0; i < Math.min(tags.length, MAX_VERSIONS); i++) {
-  // first section = the build you're running: last-but-one tag..HEAD so
-  // commits merged after the latest tag still show up
-  const range = i === 0
-    ? (tags[1] ? `${tags[1]}..HEAD` : 'HEAD~20..HEAD')
-    : (tags[i + 1] ? `${tags[i + 1]}..${tags[i]}` : `${tags[i]}~20..${tags[i]}`);
-  const commits = tagNotes(tags[i]).length ? tagNotes(tags[i])
-    : git(`log ${range} --format=%s --no-merges`)
-      .split('\n').filter(keep).slice(0, MAX_PER_VERSION);
-  if (commits.length) releases.push({ version: tags[i], commits });
+const releases = [];
+if (fs.existsSync(changelog)) {
+  let cur = null;
+  for (const line of fs.readFileSync(changelog, 'utf8').split('\n')) {
+    const head = line.match(/^##\s+(.+?)(?:\s+—\s+.+)?$/);
+    if (head) {
+      if (cur?.commits.length) releases.push(cur);
+      cur = { version: head[1].trim(), commits: [] };
+    } else if (cur && /^[-*•]\s+/.test(line.trim())) {
+      cur.commits.push(line.trim().replace(/^[-*•]\s+/, ''));
+    }
+  }
+  if (cur?.commits.length) releases.push(cur);
 }
-if (!releases.length) {
-  const commits = git(`log -15 --format=%s --no-merges`).split('\n').filter(keep);
-  releases = commits.length ? [{ version: 'dev', commits }] : [{ version: 'dev', commits: ['Initial build'] }];
-}
+if (!releases.length) releases.push({ version: 'dev', commits: ['Initial build'] });
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out,
