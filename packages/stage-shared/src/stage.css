@@ -3049,6 +3049,13 @@ display: flex;
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.stage-phone .artist-own {
+display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
 .stage-phone .store-subtabs {
 display: flex;
   flex-wrap: wrap;
@@ -3765,7 +3772,7 @@ background: rgba(14, 116, 144, 0.35); border-color: rgba(125, 211, 252, 0.6);
   --bg3: #1c2029;
   --border: #2a2f3d;
   --text: #e8eaf0;
-  --muted: #b4bacb;
+  --muted: #c0c7d8;
   color-scheme: dark;
 }
 
@@ -7106,6 +7113,64 @@ text-align: center; font-weight: 800; font-size: 1rem; padding: 12px 16px;
 
 .stage-phone .stage-hl-singbonus-sm {
 display: block; font-style: normal; font-weight: 800; color: #4ade80; margin-top: 4px;
+}
+
+.stage-phone .store-signin {
+display: flex; flex-direction: column; gap: 10px; margin-top: 12px;
+}
+
+.stage-phone .store-signin input {
+padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text);
+}
+
+.stage-phone .store-signin input:focus {
+outline: none; border-color: var(--accent);
+}
+
+.stage-phone .store-badge {
+font-size: 0.6875rem; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+  background: var(--bg3); border: 1px solid var(--border); color: var(--muted);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+
+.stage-phone .store-badge.star {
+color: var(--gold-text); border-color: color-mix(in srgb, var(--gold-text) 33%, transparent);
+}
+
+.stage-phone .store-badge.golden {
+color: var(--gold-text); border-color: color-mix(in srgb, var(--gold-text) 33%, transparent);
+}
+
+.stage-phone .store-badge.count {
+color: var(--text);
+}
+
+.stage-phone .badge.owned {
+color: var(--good); border-color: #22c55e55; display: inline-flex; align-items: center; gap: 4px; align-self: center;
+}
+
+.stage-phone .chart-card:focus-visible {
+outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+.stage-phone .chart-card .btn.small {
+margin-top: 6px;
+}
+
+.stage-phone .store-add {
+position: relative; margin-left: auto;
+}
+
+.stage-phone .artist-actions {
+display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+}
+
+.stage-phone .autoplay-pill {
+display: inline-flex; align-items: center; gap: 10px;
+}
+
+.stage-phone .autoplay-pill .icon-btn {
+flex-shrink: 0;
 }
 
 @keyframes stage-boot-in {
