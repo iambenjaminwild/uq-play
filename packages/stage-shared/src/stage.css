@@ -2719,8 +2719,7 @@ stroke:color-mix(in srgb,var(--st-line, rgba(255,255,255,.14)) 70%,transparent);
 }
 
 .stage-phone .stage-hl-ring .prog {
-stroke:url(#hlRingGrad, #ec4899);
-  stroke:#ec4899;
+stroke:#ec4899;
   stroke-linecap:round;
   transition:stroke-dashoffset .25s linear;
 }
@@ -3047,6 +3046,13 @@ display: flex;
 @keyframes stageSpotlightIn {
 0% { opacity: 0; transform: translateY(18px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.stage-phone .artist-own {
+display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 .stage-phone .store-subtabs {
@@ -3765,7 +3771,7 @@ background: rgba(14, 116, 144, 0.35); border-color: rgba(125, 211, 252, 0.6);
   --bg3: #1c2029;
   --border: #2a2f3d;
   --text: #e8eaf0;
-  --muted: #b4bacb;
+  --muted: #c0c7d8;
   color-scheme: dark;
 }
 
@@ -4705,6 +4711,26 @@ display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 18px; overflow-y: auto; padding: 4px 2px 12px; min-height: 0;
 }
 
+.stage-phone .stage-coll-vcarousel {
+display: flex; flex-direction: column; gap: 14px;
+  overflow-y: auto; scroll-snap-type: y mandatory;
+  padding: 16px clamp(16px, 8vw, 120px) 32px;
+  min-height: 0; flex: 1; align-items: stretch;
+}
+
+.stage-phone .stage-coll-vcarousel .stage-coll-tile {
+flex: 0 0 auto; flex-direction: row; align-items: center; gap: 22px;
+  padding: 14px 20px; border-radius: 22px; scroll-snap-align: center;
+  opacity: .72; transform: scale(.96);
+  transition: transform .2s ease, opacity .2s ease, border-color .18s ease, background .18s ease, box-shadow .2s ease;
+}
+
+.stage-phone .stage-coll-vcarousel .stage-coll-tile:hover,
+.stage-phone .stage-coll-vcarousel .stage-coll-tile.focus,
+.stage-phone .stage-coll-vcarousel .stage-coll-tile.active {
+opacity: 1; transform: scale(1);
+}
+
 .stage-phone .stage-coll-tile {
 display: flex; flex-direction: column; gap: 10px; padding: 12px;
   border-radius: 18px; border: 2px solid rgba(255,255,255,.14);
@@ -5233,8 +5259,7 @@ object-fit: cover;
 }
 
 .stage-phone .stage-mode-bigcard {
-display: flex; align-items: center; gap: 20px;
-  padding: 24px 28px; text-align: left;
+display: flex; align-items: center; text-align: left;
 }
 
 .stage-phone .stage-mode-ic {
@@ -5285,7 +5310,6 @@ background: #faf4e2; border-color: rgba(217,119,6,.4);
 
 .stage-phone .stage-mode-bigcard {
 flex-direction: row; min-height: 0;
-  padding: 20px 28px;
   clip-path: polygon(3.2% 0, 100% 0, 96.8% 100%, 0 100%);
 }
 
@@ -5588,10 +5612,6 @@ clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   border-radius: 0;
 }
 
-.stage-phone .stage-mode-bigcard.active .stage-mode-ic {
-background: rgba(255,255,255,.18); color: #fff;
-}
-
 .stage-phone .stage-tv-header {
 border-bottom-color: transparent; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
@@ -5788,11 +5808,11 @@ margin-left: auto;
 }
 
 .stage-phone .stage-mode-bigcard {
-padding: 14px 22px;
+clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%); padding: 18px 30px;
 }
 
 .stage-phone .stage-mode-ic {
-font-size: 1.7rem; padding: 4px 18px 4px 0;
+font-size: 1.9rem; color: #7d6f96; padding: 4px 18px 4px 0;
 }
 
 .stage-phone .stage-mode-bigcard .stage-mode-txt {
@@ -5800,33 +5820,16 @@ padding-left: 18px;
 }
 
 .stage-phone .stage-mode-bigcard .stage-mode-txt h3 {
-font-size: 1.125rem;
+font-size: 1.3rem; font-weight: 900; font-style: italic; letter-spacing: -.3px;
 }
 
 .stage-phone .stage-mode-bigcard .stage-mode-tagline {
 font-size: .875rem;
 }
 
-.stage-phone .stage-mode-bigcard p {
-font-size: .85rem;
-}
-
-.stage-phone .stage-mode-bigcard {
-clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
-  padding: 18px 30px;
-}
-
 .stage-phone .stage-mode-bigcard p,
 .stage-phone .stage-mode-bigcard .stage-mode-cap-pill {
 display: none !important;
-}
-
-.stage-phone .stage-mode-bigcard .stage-mode-txt h3 {
-font-size: 1.3rem; font-weight: 900; font-style: italic; letter-spacing: -.3px;
-}
-
-.stage-phone .stage-mode-ic {
-font-size: 1.9rem; color: #7d6f96;
 }
 
 .stage-phone .stage-mode-bigcard.active {
@@ -6594,10 +6597,6 @@ border-radius: 0; border: none;
   box-shadow: inset 0 0 0 1.5px var(--border);
 }
 
-.stage-phone .stage-setup-action:active {
-transform: scale(.97);
-}
-
 .stage-phone .stage-avatar-strip.unified {
 gap: 10px; padding: 10px 2px 14px;
 }
@@ -7106,6 +7105,64 @@ text-align: center; font-weight: 800; font-size: 1rem; padding: 12px 16px;
 
 .stage-phone .stage-hl-singbonus-sm {
 display: block; font-style: normal; font-weight: 800; color: #4ade80; margin-top: 4px;
+}
+
+.stage-phone .store-signin {
+display: flex; flex-direction: column; gap: 10px; margin-top: 12px;
+}
+
+.stage-phone .store-signin input {
+padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text);
+}
+
+.stage-phone .store-signin input:focus {
+outline: none; border-color: var(--accent);
+}
+
+.stage-phone .store-badge {
+font-size: 0.6875rem; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+  background: var(--bg3); border: 1px solid var(--border); color: var(--muted);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+
+.stage-phone .store-badge.star {
+color: var(--gold-text); border-color: color-mix(in srgb, var(--gold-text) 33%, transparent);
+}
+
+.stage-phone .store-badge.golden {
+color: var(--gold-text); border-color: color-mix(in srgb, var(--gold-text) 33%, transparent);
+}
+
+.stage-phone .store-badge.count {
+color: var(--text);
+}
+
+.stage-phone .badge.owned {
+color: var(--good); border-color: #22c55e55; display: inline-flex; align-items: center; gap: 4px; align-self: center;
+}
+
+.stage-phone .chart-card:focus-visible {
+outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+.stage-phone .chart-card .btn.small {
+margin-top: 6px;
+}
+
+.stage-phone .store-add {
+position: relative; margin-left: auto;
+}
+
+.stage-phone .artist-actions {
+display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;
+}
+
+.stage-phone .autoplay-pill {
+display: inline-flex; align-items: center; gap: 10px;
+}
+
+.stage-phone .autoplay-pill .icon-btn {
+flex-shrink: 0;
 }
 
 @keyframes stage-boot-in {
