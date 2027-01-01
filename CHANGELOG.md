@@ -2,21 +2,26 @@
 
 Generated from release notes + commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.24 — 2027-01-01
+
+- Fix What's New: CHANGELOG.md as source, full history, real notes (#131)
+
 ## v0.3.23 — 2026-12-28
 
-- Sync uq v0.16.0 — Hit List on phones: Sing It Back bonus round (hear a section, sing it back karaoke-style, TV scores pitch vs chart notes up to 600 pts), kind accents and proportional score bars, crowd tally, reveal quips, worst-line ribbons and tips; Tony now calls duel steals and buzzer lockouts; in-app roadmap removed (website-only now)
-- Stage JS lazy-chunk budget raised 68 → 69 KB gz for the synced sing-back scorer + karaoke replay
+- Sync uq v0.16.0 (#128)
 
 ## v0.3.22 — 2026-12-28
 
-- Sync uq v0.13.0 — Studio epic on the host side (publish/render queue, per-page workspaces, video clip editor) plus stage phone parity updates
-- Sync patch: strip the uqCore WASM delegate from chartUtils — uq parses charts through WASM behind ?core=wasm, but the worker bundle ships no wasm so the TS parser stays the only path
+- uq: Hit List countdown ring + footer clock no longer freeze (hitlist /
+- uq: update rollback now works on non-git installs — snapshots record the
+- uq: server/index.ts split into route modules; new crates/uq-core Rust
+- sync fix: chartUtils' wasm delegate is stripped on port — the worker
 
 ## v0.3.21 — 2026-12-28
 
-- Sync uq v0.12.0 — stage phone sources from the v0.12.0 host
-- Sync uq v0.11.0 — hitlist naming + typed request-path bindings
-- Relay fix: phones now echo host `__ping` probes as `__pong` — per-player RTT is real instead of falling back to the relay estimate, which fixes mic latency calibration for pitch timestamps
+- Sync uq v0.12.0 (#121)
+- Sync uq v0.11.0 (#120)
+- fix(relay): echo host __ping probes as __pong (#119)
 
 ## v0.3.20 — 2026-12-27
 
@@ -71,18 +76,19 @@ Generated from release notes + commit history by `scripts/changelog.mjs` (releas
 
 ## v0.3.10 — 2026-12-24
 
-- **Mid-song jump-in** — late joiners can start singing mid-round ("Jump in — sing this song too!")
-- **Queue management** — remove songs; pick singer + duet/1v1 partner when queueing
-- **Player management** — room roster on the controller: rename, kick, move roles, add TV-mic players
-- **"Everyone" launch format** — all mic'd players sing together (up to 4)
-- **Mic fixes** — same-name USB mics disambiguated, instant pause/resume, mic revive on control events, USB mic picker on the phone
-- **Join/ready clarity** — step labels, "I'm Ready to Sing!", players-ready count, room-code validation
-- Room code shown on the TV during songs; light-theme button fixes
+- Mid-song jump-in — joiners can start singing mid-round
+- Queue: remove songs, pick singer + partner when queueing
+- Player management: room roster, rename/kick, add TV-mic players
+- 'Everyone' format — all mic'd players sing together
+- Same-name USB mics disambiguated; instant pause; mic revive
+- Join→ready clarity: step labels, 'I'm Ready to Sing!', code validation
+- USB mic picker on the phone; light-theme button fixes
 
 ## v0.3.9 — 2026-12-24
 
-- Sync uq @0015cbb — iOS search-zoom fix + BPM disambiguation by @iambenjaminwild in https://github.com/iambenjaminwild/uq-play/pull/72
-- sync uq @fccfc7c — song-select fixes + compact launch bar (v0.6.5) by @iambenjaminwild in https://github.com/iambenjaminwild/uq-play/pull/73
+- songPlayable tolerates missing hasAudio (old relay hosts) — remote
+- launch bar drops the vocal-track tabs (host settings control it)
+- "N hidden" note parity for songs excluded from select
 
 ## v0.3.8 — 2026-12-24
 
