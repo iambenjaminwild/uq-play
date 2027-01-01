@@ -415,7 +415,7 @@ export default {
           body: JSON.stringify({
             title: title.slice(0, 140),
             body: ghBody,
-            labels: [type === 'bug' ? 'bug' : 'enhancement', 'from-website'],
+            labels: [type === 'bug' ? 'bug' : 'enhancement', 'from-website', 'needs-triage'],
           }),
         });
         ghOk = gh.ok;
