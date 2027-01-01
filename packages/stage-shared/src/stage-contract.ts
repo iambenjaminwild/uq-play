@@ -15,6 +15,7 @@ export const STAGE_CAPS = [
   'minigameLobby',
   'familyMode',
   'collections',
+  'autoplay',
 ] as const;
 
 export type StageCap = (typeof STAGE_CAPS)[number];
@@ -343,6 +344,7 @@ export interface StageResults {
 /** A selector shelf — builtin smart playlist, generated auto shelf, curated
  *  pack import, or host-made manual list. Evaluated on the host. */
 export interface StageCollectionMeta {
+  coverVersion?: number;
   id: string;
   name: string;
   kind: 'builtin' | 'auto' | 'pack' | 'manual';
