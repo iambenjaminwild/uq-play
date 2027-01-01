@@ -101,6 +101,9 @@ cd worker && npx vitest run # DO integration tests (miniflare)
 |------|-------|------|
 | `HOST_TOKEN_SECRET` | `wrangler secret put` | signs hostTokens (HMAC). Rotate → all live hostTokens die. **Required outside dev** — without it the worker fails closed: `POST /api/rooms` and `/ws/host` return 503 rather than signing with a known fallback secret |
 | `STATS_TOKEN` | `wrangler secret put` | bearer for `GET /api/stats` (aggregate room/join counters — no per-room data). Optional: unset → the endpoint 503s, which is the safe default. Rotate → old dashboards 401 |
+| `RESEND_API_KEY` | `wrangler secret put` | sends feedback email (`POST /api/feedback` and the email copy of `/api/site-feedback`). Unset → feedback 503s / the email channel silently skips |
+| `RECAPTCHA_SECRET` | `wrangler secret put` | legacy secret for the reCAPTCHA Enterprise key `6LebAlYuAAAAADY2n7uJWsoOi3lGD6Qu4RLiST8m` — verifies tokens from the ultraqueue.benjaminwild.co.uk feedback popup (`POST /api/site-feedback`). GCP console → Fraud Defense → Keys → key details → Integration → legacy key. Unset → endpoint 503s |
+| `GITHUB_TOKEN` | `wrangler secret put` | files landing-page submissions as issues in `iambenjaminwild/uq` (labels `bug`/`enhancement` + `from-website`). Fine-grained PAT scoped to that repo, issues:write. Unset → submissions are email-only |
 | `.dev.vars` | repo-root, gitignored | local overrides. `npm run dev` = `wrangler dev --var ENVIRONMENT:dev` — that alone permits the `dev-insecure-secret` fallback |
 
 ## Notes / things I couldn't verify from docs

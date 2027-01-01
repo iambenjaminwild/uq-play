@@ -332,6 +332,124 @@ export default {
       return json({ ok: true }, 200, corsHeaders(req, env));
     }
 
+    /* ---------- landing-page feedback → GitHub issue + Resend ----------
+     * POST /api/site-feedback { type, title, description, email?, page?, captcha }
+     * — the ultraqueue.benjaminwild.co.uk support/roadmap popup for visitors
+     * without a GitHub account. reCAPTCHA-verified, rate-limited, size-capped.
+     * Files a public issue (no IPs/emails in the public body — reporter email
+     * only if they explicitly share it) and emails a copy. */
+    if (path === '/api/site-feedback' && req.method === 'POST') {
+      const cors = corsHeaders(req, env);
+      if (!env.RECAPTCHA_SECRET || (!env.GITHUB_TOKEN && !env.RESEND_API_KEY)) {
+        return json({ error: 'unavailable', message: 'submissions are not configured right now' }, 503, cors);
+      }
+      if (!rateOk(rl, `sitefb:${ip}`, RL_FEEDBACK.max, RL_FEEDBACK.windowMs)) {
+        return json({ error: 'rate-limited', message: 'too many submissions from this network — try again later' }, 429, cors);
+      }
+      const raw = await req.text();
+      if (!raw || raw.length > FEEDBACK_MAX_BYTES * 2) {
+        return json({ error: 'too-large', message: 'submission too large' }, 413, cors);
+      }
+      const body = JSON.parse(raw) as {
+        type?: string; title?: string; description?: string;
+        email?: string; page?: string; captcha?: string;
+      };
+      const type = body.type === 'bug' ? 'bug' : 'feature';
+      const title = (body.title ?? '').trim();
+      const desc = (body.description ?? '').trim();
+      const email = (body.email ?? '').trim().slice(0, 120);
+      const page = (body.page ?? '').trim().slice(0, 200);
+      if (title.length < 4 || title.length > 140) {
+        return json({ error: 'bad-title', message: 'title must be 4–140 characters' }, 400, cors);
+      }
+      if (desc.length < 10 || desc.length > 4000) {
+        return json({ error: 'bad-report', message: 'description must be 10–4000 characters' }, 400, cors);
+      }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return json({ error: 'bad-email', message: 'email address does not look valid' }, 400, cors);
+      }
+      if (!body.captcha) {
+        return json({ error: 'bad-captcha', message: 'missing captcha token' }, 400, cors);
+      }
+      const capRes = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: `secret=${encodeURIComponent(env.RECAPTCHA_SECRET)}&response=${encodeURIComponent(body.captcha)}`,
+      });
+      const cap = await capRes.json().catch(() => null) as {
+        success?: boolean; score?: number; action?: string; 'error-codes'?: string[];
+      } | null;
+      if (!cap?.success) {
+        return json({ error: 'bad-captcha', message: 'captcha verification failed — please retry' }, 403, cors);
+      }
+      if (cap.action && cap.action !== 'site_feedback') {
+        return json({ error: 'bad-captcha', message: 'captcha action mismatch' }, 403, cors);
+      }
+      if (typeof cap.score === 'number' && cap.score < 0.5) {
+        return json({ error: 'bad-captcha', message: 'captcha score too low — if you are human, please retry' }, 403, cors);
+      }
+
+      const kindLabel = type === 'bug' ? 'Bug report' : 'Feature request';
+      const channels: string[] = [];
+
+      // public issue — never include the reporter's IP; email only when shared
+      const ghBody = [
+        desc,
+        '',
+        '---',
+        `*Submitted from ${page || 'the website'} via the ${type === 'bug' ? 'bug report' : 'feature request'} form.*`,
+        email ? `
+**Reporter contact (shared with consent):** ${email}` : '',
+      ].filter(Boolean).join('\n');
+      let ghOk = false;
+      if (env.GITHUB_TOKEN) {
+        const repo = env.GITHUB_REPO ?? 'iambenjaminwild/uq';
+        const gh = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${env.GITHUB_TOKEN}`,
+            accept: 'application/vnd.github+json',
+            'content-type': 'application/json',
+            'user-agent': 'uq-play-site-feedback',
+          },
+          body: JSON.stringify({
+            title: title.slice(0, 140),
+            body: ghBody,
+            labels: [type === 'bug' ? 'bug' : 'enhancement', 'from-website'],
+          }),
+        });
+        ghOk = gh.ok;
+        if (ghOk) channels.push('github');
+      }
+
+      if (env.RESEND_API_KEY) {
+        const text = [
+          `UQ site ${kindLabel.toLowerCase()} (${new Date().toISOString()})`,
+          `ip=${ip} page=${page || 'unknown'} email=${email || 'not given'}`,
+          '',
+          title,
+          '',
+          desc,
+        ].join('\n');
+        const r = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${env.RESEND_API_KEY}` },
+          body: JSON.stringify({
+            from: env.FEEDBACK_FROM ?? 'UQ Play <feedback@benjaminwild.co.uk>',
+            to: [env.FEEDBACK_TO ?? 'bugs@benjaminwild.co.uk'],
+            subject: `[site] ${kindLabel}: ${title.slice(0, 70)}${title.length > 70 ? '…' : ''}`,
+            text,
+          }),
+        });
+        if (r.ok) channels.push('email');
+      }
+
+      if (!channels.length) {
+        return json({ error: 'send-failed', message: 'could not submit right now — please try again later' }, 502, cors);
+      }
+      return json({ ok: true, channels, github: ghOk }, 200, cors);
+    }
+
     /* ---------- health ---------- */
     if (path === '/api/health') {
       return json({ ok: true, service: 'uq-play', version: APP_VERSION, commit: APP_COMMIT, ts: Date.now() });

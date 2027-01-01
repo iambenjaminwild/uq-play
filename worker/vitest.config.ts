@@ -10,5 +10,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['test/room.test.ts'] },
+  test: { include: ['test/room.test.ts', 'test/site-feedback.test.ts'] },
 });
