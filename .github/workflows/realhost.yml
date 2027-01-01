@@ -44,7 +44,7 @@ jobs:
         # playwright.config.ts's webServer boots `wrangler dev` on :8787;
         # scripts/real-host.ts boots uq with UQ_RELAY_URL pointed at it
         run: UQ_DIR=./uq-src npx playwright test e2e/realhost.spec.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: realhost-report
