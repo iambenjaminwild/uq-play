@@ -51,6 +51,12 @@ export interface Env {
   /** feedback sender/recipient overrides */
   FEEDBACK_FROM?: string;
   FEEDBACK_TO?: string;
+  /** legacy reCAPTCHA secret — unset disables POST /api/site-feedback */
+  RECAPTCHA_SECRET?: string;
+  /** token used to file landing-page submissions as GitHub issues */
+  GITHUB_TOKEN?: string;
+  /** owner/repo override for issue filing (default iambenjaminwild/uq) */
+  GITHUB_REPO?: string;
 }
 
 interface SocketMeta {

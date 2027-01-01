@@ -81,7 +81,7 @@
   },
 
   "vars": {
-    "ALLOWED_ORIGINS": "https://play.benjaminwild.co.uk,https://uq-play.joinuq.workers.dev",
+    "ALLOWED_ORIGINS": "https://play.benjaminwild.co.uk,https://uq-play.joinuq.workers.dev,https://ultraqueue.benjaminwild.co.uk",
     "MAX_PHONES_PER_ROOM": "32"
   }
   // NOTE: `npm run dev` = `wrangler dev --var ENVIRONMENT:dev` — that flag
