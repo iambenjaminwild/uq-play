@@ -1,3 +1,4 @@
+import './stage.css';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
@@ -43,8 +44,8 @@ import {
   type AudioInputInfo,
   type MicCaptureHandle,
 } from './stagePitch';
-import { AVATARS, AvMedia, COLORS, REACTIONS, SMART_PLAYLISTS } from './stagePhoneBits';
-import { EndSessionButton, SeatRow, type PhoneCtx } from './StageScreens';
+import { AVATARS, AvMedia, COLORS, EndSessionButton, REACTIONS, SMART_PLAYLISTS, SeatRow } from './stagePhoneBits';
+import type { PhoneCtx } from './StageScreens';
 
 const StageScreens = lazy(() => import('./StageScreens'));
 
