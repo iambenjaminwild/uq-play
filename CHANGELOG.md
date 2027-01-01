@@ -2,6 +2,12 @@
 
 Generated from release notes + commit history by `scripts/changelog.mjs` (release workflow).
 
+## v0.3.24 — 2027-01-01
+
+- What's New page now reads the committed CHANGELOG.md, so it works in shallow deploy clones and shows every release instead of a single 'dev' section
+- Release notes resolve properly per tag (GitHub release body → annotated tag bullets → commit subjects), with bump/changelog noise dropped and the 3-release cap removed
+- Backfilled detailed notes on the v0.3.21–v0.3.23 GitHub releases and regenerated CHANGELOG.md (21 sections, all releases)
+
 ## v0.3.23 — 2026-12-28
 
 - Sync uq v0.16.0 — Hit List on phones: Sing It Back bonus round (hear a section, sing it back karaoke-style, TV scores pitch vs chart notes up to 600 pts), kind accents and proportional score bars, crowd tally, reveal quips, worst-line ribbons and tips; Tony now calls duel steals and buzzer lockouts; in-app roadmap removed (website-only now)

@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
       - name: Regenerate CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/changelog.mjs
       - name: Open changelog PR
         env:
